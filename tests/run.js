@@ -273,7 +273,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Formspråk: every part uses the shared look', pages.filter(f => !read(f).includes('<link rel="stylesheet" href="css/wb-base.css">')), []);
   check('Formspråk: no part keeps its own copy of the base button rule', pages.filter(f => /^button\{font:inherit/m.test(read(f))), []);
   check('Formspråk: a part\'s name and what it is for sit together in the top bar',
-    ['memory.html', 'gissa.html', 'former.html', 'gravyr.html', 'installningar.html'].filter(f => !/<div class="wbTitle"><h1/.test(read(f))), []);
+    ['index.html', 'memory.html', 'gissa.html', 'former.html', 'gravyr.html', 'installningar.html'].filter(f => !/<div class="wbTitle"><h1/.test(read(f))), []);
   check('Formspråk: the window buttons come after the name, Läs vid muspekare before ⚙ and Help',
     [/\(title\.closest\('\.wbTitle'\) \|\| title\)\.after\(bar\)/.test(read('js/shared/window.js')),
      /\/\^\(btnSettings\|btnHelp\|btnKeys\)\$\/\.test\(el\.id\)/.test(read('js/shared/hovertal.js'))], [true, true]);
@@ -299,6 +299,59 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const fm = read('former.html');
   check('Formfamiljer: forms have a name and a pressed state',
     [/chip\.setAttribute\('aria-label', key \+/.test(fm), /chip\.setAttribute\('aria-pressed', String\(on\)\)/.test(fm)], [true, true]);
+}
+
+/* ---------- 5b. The new design, step 2c: Hänga gubbe and Formfamiljer (2026-11-26) ---------- */
+{
+  const gi = read('gissa.html'), fm = read('former.html');
+  const markup = (h) => h.slice(h.indexOf('<body>'), h.indexOf('<script'));
+  const ids = (h) => [...markup(h).matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  const order = (h, list) => { const m = ids(h); return list.map(id => m.indexOf(id)); };
+  const rising = (a) => a.every((x, i) => x >= 0 && (i === 0 || x > a[i - 1]));
+  // every element the scripts, shortcuts and symbols use is still there
+  const giKeep = ['nWon', 'nStreak', 'picker', 'pickSearch', 'pickRows', 'pickCount', 'left', 'word', 'btnHide', 'msg', 'wrongRow', 'wrongList',
+    'mid', 'board', 'tray', 'palette', 'famRow', 'varRow', 'right', 'quip', 'gallows', 'controls', 'theme', 'diff', 'famModeRow', 'famMode',
+    'btnHint', 'btnList', 'btnPick', 'btnSound', 'btnNext', 'btnReveal'];
+  const fmKeep = ['palTools', 'btnClear', 'palette', 'mid', 'statsRow', 'stats', 'speakAll', 'words', 'side', 'detail', 'dSym', 'dName', 'dSpeak',
+    'dEn', 'dForms', 'copyText', 'dCopy', 'dCopyTxt', 'dCopyMsg', 'dSkriv', 'dSkrivMsg', 'dGravyr', 'famMode', 'speakPickRow', 'speakPick',
+    'speakHoverRow', 'speakHover'];
+  check('Design 2c: every id is kept', [giKeep.filter(id => !ids(gi).includes(id)), fmKeep.filter(id => !ids(fm).includes(id))], [[], []]);
+  check('Design 2c: no id is used twice', [ids(gi).filter((x, i, a) => a.indexOf(x) !== i), ids(fm).filter((x, i, a) => a.indexOf(x) !== i)], [[], []]);
+  // Hänga gubbe: the game first (New word is the one main action), then Words and Settings that fold
+  check('Hänga gubbe: the game first, then the folding Words and Settings',
+    rising(order(gi, ['gallows', 'btnNext', 'btnHint', 'btnSound', 'btnReveal', 'secWords', 'btnList', 'btnPick', 'secSettings', 'theme', 'diff', 'famMode', 'keyHint'])), true);
+  check('Hänga gubbe: New word is the one primary button', [(markup(gi).match(/class="[^"]*\bprimary\b/g) || []).length, /<button id="btnNext" class="primary">/.test(gi)], [1, true]);
+  check('Hänga gubbe: the folding parts are details.sec and are remembered',
+    [/<details id="secWords" class="sec">/.test(gi), /<details id="secSettings" class="sec">/.test(gi),
+     /const KEY = 'gissa-ui';/.test(gi), /for \(const id of \['secWords', 'secSettings'\]\) \$\(id\)\.addEventListener\('toggle', keep\)/.test(gi),
+     /'#secWords > summary': '\d+'/.test(gi), /'#secSettings > summary': '\d+'/.test(gi)], [true, true, true, true, true, true]);
+  check('Hänga gubbe: the score is two counters in the top bar, in both languages',
+    [/<span class="score" id="score"><span class="stat"><b id="nWon">0<\/b>/.test(gi), /\$\('score'\)\.innerHTML = '<span class="stat"><b id="nWon">0<\/b> <span>solved<\/span>/.test(gi)], [true, true]);
+  check('Hänga gubbe: Tab wraps from the last control that shows, not from inside a folded part',
+    [/function lastControl\(\)/.test(gi), /el\.checkVisibility\(\)/.test(gi), /!ev\.shiftKey && document\.activeElement === last/.test(gi)], [true, true, true]);
+  check('Hänga gubbe: a narrow window is one column (no panel pinned to a track)',
+    /@media \(max-width:760px\)\{[\s\S]*?#picker,#left,#right\{grid-column:auto\}/.test(gi), true);
+  check('Hänga gubbe: no empty "Wrong guesses" row', /#wrongRow\[hidden\]\{display:none\}/.test(gi), true);
+  check('Hänga gubbe: the board lines have English names', /tr\('sky', 'himmel'\)/.test(gi) && /tr\('earth', 'jord'\)/.test(gi), true);
+  // Formfamiljer: on/off settings are switches, the match is one row of choices
+  const sw = (h, id) => new RegExp(`<input type="checkbox" id="${id}"[^>]*role="switch"`).test(h);
+  check('Formfamiljer: the on/off settings are switches', ['famMode', 'speakPick', 'speakHover', 'copyText'].filter(id => !sw(fm, id)), []);
+  check('Hänga gubbe: "Rätt familj räcker" is a switch', sw(gi, 'famMode'), true);
+  check('Formfamiljer: the match is three choices with a pressed state and its symbol',
+    [/<div id="matchBtns" class="choices" role="group" aria-labelledby="matchHead">/.test(fm),
+     ['only', 'all', 'any'].filter(v => !new RegExp(`class="choice" data-v="${v}" aria-pressed=`).test(fm)),
+     ['matchOnly', 'matchAll', 'matchAny'].filter(id => !new RegExp(`'#${id}': '\\d+'`).test(fm)),
+     /b\.setAttribute\('aria-pressed', String\(b\.dataset\.v === r\.value\)\)/.test(fm),
+     /<label><input type="radio" name="mode" value="all" checked>/.test(fm)],
+    [true, [], [], true, true]);
+  check('Formfamiljer: what the English translation changes is in the page',
+    ['#famModeRow .tt', '#speakPickRow .tt', '#speakHoverRow .tt', '#copyTextRow > span', "$('modeHead')", "$('matchHead')"].filter(sel => !fm.includes(sel)).concat(
+    ['id="famModeRow"', 'id="copyTextRow"', 'id="modeHead"', 'id="matchHead"', 'class="tt"'].filter(x => !fm.includes(x))), []);
+  check('Formfamiljer: a narrow window lets the page scroll (a valid rule)',
+    [/\};body\{/.test(fm), /@media \(max-width:900px\)\{\s*body\{height:auto;min-height:100vh\}/.test(fm)], [false, true]);
+  check('Formfamiljer: Send to Skriv is the one primary button', [(markup(fm).match(/class="[^"]*\bprimary\b/g) || []).length, /<button id="dSkriv" class="primary">/.test(fm)], [1, true]);
+  // the switch steps over what a closed <details> hides (it has boxes, but cannot take focus)
+  check('Brytare: nothing inside a closed folding part is a stop', /\(!el\.checkVisibility \|\| el\.checkVisibility\(\)\)/.test(read('js/shared/switch.js')), true);
 }
 
 /* ---------- 6. Skriv writes by Bliss-glosor's rules (js/shared/bliss-skriv.js), 2026-11-19 ----------
@@ -429,6 +482,44 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const data = sandbox('sv').BLISS_DATA, ids = new Set(data.map(x => x.id));
   const missing = [...page.matchAll(/data-bliss="([\d,]+)"/g)].flatMap(m => m[1].split(',').map(Number)).filter(id => !ids.has(id));
   check('Bildspel: the button symbols are BCI-AV symbols', missing, []);
+}
+
+/* ---------- 8a2. Bildspel in the shared look (design step 2b, 2026-11-26) ---------- */
+{
+  const page = read('bildspel.html');
+  const css = page.slice(page.indexOf('<style>'), page.indexOf('</style>'));
+  const head = page.slice(page.indexOf('<header>'), page.indexOf('</header>'));
+  check('Bildspel design: the name and what it is for sit together, the show\'s name heads the slide list',
+    [/<div class="wbTitle"><h1/.test(head), /class="sub" data-en="pictures with Bliss text"/.test(head), head.includes('id="showTitle"'),
+     /<div id="docRow">\s*<input id="showTitle"[\s\S]*?<span id="saveState"[\s\S]*?<h2 id="slidesHead"/.test(page)],
+    [true, true, false, true]);
+  check('Bildspel design: the file buttons are one Arkiv group and never lose their words',
+    [/<div class="tools" role="toolbar" aria-label="Arkiv" data-en-aria="File">/.test(head),
+     ['btnOpen', 'btnSave', 'btnSaveAs', 'btnPptx'].every(id => new RegExp(`id="${id}" class="tb"><span class="bi" data-bliss="[\\d,]+"></span><span class="lbl"`).test(head)),
+     /header \.tools \.lbl\{position:absolute/.test(css), /clip:rect\(0 0 0 0\)/.test(css),
+     /@media \(max-width:1360px\)\{\s*header \.tools > \.tb\{flex-direction:column/.test(css)],
+    [true, true, false, false, true]);
+  check('Bildspel design: Visa is the one primary, the window buttons are the shared ones',
+    [(page.match(/class="[^"]*\bprimary\b[^"]*"/g) || []).length, /id="btnPlay" class="tb primary big"/.test(page), /header #wbWin button\{/.test(css),
+     /^\.primary\{/m.test(css)],
+    [2, true, false, false]);                            // Visa and the dialog's OK
+  check('Bildspel design: main buttons are 44 px targets',
+    [/body > header > \.tb\{min-height:var\(--target\)\}/.test(css), /#slideBtns \.tb\{min-height:var\(--target\)/.test(css),
+     /\.stepper \.tb\{min-width:var\(--target\);min-height:var\(--target\)/.test(css), /#imgRow \.tb,#dirRow \.tb,#controls \.secBody > \.tb\{min-height:var\(--target\)\}/.test(css)],
+    [true, true, true, true]);
+  check('Bildspel design: where the text goes, the format and the symbol size are Memory\'s picture choices',
+    [/<div id="posBtns" class="choices"/.test(page), /<div id="formatBtns" class="choices"/.test(page), /box\.id = 'sizeBtns'; box\.className = 'choices'/.test(page),
+     (page.match(/b\.className = 'choice';/g) || []).length, /\.choice\[aria-pressed="true"\]\{background:var\(--accent\)/.test(css)],
+    [true, true, true, 3, true]);
+  check('Bildspel design: the colours in an even grid, the chosen one marked for the eye and for a screen reader',
+    [/\.bgRow\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/.test(css), /#bgSwatches,#tbgSwatches\{display:contents\}/.test(css),
+     /button\.on::after\{content:"✓"/.test(css), /b\.setAttribute\('aria-pressed', String\(on\)\)/.test(page)],
+    [true, true, true, true]);
+  // the ids the keys, the switch and the tests rely on are all still there
+  const ids = ['btnOpen', 'btnSave', 'btnSaveAs', 'btnPptx', 'btnPlay', 'btnKeys', 'showTitle', 'saveState', 'slides', 'slideBtns', 'btnAdd', 'btnUp', 'btnDown',
+    'btnDup', 'btnDel', 'stageCta', 'ctaImg', 'ctaTxt', 'btnSpeak', 'controls', 'secLook', 'secShow', 'bgSwatches', 'tbgSwatches', 'optBg', 'optTextBg',
+    'posBtns', 'formatBtns', 'optSize', 'optImg', 'optGap', 'optPen', 'show', 'showCtl', 'showPrev', 'showNext', 'showExit', 'showSpeak'];
+  check('Bildspel design: every id kept', ids.filter(id => !page.includes(`id="${id}"`)), []);
 }
 
 /* ---------- 8b. the word under a symbol is broken to fit its room (blisstext.js, 2026-11-19) ---------- */
@@ -905,6 +996,49 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /st\.manual = true; save\(\); mark\(\);/.test(w), /Object\.assign\(st, patch, \{ chosen: true, manual: false \}\)/.test(w),
      /if \(own\(\) && st\.chosen\) \{ if \(document\.readyState/.test(w)],
     [true, true, true, true, false]);
+}
+
+/* ---------- 10g. Skriv and Editera in the shared look (design step 2a, 2026-11-26) ---------- */
+{
+  const html = read('index.html'), i18n = read('js/editor/i18n.js'), app = read('js/editor/app.js');
+  // the buttons of a named group, in order: from the group's id to the next group or the end of its row
+  const groupOf = (id) => {
+    const a = html.indexOf(`id="${id}"`);
+    if (a < 0) return null;
+    const ends = ['class="tGroup"', 'id="wHint"', 'id="hint"', 'id="edStdBadge"'].map(t => html.indexOf(t, a + 1)).filter(i => i > 0);
+    const part = html.slice(a, Math.min(...ends));
+    return { head: html.slice(html.lastIndexOf('<', a), html.indexOf('>', a) + 1), btns: [...part.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]) };
+  };
+  const groups = { wgDoc: ['wOpenDoc', 'wSaveDoc'], wgShare: ['wPrint', 'wDoc', 'wPNG', 'wSVG', 'wClip'], wgSend: ['wToShow', 'wToTag'],
+    edgSym: ['btnNewSym', 'btnAddToList', 'btnAddToListB', 'btnSaveAsNew'], edgEdit: ['btnRotate', 'btnDelete', 'btnDup', 'btnUndo'],
+    edgExport: ['btnExportSVG', 'btnExportPNG', 'btnCopyClip', 'btnGravyr'] };
+  check('design 2a: the tools are in named groups — Dokument · Dela · Skicka till, Symbol / Redigera / Export',
+    Object.fromEntries(Object.keys(groups).map(g => [g, groupOf(g) && groupOf(g).btns])), groups);
+  check('design 2a: every group is a group with a name for a screen reader, and a small name that shows',
+    Object.keys(groups).filter(g => { const h = groupOf(g).head; return !/role="group"/.test(h) || !/aria-label="[^"]+"/.test(h) || !html.includes(`<span class="tLbl" id="${g}L" aria-hidden="true">`); }), []);
+  check('design 2a: the groups\' names are in Swedish too, shown and read',
+    [['wgDocL', 'Dokument'], ['wgShareL', 'Dela'], ['wgSendL', 'Skicka till'], ['edgSymL', 'Symbol'], ['edgEditL', 'Redigera'], ['edgExportL', 'Export']]
+      .filter(([id, sv]) => !i18n.includes(`['#${id}', '${sv}']`) || !new RegExp(`\\['${id.slice(0, -1)}', '[^']+', '${sv}'\\]`).test(i18n)), []);
+  // Skriv: the header toggles are one row of choices; Diktera and Läs upp are the main actions, the rest quiet
+  const seg = html.slice(html.indexOf('<span id="wtSeg"'), html.indexOf('</span>', html.indexOf('<span id="wtSeg"')));
+  check('design 2a: Lista, Ordval and Böjning are one .seg group, pressed = shown',
+    [/class="seg" role="group" aria-label="Show"/.test(seg), [...seg.matchAll(/<button id="(\w+)"[^>]*aria-pressed="true"/g)].map(m => m[1]),
+     /\.wToggle:not\(\.on\)\{opacity/.test(html)],
+    [true, ['wtList', 'wtChips', 'wtChooser'], false]);
+  const cls = (id) => ((html.match(new RegExp(`<button id="${id}"[^>]*?class="([^"]*)"`)) || [])[1] || '');
+  check('design 2a: beside the text, Diktera and Läs upp stand out and Formfamiljer, Rensa and ⚙ are quiet',
+    [['wMic', 'wSpeak'].map(cls), ['wFam', 'wClear', 'wSettings', 'wHelp'].map(cls),
+     /<div id="wInActs">/.test(html), /tr\('Dictate', 'Diktera'\)/.test(app)],
+    [['wMain', 'wMain'], ['quiet', 'quiet', 'quiet', 'quiet'], true, true]);
+  // Editera: the save is the one primary action above the canvas
+  const ed = html.slice(html.indexOf('<section id="editor"'), html.indexOf('</section>', html.indexOf('<section id="editor"')));
+  check('design 2a: in Editera the save is the one primary button (its twin for list B shows only instead of it)',
+    [...ed.matchAll(/<button id="(\w+)" class="primary"/g)].map(m => m[1]), ['btnAddToList', 'btnAddToListB']);
+  // nothing lost: every id, once
+  const ids = ['wtList', 'wtChips', 'wtChooser', 'btnWrite', 'btnSettings', 'btnHelp', 'wMic', 'wAI', 'wSpeak', 'wFam', 'wClear', 'wSettings', 'wHelp',
+    'wNoSymBar', 'wNoSymPrev', 'wNoSymNext', 'wChips', 'gloss', 'symId', 'wclass', 'edBackWrite', 'edStdBadge', 'hint', 'wHint']
+    .concat(...Object.values(groups));
+  check('design 2a: every button and field keeps its id, once', ids.filter(id => html.split(`id="${id}"`).length !== 2), []);
 }
 
 /* ---------- 11. a BlissOnline PDF into Skriv (2026-11-26): a page made here, its text read back ---------- */
