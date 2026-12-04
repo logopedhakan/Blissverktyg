@@ -110,6 +110,23 @@ node tools/build-skriv.js <sökväg till en klon av johbom/blissmaiker>
 Skriptet kontrollerar först att ritmotorn och symboldatan är samma original som
 Bliss-glosor låser, och sist att båda apparna skriver samma meningar likadant.
 
+## Ritmotorn är låst
+
+Ritmotorn (`workbench/js/engine/bliss-shapes.js`, `bliss-engine.js`) och blissymbolerna
+(`workbench/js/data/bliss-data.js`) ska vara de godkända originalen, byte för byte, och får
+inte ändras eller förvanskas:
+
+- `workbench/js/engine/bliss-motor.lock.json` håller deras kontrollsummor, samma som Bliss-glosors lås.
+- Varje sida laddar dem med `integrity="sha384-…"`. Webbläsaren kör inte en fil som har
+  ändrats på vägen eller i en cache, och `js/shared/motorvakt.js` säger då till.
+- `motorvakt.js` låser motorn medan appen körs, och sparar det motorn ritat så att samma
+  symbol bara ritas en gång. Bilden är motorns egen.
+- Sajten publiceras inte, och en PR blir röd, om låset inte håller:
+  `node tools/motorlas.js --check` körs i `.github/workflows/`.
+- `.github/CODEOWNERS`: ändringar av motorn, låset och kontrollerna kräver en kodägares godkännande.
+
+Ny sida som ritar Bliss: lägg in skripten utan `integrity` och kör `node tools/motorlas.js`.
+
 ## Lägga till en ny del
 
 1. Lägg sidan direkt i `workbench/`, till exempel `workbench/ny-del.html`.
