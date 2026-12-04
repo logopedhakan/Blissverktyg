@@ -191,6 +191,10 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Bildspel: each slide keeps where its text goes', [pos.textPos, ...pos.slides.map(x => x.textPos), bs.cleanShow({ slides: [] }).textPos],
     ['bottom', 'top', 'bottom', 'bottom', 'under']);
   check('Bildspel: a new slide takes where the text went on the one before', [look.newSlide({ textPos: 'top' }).textPos, look.newSlide().textPos], ['top', 'under']);
+  // the text's width is each slide's own, 40–100 % of its room (2026-12-04)
+  const tw = bs.cleanShow({ textW: 80, slides: [{ textW: 50 }, { textW: 5 + X }, {}, { textW: 300 }] });
+  check('Bildspel: each slide keeps its text width; a bad one is the show\'s, a big one 100', tw.slides.map(x => x.textW), [50, 80, 80, 100]);
+  check('Bildspel: a new slide takes the text width of the one before', [look.newSlide({ textW: 60 }).textW, look.newSlide().textW], [60, 100]);
   // the slides' format: one for the whole show, a portrait one included (2026-11-26)
   check('Bildspel: the format is kept, a bad or missing one is 16:9',
     [bs.cleanShow({ format: '9:16', slides: [] }).format, bs.cleanShow({ format: '3:4', slides: [] }).format,
@@ -474,7 +478,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Bildspel: removed with a click, focus stays', ctx2.focused, null);
   // reachable with a switch (Tab + Enter) or the eyes: no roving tab stops, steppers, size buttons, show controls
   check('Bildspel: every slide thumbnail is a Tab stop', /\.tabIndex = i === cur/.test(page), false);
-  check('Bildspel: − and + beside each slider', /for \(const \[id, step\] of \[\['optImg', 5\], \['optGap', 1\], \['optPen', 1\]\]\)/.test(page), true);
+  check('Bildspel: − and + beside each slider', /for \(const \[id, step\] of \[\['optImg', 5\], \['optGap', 1\], \['optTextW', 5\], \['optPen', 1\]\]\)/.test(page), true);
   check('Bildspel: back, next and end on screen while showing',
     ['showPrev', 'showNext', 'showExit', 'optClickNext'].map(id => page.includes(`id="${id}"`)), [true, true, true, true]);
   check('Bildspel: Undo waits 30 s and never while in use', /setTimeout\(\(\) => \{ if \(\$\('snack'\)\.matches\(':hover, :focus-within'\)\) armSnack\(\); else hideSnack\(\); \}, 30000\)/.test(page), true);
