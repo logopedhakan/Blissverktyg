@@ -24,6 +24,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+      # the Bliss engine must be the approved original, and every test must pass,
+      # before anything is published (tools/motorlas.js, 2026-12-04)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/motorlas.js --check
+      - run: node tests/run.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

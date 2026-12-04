@@ -1,0 +1,25 @@
+# Checks every pull request and every push (2026-12-04): the Bliss engine must be
+# the approved original (tools/motorlas.js) and all tests must pass. With the rule
+# "Require status checks to pass" on main, a change that breaks this cannot be merged.
+name: Kontroll
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  kontroll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ritmotorn är originalet
+        run: node tools/motorlas.js --check
+      - name: Testerna
+        run: node tests/run.js

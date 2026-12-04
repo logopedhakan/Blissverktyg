@@ -7,7 +7,7 @@
    When you add a file the app needs, add it to CORE and bump VERSION — the
    new version then replaces the old cache on the next visit. */
 'use strict';
-const VERSION = '2026-11-26.26';
+const VERSION = '2026-12-04.1';
 const CACHE = 'blissverktyget-' + VERSION;
 const CORE = [
   'start.html', 'index.html', 'skriv.html', 'bildspel.html', 'bildspel-ny.html', 'gissa.html', 'memory.html', 'installningar.html', 'former.html', 'gravyr.html', 'almanacka.html',
@@ -18,7 +18,7 @@ const CORE = [
   'js/shared/blisstext.js', 'js/shared/sv-morph.js', 'css/wb-blisstext.css',
   'js/shared/bliss-grammar.js', 'js/shared/bliss-skriv.js', 'js/shared/skriv-glosor.js',
   'js/data/bliss-skriv-data.js', 'js/data/bliss-synonymer.js', 'js/data/bliss-harledda.js',
-  'js/engine/bliss-shapes.js', 'js/engine/bliss-engine.js',
+  'js/engine/bliss-shapes.js', 'js/engine/bliss-engine.js', 'js/shared/motorvakt.js',
   'js/data/bliss-data.js', 'js/data/glosses.js', 'js/data/glosses-sv.js',
   'js/shared/pdf-vektor.js', 'js/shared/blissonline.js', 'js/data/blissonline-glyfer.js',
   'js/editor/app.js', 'js/editor/i18n.js', 'js/editor/ikoner.js',

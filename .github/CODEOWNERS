@@ -1,0 +1,11 @@
+# Code owners (2026-12-04): a change to these files needs the approval of one of
+# the owners before it can go into main — once the rule "Require review from
+# Code Owners" is switched on for main (Settings -> Rules, by the repository's admin).
+#
+# The Bliss drawing engine and the BCI-AV symbols: the approved originals, locked.
+/workbench/js/engine/               @logopedhakan @johbom
+/workbench/js/data/bliss-data.js    @logopedhakan @johbom
+/workbench/js/shared/motorvakt.js   @logopedhakan @johbom
+/tools/motorlas.js                  @logopedhakan @johbom
+# what checks and publishes the site, and this file itself
+/.github/                           @logopedhakan @johbom

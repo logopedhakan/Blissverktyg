@@ -929,7 +929,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('the Swedish glosses are kept for offline use', /'js\/data\/glosses-sv\.js'/.test(read('sw.js')), true);
   // drawing a symbol measures it once: no svg added to and removed from the page for each one
   const eng = read('js/engine/bliss-engine.js');
-  check('the engine keeps what it measured', [/BBOX_CACHE\.get\(body\)/.test(eng), /document\.body\.removeChild\(tmp\)/.test(eng)], [true, false]);
+  // 2026-12-04: the engine itself is the approved original again; the guard outside it keeps its drawings
+  check('a drawn symbol is kept, outside the engine', /kept\.get\(key\)/.test(read('js/shared/motorvakt.js')), true);
   check('Skriv reads the text once per moment while typing', /addEventListener\('input', wParseSoon\)/.test(read('js/editor/app.js')), true);
 }
 
@@ -1039,6 +1040,35 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     'wNoSymBar', 'wNoSymPrev', 'wNoSymNext', 'wChips', 'gloss', 'symId', 'wclass', 'edBackWrite', 'edStdBadge', 'hint', 'wHint']
     .concat(...Object.values(groups));
   check('design 2a: every button and field keeps its id, once', ids.filter(id => html.split(`id="${id}"`).length !== 2), []);
+}
+
+/* ---------- 10c. the Bliss engine is locked (2026-12-04): unchanged, undistorted ---------- */
+{
+  const crypto = require('crypto'), ROOT = path.join(__dirname, '..');
+  const lock = JSON.parse(read('js/engine/bliss-motor.lock.json'));
+  const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(WB, f))).digest('hex');
+  check('the engine and the BCI-AV symbols are the approved originals, byte for byte',
+    Object.entries(lock.files).map(([f, h]) => [f, sha(f) === h]), Object.keys(lock.files).map(f => [f, true]));
+  check('the lock approves the same originals as Bliss-glosor', [lock.files['js/engine/bliss-engine.js'], lock.files['js/engine/bliss-shapes.js']],
+    ['ed58e7e50d3361ef959464a10f155b877d1cf426d2ca65b20f683496bbc8bcc7', '991559de0de0a1b37ba8e3f942ce8057a46299de148888e8e68943895a7dbd7c']);
+  const las = require(path.join(ROOT, 'tools', 'motorlas.js')).run(false);
+  check('every page loads the engine, the guard and the symbols with the right integrity (node tools/motorlas.js)', las.problems, []);
+  // the guard: the same picture as the engine, kept; and nothing can replace the engine afterwards
+  const ctx = vm.createContext({ console, document: undefined });
+  let drawn = 0;
+  vm.runInContext(`class BlissCanvas {} ; const BLISS_SHAPES = { A1() {} };
+    function renderBliss() {} function blissSVG(sym, opts) { drawn(); return '<svg>' + sym.e.length + (opts.unit || '') + '</svg>'; }`, ctx);
+  ctx.drawn = () => drawn++;
+  vm.runInContext(read('js/shared/motorvakt.js'), ctx);
+  const one = vm.runInContext(`[blissSVG({ e: [['A', 1]] }, { unit: 3 }), blissSVG({ e: [['A', 1]] }, { unit: 3 }), blissSVG({ e: [['Z', 1]] }), blissSVG({ e: [['Z', 1]] })]`, ctx);
+  const locked = vm.runInContext(`(() => { const was = blissSVG; try { blissSVG = () => 'fake'; } catch (_) {} try { BLISS_SHAPES.A1 = null; } catch (_) {}
+    try { BlissCanvas.prototype.ElementA1 = null; } catch (_) {} return [blissSVG === was, typeof BLISS_SHAPES.A1, BlissCanvas.prototype.ElementA1 === undefined]; })()`, ctx);
+  check('the guard draws a symbol once and keeps it; letters are drawn each time', [one, drawn], [['<svg>13</svg>', '<svg>13</svg>', '<svg>1</svg>', '<svg>1</svg>'], 3]);
+  check('nothing on the page can replace or change the engine', locked, [true, 'function', true]);
+  check('the guard is kept for offline use, code owners guard the engine', [/'js\/shared\/motorvakt\.js'/.test(read('sw.js')),
+    /workbench\/js\/engine\//.test(fs.readFileSync(path.join(ROOT, '.github', 'CODEOWNERS'), 'utf8'))], [true, true]);
+  const pub = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'pages.yml'), 'utf8');
+  check('nothing is published when the lock does not hold', /node tools\/motorlas\.js --check[\s\S]*upload-pages-artifact/.test(pub), true);
 }
 
 /* ---------- 11. a BlissOnline PDF into Skriv (2026-11-26): a page made here, its text read back ---------- */
