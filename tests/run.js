@@ -981,6 +981,11 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   // what is said: no pictographs or arrows, one line
   const hv = vm.createContext({ document: { addEventListener() {}, readyState: 'complete' } });
   vm.runInContext(read('js/shared/hovertal.js') + ';this.H = wbHover;', hv);
+  const hvSrc = read('js/shared/hovertal.js');
+  check('Läs vid muspekare: a square icon button with a tip, no words or Bliss symbols on it',
+    [/btn\.innerHTML = ICON;/.test(hvSrc), /wbIcons\.svg\('23593,16728'\)/.test(hvSrc), /class="lbl"/.test(hvSrc), /content:attr\(data-tip\)/.test(hvSrc),
+     /btn\.setAttribute\('aria-label', tr\('Read on mouse-over', 'Läs vid muspekare'\)\)/.test(hvSrc)],
+    [true, false, false, true, true]);
   check('Läs vid muspekare: says the words, not the pictures', hv.H.clean('🔊 Läs  upp\n◀ Förra  ↓'), 'Läs upp Förra');
   // the parts' own switches from before are the shared one now
   check('Läs vid muspekare: Almanacka and Formfamiljer use the shared switch',

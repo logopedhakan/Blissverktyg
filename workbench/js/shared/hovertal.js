@@ -68,22 +68,36 @@ const wbHover = (() => {
     if (current && !(ev.relatedTarget && current.contains(ev.relatedTarget))) { current = null; stopMine(); }
   }
 
-  /* ---- the button in the top bar ---- */
-  // 2026-11-26: in the top bar's right group, before ⚙ and Help; in a narrow window only the symbol shows
-  const CSS = '.wbHoverBtn{font:inherit;font-size:14px;line-height:1.15;display:inline-flex;align-items:center;gap:7px;flex:none;' +
-    'min-height:var(--target,44px);padding:6px 12px;border:1px solid var(--line,var(--rule,#ccc));border-radius:10px;background:var(--panel,#fff);color:var(--ink,#111);cursor:pointer}' +
-    '@media (max-width:1180px){.wbHoverBtn .lbl{display:none}.wbHoverBtn{padding:6px 10px}}' +
+  /* ---- the button in the top bar ----
+     2026-12-04: a square button with a standard icon (a speaker and a mouse pointer) —
+     no words, no Bliss symbols. What it does shows in a tip when the pointer rests
+     on it or it gets keyboard focus; its name for a screen reader is the same. */
+  const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M3 9.5v5h3.5L11 18.5v-13L6.5 9.5z" fill="currentColor" stroke-width="1.6"/>' +       // the speaker
+    '<path d="M14.5 9a4.2 4.2 0 0 1 0 6"/><path d="M17 6.5a7.6 7.6 0 0 1 2.2 4.6"/>' +               // the sound
+    '<path d="M15.5 13.5l6.5 2.4-2.8 1.1 1.7 3.2-1.6.8-1.7-3.2-2.1 2z" fill="currentColor" stroke-width="1.2"/>' + // the pointer
+    '</svg>';
+  const CSS = '.wbHoverBtn{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;' +
+    'width:var(--target,44px);height:var(--target,44px);padding:0;border:1px solid var(--line,var(--rule,#ccc));border-radius:10px;' +
+    'background:var(--panel,#fff);color:var(--ink,#111);cursor:pointer}' +
+    '.wbHoverBtn svg{display:block}' +
     '.wbHoverBtn:hover{border-color:var(--accent,#28558C)}' +
     '.wbHoverBtn[aria-pressed="true"]{background:var(--accent,#28558C);border-color:var(--accent,#28558C);color:var(--on-accent,#fff)}' +
-    '.wbHoverBtn .wbHoverSym{display:inline-flex;align-items:center;gap:2px}.wbHoverBtn .wbHoverSym svg{height:1.5em;width:auto;display:block}.wbHoverBtn .wbHoverSym .bfill{fill:currentColor}' +
-    '.wbHoverBtn:focus-visible{outline:3px solid var(--sel,#B4436C);outline-offset:2px}' +
+    '.wbHoverBtn:focus-visible{outline:3px solid var(--accent,#28558C);outline-offset:2px}' +
+    // the tip: under the button, right-aligned (the button sits at the right end), after a short rest
+    '.wbHoverBtn::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);right:0;z-index:60;white-space:nowrap;' +
+    'font:600 13.5px/1.3 var(--font,system-ui,sans-serif);padding:7px 11px;border-radius:9px;background:var(--ink,#1B1B1D);color:var(--bg,#fff);' +
+    'box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s .35s,visibility 0s .47s}' +
+    '.wbHoverBtn:hover::after,.wbHoverBtn:focus-visible::after{opacity:1;visibility:visible;transition:opacity .12s .35s,visibility 0s .35s}' +
+    '@media (prefers-reduced-motion: reduce){.wbHoverBtn::after{transition:none}}' +
     '@media print{.wbHoverBtn{display:none}}';
   let btn = null;
   function sync() {
     if (!btn) return;
     btn.setAttribute('aria-pressed', String(on()));
-    btn.title = on() ? tr('Read on mouse-over is on — click to turn it off', 'Läs vid muspekare är på — klicka för att stänga av')
-                     : tr('Read aloud what the mouse points at', 'Läs upp det som muspekaren pekar på');
+    btn.dataset.tip = on() ? tr('Read on mouse-over: on — click to turn it off', 'Läs vid muspekare: på — klicka för att stänga av')
+                           : tr('Read on mouse-over: off — click to read aloud what the mouse points at', 'Läs vid muspekare: av — klicka för att läsa upp det musen pekar på');
   }
   /** Turns it on or off for every part. */
   function set(v) {
@@ -99,12 +113,8 @@ const wbHover = (() => {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'wbHoverBtn'; btn.id = 'wbHoverBtn';
-    let sym = '';
-    try { if (typeof wbIcons !== 'undefined') sym = wbIcons.svg('23593,16728'); } catch (_) {}
-    const name = tr('Read on mouse-over', 'Läs vid muspekare');
-    btn.innerHTML = (sym ? `<span class="wbHoverSym" aria-hidden="true">${sym}</span>` : '<span aria-hidden="true">🔊</span>') +
-      `<span class="lbl">${name}</span>`;
-    btn.setAttribute('aria-label', name);              // its name also when only the symbol shows
+    btn.innerHTML = ICON;
+    btn.setAttribute('aria-label', tr('Read on mouse-over', 'Läs vid muspekare'));   // on or off: aria-pressed
     btn.onclick = () => set(!on());
     // the same place in every part: the top bar's right end, before ⚙ and Help
     const end = head.querySelector('[data-wb-end]');
