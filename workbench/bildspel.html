@@ -278,9 +278,9 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
   <span class="grow"></span>
   <!-- 2026-11-19: every button has its Bliss symbol AND its word (symbols drawn by the engine, data-bliss = BCI ids) -->
   <div class="tools" role="toolbar" aria-label="Arkiv" data-en-aria="File">
-    <button id="btnOpen" class="tb"><span class="bi" data-bliss="15922"></span><span class="lbl" data-en="Open…">Öppna…</span></button>
-    <button id="btnSave" class="tb"><span class="bi" data-bliss="15143"></span><span class="lbl" data-en="Save">Spara</span></button>
-    <button id="btnSaveAs" class="tb"><span class="bi" data-bliss="15143,23511"></span><span class="lbl" data-en="Save as…">Spara som…</span></button>
+    <button id="btnOpen" class="tb"><span class="bi" data-bliss="std:open"></span><span class="lbl" data-en="Open…">Öppna…</span></button>
+    <button id="btnSave" class="tb"><span class="bi" data-bliss="std:save"></span><span class="lbl" data-en="Save">Spara</span></button>
+    <button id="btnSaveAs" class="tb"><span class="bi" data-bliss="std:saveas"></span><span class="lbl" data-en="Save as…">Spara som…</span></button>
     <button id="btnPptx" class="tb"><span class="bi" data-bliss="23447"></span><span class="lbl">PowerPoint</span></button>
   </div>
   <button id="btnPlay" class="tb primary big"><span class="bi" data-bliss="16967"></span><span class="lbl" data-en="Show">Visa</span></button>
@@ -381,7 +381,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
           <!-- with eye control, resting the eyes on the picture to read it is a click: then turn this off
                and use the on-screen Back / Next / End (kept in this browser, 'wb-bildspel-ui') -->
           <label><span data-en="Change slide by clicking the picture">Byt sida med klick på bilden</span> <input id="optClickNext" type="checkbox" checked></label>
-          <button id="btnList" class="tb"><span class="bi" data-bliss="15220"></span><span class="lbl" data-en="Open your own word list (.wbs)…">Öppna egen ordlista (.wbs)…</span></button>
+          <button id="btnList" class="tb"><span class="bi" data-bliss="std:open"></span><span class="lbl" data-en="Open your own word list (.wbs)…">Öppna egen ordlista (.wbs)…</span></button>
         </div>
       </details>
       <div id="saveNote"></div>
@@ -496,6 +496,8 @@ function drawIcons(root = document) {
   for (const el of root.querySelectorAll('[data-bliss]')) {
     if (el.firstChild) continue;
     el.setAttribute('aria-hidden', 'true');
+    // a standard icon (open, save …) where the common sign says it best (2026-12-04)
+    if (el.dataset.bliss.startsWith('std:')) { el.innerHTML = typeof wbIcons !== 'undefined' ? wbIcons.svg(el.dataset.bliss) : ''; continue; }
     el.innerHTML = el.dataset.bliss.split(',').map(id => {
       const sy = symById(+id);
       // a heavier pen than in the text: at button size the normal one is a hairline

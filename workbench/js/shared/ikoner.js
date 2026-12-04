@@ -10,7 +10,19 @@
 const wbIcons = (() => {
   const cache = new Map();
   let byId = null;
+  /* standard icons for the file actions (2026-12-04): open, save and save as look as
+     in every other program — a folder and a floppy disk — next to their words.
+     Drawn here (24×24, the text colour), used as 'std:open' where a Bliss id would go. */
+  const STD = {
+    open: '<path d="M3 18.5V6.5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1V11"/><path d="M3 18.5 6 11h16l-3 7.5z" fill="currentColor" fill-opacity=".18"/>',
+    save: '<path d="M5 3.5h11.5L20.5 7.5v11.5a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z"/><path d="M7.5 3.5v5h8v-5"/><path d="M7 20.5v-6.5h10v6.5"/>',
+    saveas: '<path d="M11 19.5H4.5A1.5 1.5 0 0 1 3 18V5a1.5 1.5 0 0 1 1.5-1.5h9l3 3V11"/><path d="M6.5 3.5v4h6v-4"/><path d="M6 19.5V14h5"/>' +
+      '<path d="M13.5 20.5l.6-2.8 5.2-5.2a1.5 1.5 0 0 1 2.2 2.2L16.3 19.9z" fill="currentColor" fill-opacity=".18"/>',
+  };
+  const std = (name) => STD[name] ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+    'stroke-linecap="round" stroke-linejoin="round" focusable="false">' + STD[name] + '</svg>' : '';
   function svg(ids) {
+    if (String(ids).startsWith('std:')) return std(String(ids).slice(4));
     if (cache.has(ids)) return cache.get(ids);
     if (!byId && typeof BLISS_DATA !== 'undefined') byId = new Map(BLISS_DATA.map(s => [s.id, s]));
     let out = '';
@@ -72,6 +84,6 @@ const wbIcons = (() => {
       }
     }
   }
-  return { put, svg };
+  return { put, svg, std };
 })();
 if (typeof window !== 'undefined') window.wbIcons = wbIcons;
