@@ -74,9 +74,9 @@ const wbHover = (() => {
      on it or it gets keyboard focus; its name for a screen reader is the same. */
   const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" ' +
     'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M3 9.5v5h3.5L11 18.5v-13L6.5 9.5z" fill="currentColor" stroke-width="1.6"/>' +       // the speaker
-    '<path d="M14.5 9a4.2 4.2 0 0 1 0 6"/><path d="M17 6.5a7.6 7.6 0 0 1 2.2 4.6"/>' +               // the sound
-    '<path d="M15.5 13.5l6.5 2.4-2.8 1.1 1.7 3.2-1.6.8-1.7-3.2-2.1 2z" fill="currentColor" stroke-width="1.2"/>' + // the pointer
+    '<path d="M2 9.5v5h3.5L10 18.5v-13L5.5 9.5z" fill="currentColor" stroke-width="1.6"/>' +       // the speaker
+    '<path d="M13 9.5a3.5 3.5 0 0 1 0 5"/><path d="M15.5 7a7 7 0 0 1 1.6 4.5"/>' +                // the sound
+    '<path d="M16 14.5l6 2.2-2.6 1 1.5 3-1.5.8-1.5-3-2 1.8z" fill="currentColor" stroke-width="1.2"/>' + // the pointer
     '</svg>';
   const CSS = '.wbHoverBtn{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;' +
     'width:var(--target,44px);height:var(--target,44px);padding:0;border:1px solid var(--line,var(--rule,#ccc));border-radius:10px;' +
