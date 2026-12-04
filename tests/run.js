@@ -495,7 +495,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [true, true, false, true]);
   check('Bildspel design: the file buttons are one Arkiv group and never lose their words',
     [/<div class="tools" role="toolbar" aria-label="Arkiv" data-en-aria="File">/.test(head),
-     ['btnOpen', 'btnSave', 'btnSaveAs', 'btnPptx'].every(id => new RegExp(`id="${id}" class="tb"><span class="bi" data-bliss="[\\d,]+"></span><span class="lbl"`).test(head)),
+     ['btnOpen', 'btnSave', 'btnSaveAs', 'btnPptx'].every(id => new RegExp(`id="${id}" class="tb"><span class="bi" data-bliss="(std:\\w+|[\\d,]+)"></span><span class="lbl"`).test(head)),
      /header \.tools \.lbl\{position:absolute/.test(css), /clip:rect\(0 0 0 0\)/.test(css),
      /@media \(max-width:1360px\)\{\s*header \.tools > \.tb\{flex-direction:column/.test(css)],
     [true, true, false, false, true]);
@@ -986,6 +986,16 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [/btn\.innerHTML = ICON;/.test(hvSrc), /wbIcons\.svg\('23593,16728'\)/.test(hvSrc), /class="lbl"/.test(hvSrc), /content:attr\(data-tip\)/.test(hvSrc),
      /btn\.setAttribute\('aria-label', tr\('Read on mouse-over', 'Läs vid muspekare'\)\)/.test(hvSrc)],
     [true, false, false, true, true]);
+  // open, save and save as: the standard icons, beside their words (2026-12-04)
+  const ik = vm.createContext({});
+  vm.runInContext(read('js/shared/ikoner.js').replace('const wbIcons', 'var wbIcons'), ik);
+  check('Standardikoner: open, save and save as are drawn; Bliss ids still go to the engine',
+    [/<svg viewBox="0 0 24 24"/.test(ik.wbIcons.svg('std:open')), /<path/.test(ik.wbIcons.svg('std:save')), /<path/.test(ik.wbIcons.svg('std:saveas')), ik.wbIcons.svg('std:nope')],
+    [true, true, true, '']);
+  check('Standardikoner: the file buttons use them in Bildspel, Skriv/Editera and Almanacka',
+    [/id="btnOpen" class="tb"><span class="bi" data-bliss="std:open">/.test(read('bildspel.html')), /id="btnSaveAs" class="tb"><span class="bi" data-bliss="std:saveas">/.test(read('bildspel.html')),
+     /'#wOpenDoc': 'std:open', '#wSaveDoc': 'std:save'/.test(read('js/editor/ikoner.js')), /'#btnSaveFile': 'std:save'/.test(read('almanacka.html'))],
+    [true, true, true, true]);
   check('Läs vid muspekare: says the words, not the pictures', hv.H.clean('🔊 Läs  upp\n◀ Förra  ↓'), 'Läs upp Förra');
   // the parts' own switches from before are the shared one now
   check('Läs vid muspekare: Almanacka and Formfamiljer use the shared switch',
