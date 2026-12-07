@@ -336,14 +336,29 @@ function leaders(G) {
 }
 function coverCards(G) { if (G.up.length !== 2) return false; G.up = []; return true; }
 // columns that keep the cards closest to square in a w × h box, rows filled
+// how well a grid fits the room: cards close to 0.85 wide per high, few empty places (lower is better)
+function gridScore(count, cols, w, h) {
+  const rows = Math.ceil(count / cols), empty = cols * rows - count;
+  return Math.abs(Math.log((w / cols) / (h / rows) / 0.85)) + empty * 0.1;
+}
 function gridFor(count, w, h) {
   let best = null;
   for (let cols = 2; cols <= count; cols++) {
-    const rows = Math.ceil(count / cols), empty = cols * rows - count;
-    const score = Math.abs(Math.log((w / cols) / (h / rows) / 0.85)) + empty * 0.1;
-    if (!best || score < best.score) best = { cols, rows, score };
+    const score = gridScore(count, cols, w, h);
+    if (!best || score < best.score) best = { cols, rows: Math.ceil(count / cols), score };
   }
   return best || { cols: count, rows: 1 };
+}
+/* The grid stays put during a game (2026-12-07): a pair found shows a message or a
+   badge, the board gets a little lower, and with 12 cards 4 × 3 and 6 × 2 fit almost
+   as well — the cards jumped between them. Now the grid in use is kept unless another
+   fits clearly better, which only a real change of the window size gives. */
+const GRID_KEEP = 0.4;
+function steadyGrid(prev, count, w, h) {
+  const best = gridFor(count, w, h);
+  if (prev && prev.count === count && prev.cols !== best.cols &&
+      gridScore(count, prev.cols, w, h) - best.score < GRID_KEEP) return { cols: prev.cols, rows: prev.rows, count };
+  return { cols: best.cols, rows: best.rows, count };
 }
 /* ---- end of the game core ---- */
 
@@ -499,7 +514,7 @@ function buildBoard() {
 function layout() {
   if (!G) return;
   const b = $('board'), r = b.getBoundingClientRect();
-  const g = gridFor(G.deck.length, r.width || 800, r.height || 500);
+  const g = G.grid = steadyGrid(G.grid, G.deck.length, r.width || 800, r.height || 500);
   b.style.setProperty('--cols', g.cols); b.style.setProperty('--rows', g.rows);
 }
 function paint(miss) {
