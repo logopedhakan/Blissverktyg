@@ -72,7 +72,7 @@ function wbShortcuts(cfg) {
         : `<tr><td style="padding:3px 14px 3px 0;white-space:nowrap"><b>${esc(k)}</b></td>` +
           `<td style="padding:3px 0;overflow-wrap:anywhere">${esc(d)}</td></tr>`).join('') + '</table>' +
       '<form method="dialog" style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">' +
-      (STYR() ? '<button type="button" data-switch style="' + BTN + '">' + esc(T('Steering and shortcuts…', 'Styrning och kortkommandon…')) + '</button>' : '') +
+      (STYR() ? '<button type="button" data-switch style="' + BTN + '">' + esc(T('Steering…', 'Styrning…')) + '</button>' : '') +
       '<button style="' + BTN + '">' + T('Close', 'Stäng') + '</button></form>';
     const sw = dlg.querySelector('[data-switch]');
     if (sw) sw.onclick = () => { dlg.close(); STYR().open(); };

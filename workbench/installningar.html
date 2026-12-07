@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#28558C">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>WinBliss² — Styrning och kortkommandon</title>
+<title>WinBliss² — Styrning</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="css/wb-base.css">
@@ -199,15 +199,15 @@ function setBtn(b, ids, text, aria) {
 }
 
 /* ---- the words: short ---- */
-document.title = 'WinBliss² — ' + tr('Steering and shortcuts', 'Styrning och kortkommandon');
+document.title = 'WinBliss² — ' + tr('Steering', 'Styrning');
 const TEXT = {
-  title: tr('Steering and shortcuts', 'Styrning och kortkommandon'),
+  title: tr('Steering', 'Styrning'),
   sub: tr('holds in every part, at once', 'gäller alla delar, direkt'),
   hMode: tr('How do you steer?', 'Hur styr du?'),
   iMode: tr('The mouse and the keyboard always work too.', 'Mus och tangentbord fungerar alltid också.'),
   lMode: tr('How do you steer?', 'Hur styr du?'),
   hSw: tr('Switches and joystick', 'Brytare och joystick'),
-  iSw: tr('Press Learn, then the switch. A joystick works at once.', 'Tryck Lär in, sedan på brytaren. En joystick fungerar direkt.'),
+  iSw: tr('Press Learn, then the switch.', 'Tryck Lär in och sedan brytaren.'),
   lStick: tr('The stick and the cross step', 'Spak och styrkors stegar'),
   hScan: tr('One switch', 'En brytare'),
   lScanMs: tr('Time per button', 'Tid per knapp'),
@@ -223,10 +223,10 @@ const TEXT = {
   hLook: tr('See where you are', 'Se var du är'),
   lStrong: tr('Clear marking (a yellow ring)', 'Tydlig markering (gul ring)'),
   hAids: tr('Aids', 'Hjälpmedel'),
-  lHover: tr('Read on mouse-over — what the mouse or the eyes point at is read aloud', 'Läs vid muspekare — det som musen eller blicken pekar på läses upp'),
-  nHover: tr('In every part. It can also be turned on and off with the button at the top of each part.', 'I alla delar. Kan också slås på och av med knappen överst i varje del.'),
+  lHover: tr('Read on mouse-over', 'Läs vid muspekare'),
+  nHover: tr('What the mouse or the eyes point at is read aloud, in every part.', 'Det musen eller blicken pekar på läses upp, i alla delar.'),
   hKeys: tr('Keyboard shortcuts', 'Kortkommandon'),
-  iKeys: tr('Press Change, then the key or joystick button. Esc cancels.', 'Tryck Ändra, sedan tangenten eller joystickknappen. Esc avbryter.'),
+  iKeys: tr('Press Change, then the key. Esc cancels.', 'Tryck Ändra och sedan tangenten. Esc avbryter.'),
 };
 for (const [id, t] of Object.entries(TEXT)) if ($(id)) $(id).textContent = t;
 $('homeLink').title = tr('To the start page', 'Till startsidan');

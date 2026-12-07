@@ -116,19 +116,19 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 <header>
   <a class="homeLink" href="start.html" title="Till startsidan"><span class="homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
   <div class="wbTitle"><h1>Formfamiljer <span style="color:var(--sel)">·</span> Bliss</h1>
-    <span class="sub">välj former — se vilka blissord som byggs av dem</span></div>
+    <span class="sub">välj former, se orden</span></div>
   <span class="grow"></span>
 </header>
 <main>
   <aside class="col" aria-label="Formpalett">
     <div id="palTools">
-      <span class="lbl">Klicka på former för att välja:</span>
+      <span class="lbl">Välj former:</span>
       <button id="btnClear">Rensa val</button>
     </div>
     <div id="palette"></div>
   </aside>
   <section id="mid" aria-label="Ordförslag">
-    <div id="statsRow"><div id="stats"></div><button id="speakAll" hidden>🔊 Läs upp förslagen</button></div>
+    <div id="statsRow"><div id="stats"></div><button id="speakAll" hidden>🔊 Läs upp alla</button></div>
     <div id="words"></div>
   </section>
   <aside class="col" id="side" aria-label="Läge och detaljer">
@@ -136,30 +136,30 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     <div id="detail">
       <div id="dSym"></div>
       <div id="dName"></div>
-      <button id="dSpeak">🔊 Läs upp ordet</button>
+      <button id="dSpeak">🔊 Läs upp</button>
       <div id="dEn"></div>
       <h3>Ordets former</h3>
       <div id="dForms"></div>
       <label class="tgl" id="copyTextRow"><input type="checkbox" id="copyText" role="switch" checked>
-        <span>Ta med ordet under symbolen</span></label>
-      <button id="dCopy">Kopiera bild till klippbordet</button>
-      <button id="dCopyTxt">Kopiera text till klippbordet</button>
+        <span>Med ordet</span></label>
+      <button id="dCopy">Kopiera bild</button>
+      <button id="dCopyTxt">Kopiera text</button>
       <div id="dCopyMsg" style="font-size:12px;color:var(--dim)"></div>
-      <button id="dSkriv" class="primary">Skicka till Skriv →</button>
+      <button id="dSkriv" class="primary">Till Skriv →</button>
       <div id="dSkrivMsg" style="font-size:12px;color:var(--dim)"></div>
-      <button id="dGravyr">Öppna på gravyrkort →</button>
+      <button id="dGravyr">Till gravyrkort →</button>
     </div>
     <section id="modePanel" class="panel" aria-labelledby="modeHead">
       <h3 id="modeHead">Läge</h3>
       <label class="tgl" id="famModeRow"><input type="checkbox" id="famMode" role="switch">
         <span class="tt"><b>Familj räcker</b>
-        <span class="d">ett klick väljer hela familjen — orden matchas på familj, inte exakt form (som i Gissa). Kortkommando: <b>#</b> + bokstav, t.ex. #B</span></span></label>
+        <span class="d">ett klick väljer hela familjen · <b>#</b> + bokstav</span></span></label>
       <label class="tgl" id="speakPickRow"><input type="checkbox" id="speakPick" role="switch">
-        <span class="tt"><b>Läs upp ordet när jag klickar</b>
-        <span class="d">varje förslag du klickar på läses upp med talsyntes</span></span></label>
+        <span class="tt"><b>Läs upp vid klick</b>
+        <span class="d">ordet du klickar på läses upp</span></span></label>
       <label class="tgl" id="speakHoverRow"><input type="checkbox" id="speakHover" role="switch">
-        <span class="tt"><b>Läs upp ordet när musen pekar på det</b>
-        <span class="d">förslaget under muspekaren läses upp efter en kort stund (även när du går med Tab)</span></span></label>
+        <span class="tt"><b>Läs vid muspekare</b>
+        <span class="d">gäller alla verktyg</span></span></label>
       <h3 id="matchHead">Vilka ord visas</h3>
       <div id="matchBtns" class="choices" role="group" aria-labelledby="matchHead">
         <button type="button" id="matchOnly" class="choice" data-v="only" aria-pressed="false">Bara valda former</button>
@@ -171,14 +171,14 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <div class="mode" hidden>
         <label><input type="radio" name="mode" value="only">
           <span><b>Bara valda former</b><br>
-          <span style="color:var(--dim)">ord som kan byggas helt av de valda formerna</span></span></label>
+          <span style="color:var(--dim)">ord byggda bara av de valda formerna</span></span></label>
         <!-- Håkan, 2026-11-05: "Innehåller alla valda" är grundinställningen -->
         <label><input type="radio" name="mode" value="all" checked>
           <span><b>Innehåller alla valda</b><br>
-          <span style="color:var(--dim)">ord där varje vald form ingår (även andra former)</span></span></label>
+          <span style="color:var(--dim)">alla valda former finns med</span></span></label>
         <label><input type="radio" name="mode" value="any">
           <span><b>Innehåller någon vald</b><br>
-          <span style="color:var(--dim)">ord där minst en vald form ingår</span></span></label>
+          <span style="color:var(--dim)">minst en vald form finns med</span></span></label>
       </div>
     </section>
   </aside>
@@ -215,34 +215,34 @@ if (LNG === 'en') {
   document.title = 'Bliss — form families';
   document.querySelector('.homeLink').title = 'To the start page';
   document.querySelector('header h1').innerHTML = 'Form families <span style="color:var(--sel)">·</span> Bliss';
-  document.querySelector('header .sub').textContent = 'pick shapes — see which Bliss-words they build';
-  document.querySelector('#palTools .lbl').textContent = 'Click shapes to choose:';
+  document.querySelector('header .sub').textContent = 'pick shapes, see the words';
+  document.querySelector('#palTools .lbl').textContent = 'Choose shapes:';
   $('btnClear').textContent = 'Clear choices';
   document.querySelector('aside[aria-label="Formpalett"]').setAttribute('aria-label', 'Shape palette');
   document.querySelector('section[aria-label="Ordförslag"]').setAttribute('aria-label', 'Word suggestions');
   document.querySelector('aside[aria-label="Läge och detaljer"]').setAttribute('aria-label', 'Mode and details');
   $('modeHead').textContent = 'Mode';
   $('matchHead').textContent = 'Which words show';
-  document.querySelector('#famModeRow .tt').innerHTML = '<b>Family is enough</b><span class="d">one click picks the whole family — words match by family, not exact shape (as in Hangman). Shortcut: <b>#</b> + a letter, e.g. #B</span>';
+  document.querySelector('#famModeRow .tt').innerHTML = '<b>Family is enough</b><span class="d">one click picks the whole family · <b>#</b> + a letter</span>';
   const modes = [
-    ['<b>Only chosen shapes</b>', 'words built entirely from the chosen shapes'],
-    ['<b>Contains all chosen</b>', 'words where every chosen shape appears (other shapes too)'],
-    ['<b>Contains any chosen</b>', 'words where at least one chosen shape appears']];
+    ['<b>Only chosen shapes</b>', 'words built only from the chosen shapes'],
+    ['<b>Contains all chosen</b>', 'every chosen shape is there'],
+    ['<b>Contains any chosen</b>', 'at least one chosen shape is there']];
   document.querySelectorAll('.mode label > span').forEach((sp, i) => {
     sp.innerHTML = modes[i][0] + '<br><span style="color:var(--dim)">' + modes[i][1] + '</span>'; });
   ['matchOnly', 'matchAll', 'matchAny'].forEach((id, i) => { $(id).textContent = modes[i][0].replace(/<\/?b>/g, ''); });
   document.querySelector('#detail h3').textContent = "The word's shapes";
-  document.querySelector('#copyTextRow > span').textContent = 'Include the word under the symbol';
-  $('dCopy').textContent = 'Copy image to the clipboard';
-  $('dCopyTxt').textContent = 'Copy text to the clipboard';
-  $('dGravyr').textContent = 'Open on an engraving tag →';
-  $('dSkriv').textContent = 'Send to Write →';
-  $('dSpeak').textContent = '🔊 Read the word aloud';
-  $('speakAll').textContent = '🔊 Read the suggestions aloud';
-  document.querySelector('#speakPickRow .tt').innerHTML = '<b>Read the word aloud when I click it</b>' +
-    '<span class="d">every suggestion you click is read aloud by speech synthesis</span>';
-  document.querySelector('#speakHoverRow .tt').innerHTML = '<b>Read the word aloud when the mouse points at it</b>' +
-    '<span class="d">the suggestion under the mouse pointer is read after a moment (also when moving with Tab)</span>';
+  document.querySelector('#copyTextRow > span').textContent = 'With the word';
+  $('dCopy').textContent = 'Copy image';
+  $('dCopyTxt').textContent = 'Copy text';
+  $('dGravyr').textContent = 'To engraving tag →';
+  $('dSkriv').textContent = 'To Write →';
+  $('dSpeak').textContent = '🔊 Read aloud';
+  $('speakAll').textContent = '🔊 Read all aloud';
+  document.querySelector('#speakPickRow .tt').innerHTML = '<b>Read aloud on click</b>' +
+    '<span class="d">the word you click is read aloud</span>';
+  document.querySelector('#speakHoverRow .tt').innerHTML = '<b>Read on mouse-over</b>' +
+    '<span class="d">in every part</span>';
   const foot = document.querySelector('footer');
   foot.firstChild.nodeValue = 'WinBliss² · form families · 2026 AnyCom AB · CC BY 4.0 · ';
 }
@@ -383,11 +383,9 @@ function renderWords() {
   if (!n) {
     $('stats').innerHTML = famMode() ? tr('No families chosen yet.', 'Inga familjer valda ännu.') : tr('No shapes chosen yet.', 'Inga former valda ännu.');
     box.innerHTML = '<span class="empty">' + (famMode()
-      ? tr('Click a family heading or any shape in the palette on the left — the whole family is chosen, ',
-           'Klicka på en familjerubrik eller en form i paletten till vänster — hela familjen väljs, ')
-      : tr('Choose one or more shapes in the palette on the left, ',
-           'Välj en eller flera former i paletten till vänster, ')) +
-      tr('and the Bliss-words they build appear here.</span>', 'så visas här vilka blissord de bygger.</span>');
+      ? tr('Choose a family on the left — ', 'Välj en familj till vänster — ')
+      : tr('Choose shapes on the left — ', 'Välj former till vänster — ')) +
+      tr('the words show here.</span>', 'orden visas här.</span>');
     return;
   }
   hits = matches();

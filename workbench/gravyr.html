@@ -91,7 +91,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 <header>
   <a class="homeLink" href="start.html" title="Till startsidan"><span class="homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
   <div class="wbTitle"><h1>Gravyrkort <span style="color:var(--sel)">·</span> Bliss</h1>
-    <span class="sub">bygg en laserfärdig bricka — symboler graveras, ramen skärs</span></div>
+    <span class="sub">brickor för laser</span></div>
   <span class="grow"></span>
 </header>
 <main>
@@ -100,13 +100,12 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     <!-- Håkan, 2026-11-05: ett klick lägger ordet sist i blisstexten till höger -->
     <div id="hits"></div>
     <!-- Håkan, 2026-09-24: egna symboler (t.ex. "person Lisa") kommer från den egna listan -->
-    <button id="btnList">Öppna egen ordlista (.wbs)…</button>
+    <button id="btnList" title="Öppna en egen ordlista (.wbs)">Egen ordlista…</button>
   </aside>
   <section id="mid" aria-label="Förhandsvisning">
     <div id="stage"></div>
     <div id="fitWarn" role="status" style="display:none"></div>
-    <div id="hint">Förhandsvisningen visar kortet i verklig proportion. Svart = graveringslager,
-      röd linje = skärlager (laserprogram som LightBurn sorterar lagren på färg).</div>
+    <div id="hint">Verklig proportion. Svart graveras, röd linje skärs.</div>
   </section>
   <aside class="col" id="side" aria-label="Inställningar">
     <!-- 2026-11-26: the panel in parts that fold (as in Bildspel), each remembered;
@@ -117,14 +116,14 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <div class="secBody">
           <!-- Håkan, 2026-11-05: skriv texten som i Bildspel — orden blir symboler,
                klicka på ett ord för att välja symbol, böjning eller text -->
-          <textarea id="txt" placeholder="Skriv texten här, t.ex. hej jag heter Lisa" spellcheck="false"></textarea>
+          <textarea id="txt" placeholder="t.ex. hej jag heter Lisa" spellcheck="false"></textarea>
           <div id="chips"></div>
           <div id="chooser" hidden></div>
           <!-- Håkan, 2026-11-16: samma två val som i Bildspel, på samma plats under texten -->
           <label>Blissymboler <input id="optSymbols" type="checkbox" checked></label>
-          <label>Ord under symbolerna <input id="optLabels" type="checkbox"></label>
-          <label class="field">Textrad under symbolerna
-            <input id="caption" type="text" placeholder="t.ex. ett namn — lämna tom för ingen text"></label>
+          <label>Ord under <input id="optLabels" type="checkbox"></label>
+          <label class="field">Textrad
+            <input id="caption" type="text" placeholder="t.ex. ett namn"></label>
           <label class="slider">Texthöjd (mm) <output for="txtH"></output><input id="txtH" type="range" min="2" max="60" step="0.5" value="7"></label>
         </div>
       </details>
@@ -136,7 +135,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
           <label class="slider">Linjebredd (mm) <output for="penW"></output><input id="penW" type="range" min="0.1" max="3" step="0.1" value="0.4"></label>
           <!-- Håkan, 2026-11-04: flytta symbolerna och textraden tillsammans uppåt/nedåt på kortet -->
           <!-- 2026-11-19: a slider instead of the arrow buttons; it reaches from the bottom edge to the top -->
-          <label class="slider" for="posY">Läge i höjd (mm, + = uppåt) <output for="posY"></output><span class="posRow">
+          <label class="slider" for="posY">Höjdläge (mm) <output for="posY"></output><span class="posRow">
               <input id="posY" type="range" min="-27.5" max="27.5" step="0.5" value="0">
               <button id="posMid" type="button" title="Mitt på kortet igen">Mitten</button></span></label>
         </div>
@@ -190,11 +189,10 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       </details>
     </div>
     <div id="exportBox">
-      <button id="btnSVG" class="primary">Ladda ner laser-SVG ↓</button>
+      <button id="btnSVG" class="primary">Laser-SVG ↓</button>
       <details id="exportInfo"><summary><span data-en="About the file">Om filen</span></summary>
-        <div id="hint2">Symbolernas former exporteras som rena
-        vektorbanor. Text — textraden och text inne i symboler (t.ex. ett namn) — följer med som
-        SVG-text, så kontrollera i laserprogrammet att typsnittet ser rätt ut, eller be Claude baka konturbanor.</div></details>
+        <div id="hint2">Symbolerna blir vektorbanor. Text följer med som SVG-text — kontrollera typsnittet i laserprogrammet.
+        Svart lager graveras och rött skärs (LightBurn sorterar på färg).</div></details>
     </div>
   </aside>
 </main>
@@ -236,30 +234,28 @@ if (LNG === 'en') {
   document.title = 'Bliss — engraving tags';
   document.querySelector('.homeLink').title = 'To the start page';
   document.querySelector('header h1').innerHTML = 'Engraving tags <span style="color:var(--sel)">·</span> Bliss';
-  document.querySelector('header .sub').textContent = 'build a laser-ready tag — symbols engrave, the frame cuts';
+  document.querySelector('header .sub').textContent = 'tags for a laser';
   document.querySelector('aside[aria-label="Sök symboler"]').setAttribute('aria-label', 'Search symbols');
   document.querySelector('section[aria-label="Förhandsvisning"]').setAttribute('aria-label', 'Preview');
   document.querySelector('aside[aria-label="Inställningar"]').setAttribute('aria-label', 'Settings');
   $('search').placeholder = 'Search words…';
-  $('btnList').textContent = 'Open your own word list (.wbs)…';
-  $('txt').placeholder = 'Write the text here, e.g. hello my name is Lisa';
-  $('hint').innerHTML = 'The preview shows the tag at true proportion. Black = engraving layer, ' +
-    'red line = cutting layer (laser software such as LightBurn sorts the layers by colour).';
-  $('hint2').innerHTML = 'The symbols\' shapes export as pure vector paths. Text — the caption line and ' +
-    'text inside symbols (e.g. a name) — comes along as SVG text, so check in the laser software that the ' +
-    'typeface looks right, or ask Claude to bake outline paths.';
+  $('btnList').textContent = 'Own word list…';
+  $('txt').placeholder = 'e.g. hello my name is Lisa';
+  $('hint').innerHTML = 'True proportion. Black is engraved, the red line is cut.';
+  $('hint2').innerHTML = 'The symbols become vector paths. Text comes along as SVG text — check the typeface in the laser software. ' +
+    'The black layer is engraved and the red one cut (LightBurn sorts by colour).';
   for (const el of document.querySelectorAll('#side summary [data-en]')) el.textContent = el.dataset.en;
   $('search').setAttribute('aria-label', 'Search words');
   $('btnBgOff').setAttribute('aria-label', 'Remove the background image');
   const L = (id, txt) => { const el = $(id).closest('label') || $(id).parentElement; el.firstChild.nodeValue = txt + ' '; };
   L('cardW', 'Width (mm)'); L('cardH', 'Height (mm)'); L('cutFrame', 'Cut frame');
   L('cardFmt', 'Format');
-  L('optSymbols', 'Bliss symbols'); L('optLabels', 'Words under the symbols');
+  L('optSymbols', 'Bliss symbols'); L('optLabels', 'Words below');
   [...$('cardFmt').options].forEach((o, i) => { o.textContent = ['Custom size', 'A4 portrait', 'A4 landscape', 'A5 portrait', 'A5 landscape'][i]; });
   L('cornerR', 'Corner radius (mm)'); L('holeD', 'Hole diameter (mm)');
   L('symH', 'Symbol height (mm)'); L('gap', 'Word spacing (mm)'); L('penW', 'Line width (mm)');
   L('txtH', 'Text height (mm)');
-  L('posY', 'Vertical position (mm, + = up)');
+  L('posY', 'Vertical position (mm)');
   $('posMid').textContent = 'Middle'; $('posMid').title = 'Back to the middle of the tag';
   L('btnBg', 'Background image'); L('bgLight', 'Lighten background (%)');
   $('btnBg').textContent = 'Choose image…';
@@ -268,9 +264,9 @@ if (LNG === 'en') {
   const holeTitles = { top: 'Top (0°)', right: 'Right (90°)', bottom: 'Bottom (180°)', left: 'Left (270°)' };
   document.querySelectorAll('.hole').forEach(h => { h.closest('label').title = holeTitles[h.dataset.side]; h.setAttribute('aria-label', holeTitles[h.dataset.side]); });
   const capLab = $('caption').closest('label');
-  capLab.firstChild.nodeValue = 'Caption line under the symbols';
-  $('caption').placeholder = 'e.g. a name — leave empty for none';
-  $('btnSVG').textContent = 'Download laser SVG ↓';
+  capLab.firstChild.nodeValue = 'Caption';
+  $('caption').placeholder = 'e.g. a name';
+  $('btnSVG').textContent = 'Laser SVG ↓';
   document.querySelector('footer').firstChild.nodeValue = 'WinBliss² · engraving tags · 2026 AnyCom AB · CC BY 4.0 · ';
 }                    // engine units per half-unit
 const STAFF = 8 * G;              // skyline->earthline: the SEMANTIC height reference —
