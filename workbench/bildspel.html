@@ -87,7 +87,7 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;gap:14px;padding:
 #slideBtns .bi svg{height:20px}
 #btnAdd{grid-column:1/-1;min-height:48px;font-weight:700;font-size:15.5px;border:2px solid var(--accent);background:var(--accent-soft);color:var(--ink)}
 #btnAdd:hover{background:color-mix(in srgb,var(--accent) 22%,var(--panel))}
-#btnAdd .bi svg{height:24px}
+#btnAdd .bi svg{height:30px;width:30px}   /* a plus, big: new slide (2026-12-07) */
 #btnDel:not(:disabled):hover{border-color:var(--sel);color:var(--sel)}
 /* stage */
 #stageWrap{flex:1;min-height:0;position:relative;display:flex}
@@ -271,7 +271,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 </head>
 <body>
 <header>
-  <a class="homeLink" href="start.html" title="Till startsidan" data-en-title="To the start page">⌂ Start</a>
+  <a class="homeLink" href="start.html" title="Till startsidan" data-en-title="To the start page"><span class="homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
   <div class="wbTitle"><h1 title="En bild överst, blisstext under — visa i helskärm eller spara som PowerPoint"
       data-en-title="A picture at the top, Bliss text underneath — show it full screen or save as PowerPoint"><span data-en="Slideshow">Bildspel</span> <span style="color:var(--sel)">·</span> Bliss</h1>
     <span class="sub" data-en="pictures with Bliss text">bilder med blisstext</span></div>
@@ -299,11 +299,11 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
          title="↑/↓ byter sida · Alt+↑/↓ flyttar sidan · Delete tar bort · dra för att flytta"
          data-en-title="↑/↓ change slide · Alt+↑/↓ move the slide · Delete removes it · drag to move"></div>
     <div id="slideBtns">
-      <button id="btnAdd" class="tb wide"><span class="bi" data-bliss="15710,15962"></span><span class="lbl" data-en="New slide">Ny sida</span></button>
+      <button id="btnAdd" class="tb wide" aria-label="Ny sida" data-en-aria="New slide"><span class="bi" data-bliss="std:plus"></span></button>
       <button id="btnUp" class="tb"><span class="bi" data-bliss="17983"></span><span class="lbl" data-en="Up">Upp</span></button>
       <button id="btnDown" class="tb"><span class="bi" data-bliss="13869"></span><span class="lbl" data-en="Down">Ner</span></button>
-      <button id="btnDup" class="tb"><span class="bi" data-bliss="13412"></span><span class="lbl" data-en="Copy">Kopiera</span></button>
-      <button id="btnDel" class="tb"><span class="bi" data-bliss="17498"></span><span class="lbl" data-en="Delete">Ta bort</span></button>
+      <button id="btnDup" class="tb"><span class="bi" data-bliss="std:copy"></span><span class="lbl" data-en="Copy">Kopiera</span></button>
+      <button id="btnDel" class="tb"><span class="bi" data-bliss="std:delete"></span><span class="lbl" data-en="Delete">Ta bort</span></button>
     </div>
   </aside>
   <section class="col" aria-label="Sidan" data-en-aria="The slide">
@@ -318,21 +318,21 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     </div>
     <!-- 2026-11-19: read aloud under the slide it reads -->
     <div id="stageBar">
-      <button id="btnSpeak" class="tb"><span class="bi" data-bliss="16728"></span><span class="lbl" data-en="Read the slide aloud">Läs upp sidan</span></button>
+      <button id="btnSpeak" class="tb"><span class="bi" data-bliss="16728"></span><span class="lbl" data-en="Read aloud">Läs upp</span></button>
     </div>
     <div id="fitNote" hidden></div>
-    <div id="hint" data-en="Tip: drag a picture onto the slide, or paste one with Ctrl+V. Click a word to choose another symbol or form.">Tips: dra en bild till sidan eller klistra in den med Ctrl+V. Klicka på ett ord för att välja en annan symbol eller form.</div>
+    <div id="hint" data-en="Drag in or paste a picture (Ctrl+V). Click a word to change its symbol.">Dra in eller klistra in en bild (Ctrl+V). Klicka på ett ord för att byta symbol.</div>
   </section>
   <aside class="col" aria-label="Innehåll och utseende" data-en-aria="Content and look">
     <div id="controls">
       <h3><span class="bi" data-bliss="16172"></span><span data-en="Picture">Bild</span></h3>
       <div id="imgRow">
         <button id="btnImg" class="tb"><span class="bi" data-bliss="16172"></span><span class="lbl" data-en="Choose picture…">Välj bild…</span></button>
-        <button id="btnImgOff" class="tb" title="Ta bort bilden" data-en-title="Remove the picture" style="display:none"><span class="bi" data-bliss="17498"></span><span class="lbl" data-en="Remove">Ta bort</span></button>
+        <button id="btnImgOff" class="tb" title="Ta bort bilden" data-en-title="Remove the picture" style="display:none"><span class="bi" data-bliss="std:delete"></span><span class="lbl" data-en="Remove">Ta bort</span></button>
       </div>
       <!-- Håkan, 2026-10-20: en egen bildmapp — bilderna visas här, klicka för att lägga på sidan -->
       <div id="dirRow">
-        <button id="btnDir" class="tb"><span class="bi" data-bliss="23511"></span><span class="lbl" data-en="Picture folder choice">Val av bildmapp</span></button>
+        <button id="btnDir" class="tb"><span class="bi" data-bliss="23511"></span><span class="lbl" data-en="Picture folder…">Bildmapp…</span></button>
         <button id="btnDirRefresh" class="tb" title="Läs mappen igen (nya bilder)" data-en-title="Read the folder again (new pictures)" aria-label="Läs mappen igen" data-en-aria="Read the folder again" hidden>⟳</button>
       </div>
       <div id="gallery" hidden></div>
@@ -343,32 +343,32 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <div id="chooser" hidden></div>
       <!-- 2026-11-19: each slide has its own look; a new slide starts with the look of the one before -->
       <details id="secLook" class="sec" open>
-        <summary><span class="bi" data-bliss="13377"></span><span data-en="This slide's look">Den här sidans utseende</span></summary>
+        <summary><span class="bi" data-bliss="13377"></span><span data-en="This slide">Sidans utseende</span></summary>
         <div class="secBody">
-          <div class="bgRow"><span data-en="Background colour">Bakgrundsfärg</span>
+          <div class="bgRow"><span data-en="Background">Bakgrund</span>
             <span id="bgSwatches"></span>
             <input id="optBg" type="color" value="#ffffff" title="Välj en egen färg" data-en-title="Choose your own colour"
                    aria-label="Egen bakgrundsfärg" data-en-aria="Own background colour"></div>
-          <div class="bgRow"><span data-en="Background behind the Bliss text">Bakgrund bakom blisstexten</span>
+          <div class="bgRow"><span data-en="Text background">Textens bakgrund</span>
             <span id="tbgSwatches"></span>
             <input id="optTextBg" type="color" value="#ffffff" title="Välj en egen färg" data-en-title="Choose your own colour"
                    aria-label="Egen färg bakom blisstexten" data-en-aria="Own colour behind the Bliss text"></div>
-          <span id="posHead" class="optHead" data-en="Where the Bliss text goes">Blisstextens plats</span>
+          <span id="posHead" class="optHead" data-en="Text position">Textens plats</span>
           <div id="posBtns" class="choices" role="group" aria-labelledby="posHead"></div>
           <label><span data-en="Picture height">Bildens höjd</span> <input id="optImg" type="range" min="30" max="85" step="1"></label>
-          <label><span data-en="Space between symbols">Avstånd mellan symbolerna</span> <input id="optGap" type="range" min="1" max="24" step="1"></label>
+          <label><span data-en="Spacing">Avstånd</span> <input id="optGap" type="range" min="1" max="24" step="1"></label>
           <!-- 2026-12-04: how wide the Bliss text may be, of the room it has (a narrower text gets more lines) -->
-          <label><span data-en="Width of the text">Textens bredd</span> <input id="optTextW" type="range" min="40" max="100" step="5"></label>
-          <button id="btnLookAll" class="tb"><span class="bi" data-bliss="12360"></span><span class="lbl" data-en="Use on all slides">Använd på alla sidor</span></button>
+          <label><span data-en="Text width">Textens bredd</span> <input id="optTextW" type="range" min="40" max="100" step="5"></label>
+          <button id="btnLookAll" class="tb"><span class="bi" data-bliss="12360"></span><span class="lbl" data-en="Use on all slides">Alla sidor</span></button>
         </div>
       </details>
       <details id="secShow" class="sec">
-        <summary><span class="bi" data-bliss="12360"></span><span data-en="The whole slideshow">Hela bildspelet</span></summary>
+        <summary><span class="bi" data-bliss="12360"></span><span data-en="Slideshow">Bildspelet</span></summary>
         <div class="secBody">
-          <span id="formatHead" class="optHead" data-en="Format of the slides">Sidornas format</span>
+          <span id="formatHead" class="optHead" data-en="Format">Format</span>
           <div id="formatBtns" class="choices" role="group" aria-labelledby="formatHead"></div>
           <label><span data-en="Bliss symbols">Blissymboler</span> <input id="optSymbols" type="checkbox" checked></label>
-          <label><span data-en="Words under the symbols">Ord under symbolerna</span> <input id="optLabels" type="checkbox" checked></label>
+          <label><span data-en="Words below">Ord under</span> <input id="optLabels" type="checkbox" checked></label>
           <label><span data-en="Symbol size">Symbolstorlek</span>
             <select id="optSize">
               <option value="160" data-en="Very large">Mycket stora</option>
@@ -377,11 +377,11 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
               <option value="65" data-en="Small">Små</option>
             </select></label>
           <label><span data-en="Line width">Linjebredd</span> <input id="optPen" type="range" min="15" max="100" step="5"></label>
-          <label><span data-en="Read each slide aloud when showing">Läs upp sidorna vid visning</span> <input id="optSpeak" type="checkbox"></label>
+          <label><span data-en="Read aloud when showing">Läs upp vid visning</span> <input id="optSpeak" type="checkbox"></label>
           <!-- with eye control, resting the eyes on the picture to read it is a click: then turn this off
                and use the on-screen Back / Next / End (kept in this browser, 'wb-bildspel-ui') -->
-          <label><span data-en="Change slide by clicking the picture">Byt sida med klick på bilden</span> <input id="optClickNext" type="checkbox" checked></label>
-          <button id="btnList" class="tb"><span class="bi" data-bliss="std:open"></span><span class="lbl" data-en="Open your own word list (.wbs)…">Öppna egen ordlista (.wbs)…</span></button>
+          <label><span data-en="Click changes slide">Klick byter sida</span> <input id="optClickNext" type="checkbox" checked></label>
+          <button id="btnList" class="tb"><span class="bi" data-bliss="std:open"></span><span class="lbl" data-en="Own word list…">Egen ordlista…</span></button>
         </div>
       </details>
       <div id="saveNote"></div>
@@ -758,10 +758,8 @@ function renderStage() {
   fn.hidden = !lay.shrunk;
   // text on the picture has no picture height to lower: put it under the picture instead
   fn.textContent = lay.over
-    ? tr('⚠ The text does not fit on the picture at the chosen size and has been made smaller — shorten the text, put it under the picture or choose smaller symbols.',
-      '⚠ Texten får inte plats på bilden i vald storlek och har gjorts mindre — korta texten, lägg den under bilden eller välj mindre symboler.')
-    : tr('⚠ The text does not fit at the chosen size and has been made smaller on this slide — shorten the text, lower the picture or choose smaller symbols.',
-      '⚠ Texten får inte plats i vald storlek och har gjorts mindre på den här sidan — korta texten, sänk bildens höjd eller välj mindre symboler.');
+    ? tr('⚠ Made smaller to fit — shorten it or put it under the picture.', '⚠ Texten är förminskad för att få plats — korta den eller lägg den under bilden.')
+    : tr('⚠ Made smaller to fit — shorten it or lower the picture.', '⚠ Texten är förminskad för att få plats — korta den eller sänk bilden.');
   const thumb = $('slides').children[cur];
   if (thumb) {
     thumb.innerHTML = `<span class="no" aria-hidden="true">${cur + 1}</span>${svg}`;

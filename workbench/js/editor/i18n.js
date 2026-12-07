@@ -43,7 +43,7 @@ const SV = [
   ['#wSaveDoc', 'Spara ↓'],
   ['#wHint', 'varje ord kan justeras — klicka på det · omatchade ord blir text, eller egna nya symboler'],
   ['#colophon span:first-child', 'WinBliss² · 1997–2026 · AnyCom AB · CC BY 4.0'],
-  ['#homeLink', '⌂ Start'],
+  ['#homeLink', 'Start'],
   ['#aboutLink', 'Om & licens'],
   ['#aboutA', 'WinBliss² · Blissverktyget 1997–2026 · © 2026 AnyCom AB · CC BY 4.0.'],
   ['#aboutB', 'Blissymbolics © C.K. Bliss 1949, 1965 · symbolerna © Blissymbolics Communication International (BCI), ' +
