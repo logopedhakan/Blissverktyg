@@ -791,6 +791,15 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('memory: two cards a pair — the symbol twice, or the symbol and its word',
     [same.length, same.every(c => c.show === 'sym'), entries.map((_, p) => word.filter(c => c.p === p).map(c => c.show).sort().join('+'))],
     [4, true, ['sym+word', 'sym+word']]);
+  // the grid stays put during a game (2026-12-07): find where 12 cards flip between two grids,
+  // then a board a little lower (a message, a badge) keeps the grid; a real change of the window moves it
+  let flipH = 0;
+  for (let h = 300; h < 800 && !flipH; h += 2) if (ctx.gridFor(12, 800, h).cols !== ctx.gridFor(12, 800, h + 2).cols) flipH = h;
+  const above = ctx.steadyGrid(null, 12, 800, flipH + 20), justBelow = ctx.steadyGrid(above, 12, 800, flipH - 20);
+  const farAway = ctx.steadyGrid(above, 12, 1600, 300);
+  check('memory: the card grid does not jump when the board gets a little lower or higher',
+    [flipH > 0, ctx.gridFor(12, 800, flipH - 20).cols !== above.cols, justBelow.cols === above.cols, farAway.cols !== above.cols, ctx.steadyGrid(above, 16, 800, flipH - 20).count],
+    [true, true, true, true, 16]);
   // a game on a known deck: cards 0+2 are a pair, 1+3 are a pair
   const deck = () => [{ p: 0 }, { p: 1 }, { p: 0 }, { p: 1 }].map(c => Object.assign(c, { found: false }));
   let G = ctx.newState(deck(), 2);
