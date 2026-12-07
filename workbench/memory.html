@@ -166,7 +166,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 <header>
   <a class="homeLink" href="start.html" title="Till startsidan" data-en-title="To the start page"><span class="homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
   <div class="wbTitle"><h1><span data-en="Memory">Memory</span> <span style="color:var(--sel)">·</span> Bliss</h1>
-    <span class="sub" data-en="turn two cards at a time and find the pairs">vänd två kort i taget och hitta paren</span></div>
+    <span class="sub" data-en="find the pairs">hitta paren</span></div>
   <span class="grow"></span>
 </header>
 <main>
@@ -192,7 +192,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
   </section>
   <aside id="side" aria-label="Inställningar" data-en-aria="Settings">
     <button id="btnNew" class="primary"><span data-en="New game">Nytt spel</span></button>
-    <label><span id="optPairsHead" data-en="Pairs">Antal par</span>
+    <label><span id="optPairsHead" data-en="Pairs">Par</span>
       <select id="optPairs">
         <option value="4">4</option><option value="6" selected>6</option><option value="8">8</option>
         <option value="10">10</option><option value="12">12</option>
@@ -200,15 +200,15 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     </label>
     <label><span data-en="A pair is">Ett par är</span>
       <select id="optKind">
-        <option value="same" data-en="the same symbol twice">samma symbol två gånger</option>
-        <option value="word" data-en="a symbol and its word">en symbol och dess ord</option>
+        <option value="same" data-en="two of a symbol">två likadana</option>
+        <option value="word" data-en="symbol + word">symbol + ord</option>
       </select>
     </label>
     <label><span data-en="Words">Ord</span>
       <select id="optLevel">
         <option value="latt" data-en="Easy · everyday words">Lätt · vardagsord</option>
         <option value="gula" data-en="Medium · all yellow words">Medel · alla gula ord</option>
-        <option value="alla" data-en="Hard · the whole Bliss list">Svår · hela blisslistan</option>
+        <option value="alla" data-en="Hard · all words">Svår · alla ord</option>
         <option value="egna" data-en="My own words">Egna ord</option>
         <option value="lista" hidden data-en="My word list (.wbs)">Egen ordlista (.wbs)</option>
       </select>
@@ -217,9 +217,9 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <textarea id="ownWords" aria-label="Egna ord" data-en-aria="My own words"
                 placeholder="katt, hund, boll, sol …" data-en-ph="cat, dog, ball, sun …"></textarea>
       <button id="btnOwn"><span data-en="Play with these words">Spela med orden</span></button>
-      <span class="hint" data-en="Comma between the words. A word without a Bliss symbol is left out.">Komma mellan orden. Ett ord utan blissymbol tas inte med.</span>
+      <span class="hint" data-en="Comma between words. Words without a symbol are skipped.">Komma mellan orden. Ord utan symbol hoppas över.</span>
     </div>
-    <button id="btnList"><span data-en="Open your own word list (.wbs)…">Öppna egen ordlista (.wbs)…</span></button>
+    <button id="btnList"><span data-en="Own word list…">Egen ordlista…</span></button>
     <label><span id="optPlayersHead" data-en="Players">Spelare</span>
       <select id="optPlayers">
         <option value="1" data-en="One player">En spelare</option>
@@ -228,15 +228,15 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <option value="4" data-en="Four players">Fyra spelare</option>
       </select>
     </label>
-    <label><span id="optBackHead" data-en="Cards that are not a pair turn back">Kort som inte är ett par vänds tillbaka</span>
+    <label><span id="optBackHead" data-en="Turn back after">Vänds tillbaka</span>
       <select id="optBack">
         <option value="2000" data-en="after 2 seconds">efter 2 sekunder</option>
         <option value="4000" data-en="after 4 seconds">efter 4 sekunder</option>
         <option value="tryck" data-en="at the next press">vid nästa tryck</option>
       </select>
     </label>
-    <label class="chk"><input type="checkbox" id="optLabel" checked> <span data-en="The word under the symbol">Ordet under symbolen</span></label>
-    <label class="chk"><input type="checkbox" id="optSpeak" checked> <span data-en="Read the turned card aloud">Läs upp kortet som vänds</span></label>
+    <label class="chk"><input type="checkbox" id="optLabel" checked> <span data-en="Word below">Ord under</span></label>
+    <label class="chk"><input type="checkbox" id="optSpeak" checked> <span data-en="Read the card aloud">Läs upp kortet</span></label>
     <button id="btnKeys"><span data-en="? Help">? Hjälp</span></button>
   </aside>
 </main>

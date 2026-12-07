@@ -154,11 +154,11 @@ dialog input[type=date]:hover,dialog input[type=url]:hover,dialog input[type=tex
     <label><span data-en="Time">Tid</span> <input id="bTime" class="hm" type="text" inputmode="decimal" autocomplete="off" placeholder="t.ex. 10 eller 10:30" data-en-ph="e.g. 10 or 10:30"></label>
     <label><span data-en="Until">Till</span> <input id="bEnd" class="hm" type="text" inputmode="decimal" autocomplete="off" placeholder="t.ex. 11" data-en-ph="e.g. 11"></label>
   </div>
-  <textarea id="txt" placeholder="Skriv vad som ska hända, t.ex. jag ska till tandläkaren" data-en-ph="Write what will happen, e.g. I am going to the dentist" spellcheck="false"></textarea>
+  <textarea id="txt" placeholder="t.ex. jag ska till tandläkaren" data-en-ph="e.g. I am going to the dentist" spellcheck="false"></textarea>
   <div id="chips"></div>
   <div id="chooser" hidden></div>
   <div class="linkRow">
-    <label><span data-en="Meeting link (Teams or Jitsi) — optional">Möteslänk (Teams eller Jitsi) — om du vill</span>
+    <label><span data-en="Meeting link (optional)">Möteslänk (valfri)</span>
       <input id="bLink" type="url" inputmode="url" spellcheck="false" autocomplete="off"
         placeholder="https://teams.microsoft.com/… eller https://meet.jit.si/…" data-en-ph="https://teams.microsoft.com/… or https://meet.jit.si/…"></label>
     <button id="btnJitsi" type="button" title="Hittar på ett eget Jitsi-rum — inget konto behövs" data-en-title="Makes up a Jitsi room of its own — no account needed" data-en="Create Jitsi room">Skapa Jitsi-rum</button>
@@ -173,7 +173,7 @@ dialog input[type=date]:hover,dialog input[type=url]:hover,dialog input[type=tex
 </dialog>
 
 <dialog id="setDlg" aria-labelledby="setHead">
-  <h2 id="setHead" data-en="Almanac settings">Inställningar för almanackan</h2>
+  <h2 id="setHead" data-en="Settings">Inställningar</h2>
   <label class="setRow"><span data-en="Words under the symbols">Ord under symbolerna</span> <input id="optLabels" type="checkbox" checked></label>
   <label class="setRow"><span data-en="Symbol size">Symbolstorlek</span>
     <select id="optSize">
@@ -182,11 +182,11 @@ dialog input[type=date]:hover,dialog input[type=url]:hover,dialog input[type=tex
       <option value="4.5" data-en="Large">Stora</option>
     </select></label>
   <div class="dlgBtns" style="justify-content:flex-start">
-    <button id="btnSaveFile" type="button" data-en="Save almanac ↓">Spara almanackan ↓</button>
-    <button id="btnOpenFile" type="button" data-en="Open almanac…">Öppna almanacka…</button>
-    <button id="btnIcs" type="button" data-en="Export to calendar (.ics) ↓">Exportera till kalender (.ics) ↓</button>
+    <button id="btnSaveFile" type="button" data-en="Save ↓">Spara ↓</button>
+    <button id="btnOpenFile" type="button" data-en="Open…">Öppna…</button>
+    <button id="btnIcs" type="button" data-en="Calendar (.ics) ↓">Kalender (.ics) ↓</button>
   </div>
-  <p class="setNote" data-en="The almanac is kept in this browser. Save it as a file to keep it safe or move it. The .ics file opens in Outlook, Google Calendar and phones. Sharing with e-mail addresses and permissions comes when the almanac is connected to a calendar such as Outlook. Voice and speed: Settings → Read aloud in Write.">Almanackan sparas i den här webbläsaren. Spara den som fil för att ha den säker eller flytta den. .ics-filen går att öppna i Outlook, Google Kalender och mobiler. Delning med e-postadresser och behörigheter kommer när almanackan kopplas till en kalender, t.ex. Outlook. Röst och hastighet: Inställningar → Uppläsning i Skriv.</p>
+  <p class="setNote" data-en="Kept in this browser — save it as a file to keep it safe. The .ics file opens in Outlook, Google and phones. Voice and speed: Write → Settings.">Sparas i den här webbläsaren — spara som fil för att ha den säker. .ics-filen öppnas i Outlook, Google och mobiler. Röst och hastighet: Skriv → Inställningar.</p>
   <div class="dlgBtns"><button id="btnSetDone" type="button" class="primary" data-en="Done">Klar</button></div>
 </dialog>
 <div id="msg" role="status"></div>

@@ -12,7 +12,7 @@ const SV = [
   ['#btnExportList', 'Exportera lista…'],
   ['#btnWrite', '✎ Skriv'],
   ['#btnHelp', '? Hjälp'],
-  ['#helpSwitch', 'Styrning och kortkommandon…'],
+  ['#helpSwitch', 'Styrning…'],
   ['#wHelp', '? Hjälp'],
   ['#wtList', 'Lista'],
   ['#wtChips', 'Ordval'],
@@ -33,7 +33,7 @@ const SV = [
   ['#edgExportL', 'Export'],
   ['#btnSaveAsNew', 'Spara som ny symbol…'],
   ['#famTitle', 'Formfamiljer'],
-  ['#famSub', 'välj ett ord och tryck ”Skicka till Skriv” — det hamnar sist i texten'],
+  ['#famSub', 'välj ett ord — det läggs sist i texten'],
   ['#famClose', '✕ Stäng'],
   ['#wAI', '✨ Tolka'],
   ['#wClip', 'Urklipp ↓'],
@@ -41,7 +41,7 @@ const SV = [
   ['#wToTag', '→ Gravyrkort'],
   ['#wOpenDoc', 'Öppna…'],
   ['#wSaveDoc', 'Spara ↓'],
-  ['#wHint', 'varje ord kan justeras — klicka på det · omatchade ord blir text, eller egna nya symboler'],
+  ['#wHint', 'klicka på ett ord för att ändra det'],
   ['#colophon span:first-child', 'WinBliss² · 1997–2026 · AnyCom AB · CC BY 4.0'],
   ['#homeLink', 'Start'],
   ['#aboutLink', 'Om & licens'],
@@ -69,7 +69,7 @@ const SV = [
   ['#btnNewSym', 'Ny symbol'],
   ['#btnCopyClip', 'Urklipp ↓'],
   ['#btnGravyr', 'Gravyr →'],
-  ['#hint', 'dra former från paletten · Shift = fint rutnät · dubbelklicka en rad i listan för att redigera den'],
+  ['#hint', 'dra in former · Shift = fint rutnät'],
   // settings dialog
   ['#settingsDlg h2', 'Inställningar'],
   ['#settingsDlg h3:nth-of-type(1)', 'Gränssnitt'],
@@ -77,8 +77,8 @@ const SV = [
   ['#settingsDlg h3:nth-of-type(3)', 'Skriv-vyn'],
   ['#setSpeakHead', 'Uppläsning'],
   ['#btnVoiceTest', '▶ Provlyssna'],
-  ['#setVoiceNote', 'Listan visar de röster den här webbläsaren har. Edge har fler (även kvinnoröster online); i Windows kan fler läggas till under Inställningar → Tid och språk → Tal.'],
-  ['#setSpeakKey', 'Alt+P — läs upp, eller stoppa uppläsningen. Fungerar i Skriv, Bildspel och Formfamiljer.'],
+  ['#setVoiceNote', 'Röster från den här webbläsaren. Edge har fler; i Windows läggs fler till under Inställningar → Tid och språk → Tal.'],
+  ['#setSpeakKey', 'Alt+P läser upp eller stoppar.'],
   ['#aboutHead', 'Om & licens'],
   ['#btnWbxSave', 'Spara inställningar'],
   ['#btnWbxOpen', 'Ladda inställningar'],
@@ -119,7 +119,7 @@ const SV_OPTIONS = {
   expText: { none: 'Utan text', top: 'Ovanför symbolen', bottom: 'Nedanför symbolen' },
 };
 
-const SV_PLACEHOLDERS = [['#search', 'Sök benämning eller BCI-id…'], ['#searchB', 'Sök benämning eller BCI-id…'], ['#gloss', 'ny_symbol'], ['#wInput', 'Skriv en mening — varje ord blir Bliss…']];
+const SV_PLACEHOLDERS = [['#search', 'Sök benämning eller BCI-id…'], ['#searchB', 'Sök benämning eller BCI-id…'], ['#gloss', 'ny_symbol'], ['#wInput', 'Skriv — varje ord blir Bliss…']];
 
 const HELP_SV = `
   <h2 style="margin:0 0 4px;font-size:16px">Tangentbordsgenvägar</h2>
@@ -165,7 +165,7 @@ const HELP_SV = `
     </section>
   </div>
   <form method="dialog" style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
-    <button type="button" id="helpSwitch">Styrning och kortkommandon…</button>
+    <button type="button" id="helpSwitch">Styrning…</button>
     <button value="done" class="primary" autofocus>Klar</button>
   </form>`;
 
