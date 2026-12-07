@@ -32,6 +32,8 @@
 body > header .homeLink,body > header #homeLink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;
   font-size:17px;font-weight:700;color:var(--ink);border-width:2px;border-radius:11px;flex:none;white-space:nowrap}
 .homeLink:hover{border-color:var(--accent);color:var(--accent)}
+/* the house on ⌂ Start, big and clear (2026-12-07) */
+.homeIco{display:inline-flex;flex:none}.homeIco svg{width:1.5em;height:1.5em;display:block}
 
 /* ===================== the shared look (2026-11-26) =====================
    One calm, modern way to look and behave for every part: the same sizes, the

@@ -1000,6 +1000,16 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [/id="btnOpen" class="tb"><span class="bi" data-bliss="std:open">/.test(read('bildspel.html')), /id="btnSaveAs" class="tb"><span class="bi" data-bliss="std:saveas">/.test(read('bildspel.html')),
      /'#wOpenDoc': 'std:open', '#wSaveDoc': 'std:save'/.test(read('js/editor/ikoner.js')), /'#btnSaveFile': 'std:save'/.test(read('almanacka.html'))],
     [true, true, true, true]);
+  // Bildspel (2026-12-07): a plus for a new slide, standard copy and delete, a big house on Start
+  const bsp = read('bildspel.html');
+  check('Bildspel: Ny sida is a plus with its name, Kopiera and Ta bort have the standard icons',
+    [/<button id="btnAdd" class="tb wide" aria-label="Ny sida" data-en-aria="New slide"><span class="bi" data-bliss="std:plus"><\/span><\/button>/.test(bsp),
+     /id="btnDup" class="tb"><span class="bi" data-bliss="std:copy">/.test(bsp), /id="btnDel" class="tb"><span class="bi" data-bliss="std:delete">/.test(bsp),
+     ['plus', 'copy', 'delete'].every(n => /<path/.test(ik.wbIcons.svg('std:' + n)))], [true, true, true, true]);
+  check('Start: the house is a big icon in every part, and Skriv\'s translation keeps it',
+    ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html']
+      .filter(f => !/class="(bIcon )?homeIco" aria-hidden="true"><svg/.test(read(f))), []);
+  check('Start: Skriv translates only the word', /\['#homeLink', 'Start'\]/.test(read('js/editor/i18n.js')), true);
   check('Läs vid muspekare: says the words, not the pictures', hv.H.clean('🔊 Läs  upp\n◀ Förra  ↓'), 'Läs upp Förra');
   // the parts' own switches from before are the shared one now
   check('Läs vid muspekare: Almanacka and Formfamiljer use the shared switch',

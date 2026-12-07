@@ -368,6 +368,7 @@ body.writing #editor{display:none}
 .bIcon{margin-right:7px;display:inline-block;line-height:0;vertical-align:middle}
 .bIcon:empty{display:none}
 .bIcon svg{height:17px;width:auto;vertical-align:middle}
+#homeLink .homeIco{margin-right:0}#homeLink .homeIco svg{height:1.5em;width:1.5em}   /* the big house, as in every part */
 /* indicator glyphs on the Form buttons: small characters, keep them modest */
 .indIcon{margin-right:5px}
 .indIcon svg{height:12px}
@@ -403,7 +404,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
 <header>
   <!-- the same visible way home as the other parts (PeO, 2026-09-25); the footer
        link stays for whoever looks there. Hidden in embed mode with the header. -->
-  <a id="homeLink" href="start.html" title="To the start page">⌂ Start</a>
+  <a id="homeLink" href="start.html" title="To the start page"><span class="bIcon homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
   <!-- the name and, small under it, which view is open (the shared top bar, 2026-11-26) -->
   <div class="wbTitle"><h1>WinBliss<sup>2</sup></h1><span class="sub"><span id="subWrite">Write in Bliss</span><span id="subEdit">Draw and edit symbols</span></span></div>
   <span class="grow"></span>
