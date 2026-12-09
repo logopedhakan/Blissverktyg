@@ -138,6 +138,9 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
   <section aria-labelledby="hKeys">
     <h2><span class="bi" data-bliss="23553"></span><span id="hKeys"></span></h2>
     <p class="intro" id="iKeys"></p>
+    <!-- 2026-12-09: the step-by-step key — press it, let go, then a letter (§ S saves) -->
+    <div class="row" id="stepRow"><span id="lStep"></span><div id="stepBtns" class="seg" role="group" aria-labelledby="lStep"></div></div>
+    <p class="note" id="nStep"></p>
     <p class="note" id="nKeys" role="status" aria-live="polite"></p>
     <div id="tools"></div>
   </section>
@@ -226,6 +229,7 @@ const TEXT = {
   lHover: tr('Read on mouse-over', 'Läs vid muspekare'),
   nHover: tr('What the mouse or the eyes point at is read aloud, in every part.', 'Det musen eller blicken pekar på läses upp, i alla delar.'),
   hKeys: tr('Keyboard shortcuts', 'Kortkommandon'),
+  lStep: tr('Step-by-step key', 'Steg-för-steg-tangent'),
   iKeys: tr('Press Change, then the key. Esc cancels.', 'Tryck Ändra och sedan tangenten. Esc avbryter.'),
 };
 for (const [id, t] of Object.entries(TEXT)) if ($(id)) $(id).textContent = t;
@@ -336,6 +340,17 @@ $('optRing').onchange = () => put({ dwell: Object.assign({}, S().dwell, { ring: 
 $('optPause').onchange = () => put({ dwell: Object.assign({}, S().dwell, { pause: $('optPause').checked }) });
 for (const b of $('tryEye').querySelectorAll('button')) b.onclick = () => { $('oTryEye').textContent = '✓ ' + b.textContent; };
 $('optStrong').onchange = () => put({ strong: $('optStrong').checked });
+/* the step-by-step key: one press, let go, then a letter — no keys held down */
+const STEP_HINT = { '§': tr('top left (Swedish)', 'överst till vänster'), '<': tr('beside the left Shift', 'bredvid vänster Skift'),
+  '$': tr('Shift+4 · ⌥4 on a Mac', 'Skift+4 · ⌥4 på Mac'), '`': tr('US keyboard', 'amerikanskt tangentbord') };
+for (const k of ST.STEP_KEYS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.v = k;
+  b.innerHTML = `<b style="font-size:20px;line-height:1">${k}</b> <span style="font-size:12.5px">${STEP_HINT[k]}</span>`;
+  b.setAttribute('aria-label', k + ' — ' + STEP_HINT[k]);
+  b.onclick = () => put({ step: k });
+  $('stepBtns').appendChild(b);
+}
 $('optHover').onchange = () => wbHover.set($('optHover').checked);
 if (!WB_SPEECH) $('optHover').closest('section').hidden = true;
 
@@ -421,6 +436,9 @@ function render() {
   $('optDwell').value = s.dwell.ms; $('oDwell').textContent = secs(s.dwell.ms);
   $('optRing').checked = s.dwell.ring; $('optPause').checked = s.dwell.pause;
   $('optStrong').checked = s.strong;
+  for (const b of $('stepBtns').children) b.setAttribute('aria-pressed', String(b.dataset.v === s.step));
+  $('nStep').textContent = tr(`Press ${s.step}, let go, then a letter: ${s.step} S saves, ${s.step} ? shows all. $ works too.`,
+    `Tryck ${s.step}, släpp, sedan en bokstav: ${s.step} S sparar, ${s.step} ? visar alla. $ fungerar också.`);
   $('optHover').checked = !!s.hover;
   if (!busy) { renderRoles(); renderKeys(); }
 }

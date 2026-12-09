@@ -115,7 +115,7 @@ const wbStyr = (() => {
   }
   const SIGN = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Escape: 'Esc' };
   function keyLabel(key) {
-    if (/^\$ /.test(key)) return key;
+    if (/^\$ /.test(key)) return S.step + key.slice(1);   // '$ C' in the key map: the chosen step key
     const p = parse(key), last = p.key === 'Space' ? T('Space', 'Mellanslag') : SIGN[p.key] || p.key;
     const mods = [p.ctrl && 'Ctrl', p.alt && 'Alt', p.shift && 'Shift'].filter(Boolean);
     if (MAC) return mods.map(m => ({ Alt: '⌥', Ctrl: '⌘', Shift: '⇧' }[m])).join('') + last;
@@ -146,6 +146,7 @@ const wbStyr = (() => {
 
   /* ---- the settings ---- */
   const item = (tool, id) => { const g = WB_KEYMAP.find(x => x.tool === tool); return (g && g.keys.find(k => k.id === id)) || null; };
+  const STEP_KEYS = ['§', '<', '$', '`'];
   function clean(o) {
     o = o && typeof o === 'object' ? o : {};
     const sc = o.scan || {}, dw = o.dwell || {};
@@ -161,6 +162,9 @@ const wbStyr = (() => {
       dwell: { ms: num(dw.ms, 400, 4000, 1000), ring: dw.ring !== false, pause: dw.pause !== false },
       strong: o.strong === true,
       hover: o.hover === true,          // read aloud what the mouse points at (hovertal.js, 2026-11-26)
+      // the step-by-step key (2026-12-09): § by default — one press on a Swedish Mac or PC keyboard;
+      // $ needs Option+4 on a Mac. < and ` (a US keyboard) can be chosen; $ always works too.
+      step: STEP_KEYS.includes(o.step) ? o.step : '§',
       keys,
     };
   }
@@ -217,7 +221,7 @@ const wbStyr = (() => {
   /** Keys that must stay what they are: moving, pressing, typing the $ and # keys, the window's own keys. */
   function reserved(key) {
     const p = parse(key);
-    if (!p.alt && !p.ctrl && ['Tab', 'Enter', 'Space', 'Escape', 'Backspace', '$', '#'].includes(p.key)) return true;
+    if (!p.alt && !p.ctrl && ['Tab', 'Enter', 'Space', 'Escape', 'Backspace', '$', '#', S.step].includes(p.key)) return true;
     if (!p.alt && !p.ctrl && !p.shift && /^Arrow/.test(p.key)) return true;
     if (p.alt && !p.ctrl && !p.shift && /^[123VH]$/.test(p.key)) return true;    // the window's keys (window.js)
     if (p.ctrl && !p.alt && /^[CVXZAY]$/.test(p.key)) return true;                // copy, paste, cut, undo, select all, redo
@@ -367,7 +371,7 @@ const wbStyr = (() => {
     if (document.body) look(); else document.addEventListener('DOMContentLoaded', look);
   }
   return {
-    get settings() { return S; }, save, clean, MODES, onChange: (f) => listeners.push(f),
+    get settings() { return S; }, save, clean, MODES, STEP_KEYS, onChange: (f) => listeners.push(f),
     keyOf, matches, keyLabel, ariaKey, label, parse, okKey, reserved, samePad, cleanPad,
     item, own, keyFor, extraKey, setOwn, conflicts, onPad, padAction, say, open,
     _dwellTarget: dwellTarget,

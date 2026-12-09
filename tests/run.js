@@ -1019,6 +1019,18 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html']
       .filter(f => !/class="(bIcon )?homeIco" aria-hidden="true"><svg/.test(read(f))), []);
   check('Start: Skriv translates only the word', /\['#homeLink', 'Start'\]/.test(read('js/editor/i18n.js')), true);
+  // the step-by-step key (2026-12-09): § by default, chosen on the Styrning page, $ still works
+  let stepStore = null;
+  const stx = vm.createContext({ localStorage: { getItem: () => stepStore, setItem: (k, v) => { stepStore = v; } } });
+  vm.runInContext(globalize(read('js/shared/styrning.js'), ['wbStyr']), stx);
+  const SY = stx.wbStyr;
+  const st1 = [SY.clean({}).step, SY.clean({ step: '<' }).step, SY.clean({ step: 'x' }).step, SY.keyLabel('$ C'), SY.reserved('§')];
+  SY.save(Object.assign({}, SY.settings, { step: '`' }));
+  check('Kortkommandon: the step key is § unless another is chosen, and every list shows the chosen one',
+    [...st1, SY.keyLabel('$ S'), SY.reserved('`')], ['§', '<', '§', '§ C', true, '` S', true]);
+  check('Kortkommandon: the step key or $ starts a step, and the help shows the chosen key',
+    [/if \(ev\.key === P\(\) \|\| ev\.key === '\$'\)/.test(read('js/shared/shortcuts.js')), /class="stepKey"/.test(read('js/editor/i18n.js')),
+     /id="stepBtns" class="seg"/.test(read('installningar.html'))], [true, true, true]);
   check('Läs vid muspekare: says the words, not the pictures', hv.H.clean('🔊 Läs  upp\n◀ Förra  ↓'), 'Läs upp Förra');
   // the parts' own switches from before are the shared one now
   check('Läs vid muspekare: Almanacka and Formfamiljer use the shared switch',

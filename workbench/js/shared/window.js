@@ -124,7 +124,7 @@
     choose(k);
     if (own()) tell(said());
   }, true);
-  // the rows for the shortcut list ($ ?) in every part
+  // the rows for the shortcut list (§ ?) in every part
   window.wbWindowKeyRows = () => [
     ['Alt+1 · Alt+2 · Alt+3', tr('window: a third · two thirds · the whole screen (full height)', 'fönster: en tredjedel · två tredjedelar · hela skärmen (full höjd)')],
     ['Alt+V · Alt+H', tr('window at the left · at the right', 'fönstret till vänster · till höger')],

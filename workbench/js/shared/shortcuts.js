@@ -3,8 +3,11 @@
    remote control, scanning and external keyboards (same rationale as #A for
    form families). Two prefixes:
      #  + letter  = form family (registered by the page where it applies)
-     $  + letter  = function: C copy · S save/download · O open · H home
-     $  + ?       = show the shortcut list (Esc or click closes)
+     §  + letter  = function: C copy · S save/download · O open · H home
+     §  + ?       = show the shortcut list (Esc or click closes)
+   (2026-12-09: the step key is § by default — one press on a Swedish Mac or PC
+   keyboard, where $ needs Option+4 on a Mac. It can be chosen on the Styrning page
+   (§ < $ `); $ always works too, for whoever learnt it.)
    Chorded Ctrl/Cmd shortcuts stay wherever they already exist — the $ layer
    is an addition, never a replacement. One module so every part stays in sync.
    wbButtonKeys (2026-11-19): a key on a page's important buttons, shown in
@@ -17,12 +20,13 @@ function wbShortcuts(cfg) {
   // cfg.extra:   () => [[keys, desc], ...]  — page-specific rows for the list
   // cfg.title:   () => string  — page name in the list header
   const FN_KEYS = ['C', 'S', 'O', 'H', 'B'];
-  // $ B: switches and joystick (js/shared/switch.js), in every part that has it
+  // § B: switches and joystick (js/shared/switch.js), in every part that has it
   const acts = () => Object.assign({}, cfg.actions, window.wbSwitch
     ? { B: { run: () => (window.wbStyr ? window.wbStyr.open() : window.wbSwitch.open()),
              desc: () => T('steering, switches, eye control and shortcuts — the settings', 'styrning, brytare, ögonstyrning och kortkommandon — inställningarna') } } : {});
   let armed = 0;
   const STYR = () => (typeof window !== 'undefined' && window.wbStyr) || null;
+  const P = () => (STYR() && STYR().settings.step) || '§';     // the step key
   const help = () => (cfg.onHelp || openList)();
 
   const toastEl = document.createElement('div');
@@ -51,11 +55,11 @@ function wbShortcuts(cfg) {
     const A = acts();
     // an own key or joystick button for it (installningar.html) is shown beside the $ key
     const also = (id) => { const S = STYR(), o = S && S.own('alla', id); return o ? ' · ' + S.label(o) : ''; };
-    for (const k of FN_KEYS) if (A[k]) fn.push(['$ ' + k + also(k), A[k].desc()]);
-    fn.push(['$ ?' + also('help'), T('show this list', 'visa den här listan')]);
+    for (const k of FN_KEYS) if (A[k]) fn.push([P() + ' ' + k + also(k), A[k].desc()]);
+    fn.push([P() + ' ?' + also('help'), T('show this list', 'visa den här listan')]);
     const extra = cfg.extra ? cfg.extra() : [];
     // a page that sorts its keys under headings gets the $ keys under one of their own, after its own
-    if (extra.some(r => r.length === 1)) rows.push(...extra, [T('Step by step: $, then a key', 'Steg för steg: $ och sedan en tangent')], ...fn);
+    if (extra.some(r => r.length === 1)) rows.push(...extra, [T(`Step by step: ${P()}, then a key`, `Steg för steg: ${P()} och sedan en tangent`)], ...fn);
     else rows.push(...fn, ...extra);
     // the window size and place (js/shared/window.js), the same in every part
     if (typeof window.wbWindowKeyRows === 'function') {
@@ -66,7 +70,7 @@ function wbShortcuts(cfg) {
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     dlg.innerHTML = '<h2 style="margin:0 0 4px;font-size:16px">' + T('Keyboard shortcuts', 'Kortkommandon') + '</h2>' +
       '<p style="margin:0 0 10px;color:var(--dim,#666)">' + esc(cfg.title ? cfg.title() : '') +
-      T(' — $ and #: press the character, release, then press the key (nothing is held down)', ' — $ och #: tryck tecknet, släpp, tryck sedan tangenten (inget behöver hållas ner)') + '</p>' +
+      T(` — ${P()} and #: press the character, release, then press the key (nothing is held down)`, ` — ${P()} och #: tryck tecknet, släpp, tryck sedan tangenten (inget behöver hållas ner)`) + '</p>' +
       '<table style="border-collapse:collapse;width:100%">' + rows.map(([k, d]) => d === undefined
         ? `<tr><th colspan="2" style="text-align:left;padding:10px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim,#666)">${esc(k)}</th></tr>`
         : `<tr><td style="padding:3px 14px 3px 0;white-space:nowrap"><b>${esc(k)}</b></td>` +
@@ -105,10 +109,10 @@ function wbShortcuts(cfg) {
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' ||
               t.isContentEditable)) return;
     if (dlg.open) return;
-    if (ev.key === '$') {
+    if (ev.key === P() || ev.key === '$') {
       armed = Date.now(); ev.preventDefault();
       const avail = FN_KEYS.filter(k => acts()[k]).join('/');
-      toast(T('$ — press ' + avail + ', or ? for the list', '$ — tryck ' + avail + ', eller ? för listan')); return;
+      toast(T(ev.key + ' — press ' + avail + ', or ? for the list', ev.key + ' — tryck ' + avail + ', eller ? för listan')); return;
     }
     if (!armed) return;
     if (ev.key.length !== 1) return;                     // Shift/Alt etc: keep waiting
@@ -121,7 +125,7 @@ function wbShortcuts(cfg) {
       (cfg.onHelp || openList)(); return;
     }
     const a = acts()[ev.key.toUpperCase()];
-    if (!a) { toast(T('No shortcut on $' + ev.key.toUpperCase() + ' — $? shows the list.', 'Ingen genväg på $' + ev.key.toUpperCase() + ' — $? visar listan.')); return; }
+    if (!a) { toast(T(`No shortcut on ${P()} ${ev.key.toUpperCase()} — ${P()} ? shows the list.`, `Ingen genväg på ${P()} ${ev.key.toUpperCase()} — ${P()} ? visar listan.`)); return; }
     ev.preventDefault();
     toast(a.desc());
     a.run();
