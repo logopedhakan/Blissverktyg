@@ -208,6 +208,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
    format and the symbol size. The chosen one is filled with the accent. */
 .choices{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
 #sizeBtns.choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+#fitBtns.choices{grid-template-columns:repeat(2,minmax(0,1fr))}
 .choice{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0;min-height:70px;padding:7px 3px 6px;
   border-width:2px;border-radius:var(--r2);font-size:12.5px;font-weight:700;line-height:1.15;text-align:center;
   transition:transform .12s,box-shadow .12s,background-color .12s,border-color .12s}
@@ -228,6 +229,9 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 .posPic{position:relative;width:46px;height:30px;border:2px solid currentColor;border-radius:4px;overflow:hidden;flex:none}
 .posPic .pic{position:absolute;left:0;right:0;top:0;background:color-mix(in srgb,currentColor 35%,transparent)}
 .posPic .bar{position:absolute;left:7px;right:7px;height:7px;border-radius:2px;background:currentColor}
+/* the text size in small: two short lines, or two lines that fill the box */
+.fitPic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.fitPic .ln{display:block;background:currentColor;border-radius:2px}
 /* background colour of the slides (2026-11-26): the swatches and the free colour in one even grid,
    five a row, each a 44 px target; the chosen one wears a ring and a ✓ that shows on any colour */
 .bgRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:13.5px}
@@ -357,8 +361,10 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
           <div id="posBtns" class="choices" role="group" aria-labelledby="posHead"></div>
           <label><span data-en="Picture height">Bildens höjd</span> <input id="optImg" type="range" min="30" max="85" step="1"></label>
           <label><span data-en="Spacing">Avstånd</span> <input id="optGap" type="range" min="1" max="24" step="1"></label>
-          <!-- 2026-12-04: how wide the Bliss text may be, of the room it has (a narrower text gets more lines) -->
-          <label><span data-en="Text width">Textens bredd</span> <input id="optTextW" type="range" min="40" max="100" step="5"></label>
+          <!-- 2026-12-09: how big the Bliss text is — the show's symbol size, or as big as fits the room
+               (it replaced "Textens bredd", which could only make the text narrower) -->
+          <span id="fitHead" class="optHead" data-en="Text size">Textens storlek</span>
+          <div id="fitBtns" class="choices" role="group" aria-labelledby="fitHead"></div>
           <button id="btnLookAll" class="tb"><span class="bi" data-bliss="12360"></span><span class="lbl" data-en="Use on all slides">Alla sidor</span></button>
         </div>
       </details>
@@ -637,15 +643,25 @@ function layoutOf(s) {
     img = { x, y: top, w, h: ih }; txt = { x, y: top + ih + gap, w, h: bot - top - ih - gap };
   } else if (s.img) img = { x, y: top, w, h: bot - top };
   else if (hasText) txt = { x, y: top, w, h: bot - top };
-  // the slide's own text width (2026-12-04): a share of the room, centred
-  if (txt && (s.textW || 100) < 100) {
-    const nw = txt.w * s.textW / 100;
-    txt = Object.assign({}, txt, { x: txt.x + (txt.w - nw) / 2, w: nw });
-  }
   const scale = show.size / 1000;
   let blk = txt ? blockOf(s, txt.w / scale) : null;
   let vb = null, shrunk = false;
-  if (blk) {
+  const place = (vw, vh) => ({ x: -(vw - blk.W) / 2, y: over === 'bottom' ? -(vh - blk.H) : over === 'top' ? 0 : -(vh - blk.H) / 2, w: vw, h: vh });
+  if (blk && s.textFit === 'fill') {
+    // "Fyll ytan" (2026-12-09): the text as big as fits its room. Line lengths from all on
+    // one line down to a few words a line are tried; the one with the biggest symbols wins.
+    // The writer's own line breaks always hold.
+    const one = blockOf(s, Infinity);
+    let best = null;
+    for (let n = 1; n <= 12; n++) {
+      const b = n === 1 ? one : blockOf(s, one.W / n);
+      if (!b) continue;
+      const sc = Math.min(txt.w / b.W, txt.h / b.H);
+      if (!best || sc > best.sc + 1e-9) best = { b, sc };
+    }
+    blk = best.b;
+    vb = place(txt.w / best.sc, txt.h / best.sc);
+  } else if (blk) {
     // the viewBox has the text area's proportions at the show's scale; only
     // a block that does not fit grows it (= shrinks the symbols)
     let vw = txt.w / scale, vh = txt.h / scale;
@@ -659,7 +675,7 @@ function layoutOf(s) {
       if (kb < k - 0.001) { blk = b; k = kb; }
     }
     shrunk = k > 1.001; vw *= k; vh *= k;
-    vb = { x: -(vw - blk.W) / 2, y: over === 'bottom' ? -(vh - blk.H) : over === 'top' ? 0 : -(vh - blk.H) / 2, w: vw, h: vh };
+    vb = place(vw, vh);
   } else if (txt && s.img) img = { x, y: top, w, h: bot - top };
   return { img, txt: blk ? txt : null, blk, vb, shrunk, over };
 }
@@ -709,8 +725,8 @@ function inkFor(bg) {
    slide starts with the look of the slide it comes after; "Use on all slides"
    copies it to every slide. The symbol size and line width stay the same for the
    whole show — Bliss size is semantic, a word is the same size on every slide. */
-const LOOK_DEFAULT = { bg: '#ffffff', textBg: null, imgPct: 62, gap: 8, textPos: 'under', textW: 100 };
-const lookOf = (s) => ({ bg: s.bg, textBg: s.textBg ?? null, imgPct: s.imgPct, gap: s.gap, textPos: s.textPos || 'under', textW: s.textW || 100 });
+const LOOK_DEFAULT = { bg: '#ffffff', textBg: null, imgPct: 62, gap: 8, textPos: 'under', textFit: 'show' };
+const lookOf = (s) => ({ bg: s.bg, textBg: s.textBg ?? null, imgPct: s.imgPct, gap: s.gap, textPos: s.textPos || 'under', textFit: s.textFit === 'fill' ? 'fill' : 'show' });
 const newSlide = (from) => Object.assign({ text: '', words: [], img: null, imgW: 0, imgH: 0 }, LOOK_DEFAULT, from ? lookOf(from) : {});
 let show = { v: 1, title: '', symbols: true, labels: true, size: 120, gap: 8, pen: 35, imgPct: 62, speakAuto: false, bg: '#ffffff', textBg: null, format: '16:9', slides: [newSlide()], custom: [] };
 let cur = 0;          // current slide
@@ -801,7 +817,7 @@ function renderOptions() {
   $('optImg').closest('label').style.display = pos === 'under' ? '' : 'none';
   for (const b of $('posBtns').children) b.setAttribute('aria-pressed', String(b.dataset.v === pos));
   $('optGap').value = String(sl.gap || show.gap);
-  $('optTextW').value = String(sl.textW || 100);
+  for (const b of $('fitBtns').children) b.setAttribute('aria-pressed', String(b.dataset.v === (sl.textFit || 'show')));
   $('optPen').value = String(show.pen || 35);
   $('optSpeak').checked = !!show.speakAuto;
   $('optBg').value = sl.bg || '#ffffff';
@@ -1097,7 +1113,7 @@ window.addEventListener('paste', (ev) => {
 /* ---- reachable with a switch or the eyes (2026-11-19) ----
    A slider needs dragging or arrow keys: each gets a − and a + button.
    The symbol size is four buttons instead of a drop-down list. */
-for (const [id, step] of [['optImg', 5], ['optGap', 1], ['optTextW', 5], ['optPen', 1]]) {
+for (const [id, step] of [['optImg', 5], ['optGap', 1], ['optPen', 1]]) {
   const inp = $(id), name = inp.closest('label').querySelector('span').textContent;
   const wrap = document.createElement('span'); wrap.className = 'stepper';
   const mk = (sign) => {
@@ -1203,7 +1219,17 @@ $('btnLookAll').onclick = () => {
   setTimeout(renderOptions, 1700);               // then greyed out: nothing differs any more
 };
 $('optGap').addEventListener('input', () => setLook({ gap: +$('optGap').value }));
-$('optTextW').addEventListener('input', () => setLook({ textW: +$('optTextW').value }));
+/* the text's size: the show's symbol size, or as big as fits */
+for (const [v, sv, en, a, h] of [['show', 'Som bildspelet', 'As the show', 16, 4], ['fill', 'Fyll ytan', 'Fill the space', 38, 9]]) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'choice'; b.dataset.v = v;
+  b.innerHTML = `<span class="posPic fitPic" aria-hidden="true"><span class="ln" style="width:${a}px;height:${h}px"></span>` +
+    `<span class="ln" style="width:${Math.round(a * 0.7)}px;height:${h}px"></span></span><span class="lbl">${tr(en, sv)}</span>`;
+  b.title = v === 'show' ? tr('The symbol size chosen for the whole show', 'Symbolstorleken som valts för hela bildspelet')
+                         : tr('The text as big as fits its space on this slide', 'Texten så stor som får plats på den här sidan');
+  b.onclick = () => setLook({ textFit: v });
+  $('fitBtns').appendChild(b);
+}
 /* line width of the symbols, as on Gravyrkort (Håkan, 2026-11-05): engine units,
    35 = the standard pen (about 1/23 of a square), up to a bold 100 */
 $('optPen').addEventListener('input', () => { show.pen = +$('optPen').value; renderSlides(); renderStage(); autosave(); });
@@ -1307,7 +1333,7 @@ function cleanShow(o) {
   o.pen = clampNum(o.pen, 15, 100, 35);
   o.gap = clampNum(o.gap, 1, 24, 8);
   o.imgPct = clampNum(o.imgPct, 30, 85, 62);
-  o.textW = clampNum(o.textW, 40, 100, 100);
+  o.textFit = o.textFit === 'fill' ? 'fill' : 'show';
   o.textPos = TEXT_POS.test(o.textPos) ? o.textPos : 'under';
   o.title = typeof o.title === 'string' ? o.title : '';
   o.format = FORMAT_OK.test(o.format) ? o.format : '16:9';
@@ -1322,7 +1348,7 @@ function cleanShow(o) {
     s.textBg = s.textBg === null ? null : HEX_COLOR.test(s.textBg) ? s.textBg : o.textBg;
     s.imgPct = clampNum(s.imgPct, 30, 85, o.imgPct);
     s.gap = clampNum(s.gap, 1, 24, o.gap);
-    s.textW = clampNum(s.textW, 40, 100, o.textW);
+    s.textFit = s.textFit === 'fill' || s.textFit === 'show' ? s.textFit : o.textFit;
     s.textPos = TEXT_POS.test(s.textPos) ? s.textPos : o.textPos;
   }
   return o;
@@ -1792,7 +1818,7 @@ wbIcons.put({
   '.bgRow:has(#optTextBg)': '13377,12857',
   '#optImg': '16172,24909',
   '#optGap': '25996',
-  '#optTextW': '18285,18250',
+  '#fitHead': '18285,23214',
   '#posHead': '18285,16224',
   '#optSymbols': '12857',
   '#optLabels': '18272,17969',
