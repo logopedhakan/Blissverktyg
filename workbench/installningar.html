@@ -138,7 +138,7 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
   <section aria-labelledby="hKeys">
     <h2><span class="bi" data-bliss="23553"></span><span id="hKeys"></span></h2>
     <p class="intro" id="iKeys"></p>
-    <!-- 2026-12-09: the step-by-step key — press it, let go, then a letter (§ S saves) -->
+    <!-- 2026-12-09: the step-by-step key — press it, let go, then a letter (+ S saves) -->
     <div class="row" id="stepRow"><span id="lStep"></span><div id="stepBtns" class="seg" role="group" aria-labelledby="lStep"></div></div>
     <p class="note" id="nStep"></p>
     <p class="note" id="nKeys" role="status" aria-live="polite"></p>
@@ -341,8 +341,8 @@ $('optPause').onchange = () => put({ dwell: Object.assign({}, S().dwell, { pause
 for (const b of $('tryEye').querySelectorAll('button')) b.onclick = () => { $('oTryEye').textContent = '✓ ' + b.textContent; };
 $('optStrong').onchange = () => put({ strong: $('optStrong').checked });
 /* the step-by-step key: one press, let go, then a letter — no keys held down */
-const STEP_HINT = { '§': tr('top left (Swedish)', 'överst till vänster'), '<': tr('beside the left Shift', 'bredvid vänster Skift'),
-  '$': tr('Shift+4 · ⌥4 on a Mac', 'Skift+4 · ⌥4 på Mac'), '`': tr('US keyboard', 'amerikanskt tangentbord') };
+const STEP_HINT = { '+': tr('right of 0', 'till höger om 0'), '<': tr('beside the left Shift', 'bredvid vänster Skift'),
+  '-': tr('left of the right Shift', 'vänster om höger Skift'), '$': tr('Shift+4 · ⌥4 on a Mac', 'Skift+4 · ⌥4 på Mac') };
 for (const k of ST.STEP_KEYS) {
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.v = k;

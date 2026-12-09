@@ -1309,7 +1309,7 @@ function openHelp() {
   if (document.body.classList.contains('writing') && SC) SC.openList();
   else {
     // the step key as it is set on the Styrning page (2026-12-09)
-    const P = (window.wbStyr && wbStyr.settings.step) || '§';
+    const P = (window.wbStyr && wbStyr.settings.step) || '+';
     for (const k of $('helpDlg').querySelectorAll('.stepKey')) k.textContent = P;
     $('helpDlg').showModal();
   }

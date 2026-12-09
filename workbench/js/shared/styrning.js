@@ -146,7 +146,7 @@ const wbStyr = (() => {
 
   /* ---- the settings ---- */
   const item = (tool, id) => { const g = WB_KEYMAP.find(x => x.tool === tool); return (g && g.keys.find(k => k.id === id)) || null; };
-  const STEP_KEYS = ['§', '<', '$', '`'];
+  const STEP_KEYS = ['+', '<', '-', '$'];
   function clean(o) {
     o = o && typeof o === 'object' ? o : {};
     const sc = o.scan || {}, dw = o.dwell || {};
@@ -162,9 +162,10 @@ const wbStyr = (() => {
       dwell: { ms: num(dw.ms, 400, 4000, 1000), ring: dw.ring !== false, pause: dw.pause !== false },
       strong: o.strong === true,
       hover: o.hover === true,          // read aloud what the mouse points at (hovertal.js, 2026-11-26)
-      // the step-by-step key (2026-12-09): § by default — one press on a Swedish Mac or PC keyboard;
-      // $ needs Option+4 on a Mac. < and ` (a US keyboard) can be chosen; $ always works too.
-      step: STEP_KEYS.includes(o.step) ? o.step : '§',
+      // the step-by-step key (2026-12-09): + by default — printed on the key right of 0 and one
+      // press on a Swedish Mac or PC keyboard ($ needs Option+4 on a Mac, § is not on every Mac
+      // keyboard). < and - can be chosen; $ always works too.
+      step: STEP_KEYS.includes(o.step) ? o.step : '+',
       keys,
     };
   }

@@ -158,9 +158,9 @@ const HELP_SV = `
         <tr><td><kbd>?</kbd></td><td>den här hjälpen</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>stäng alla dialogrutor</td></tr>
         <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>läs upp / stoppa uppläsningen (Skriv, Bildspel, Formfamiljer)</td></tr>
-        <tr><td><kbd class="stepKey">§</kbd> sedan <kbd>C</kbd>/<kbd>S</kbd>/<kbd>O</kbd>/<kbd>H</kbd></td>
+        <tr><td><kbd class="stepKey">+</kbd> sedan <kbd>C</kbd>/<kbd>S</kbd>/<kbd>O</kbd>/<kbd>H</kbd></td>
           <td>kopiera · spara · öppna · startsidan — en tangent i taget, inget hålls ner;
-          samma tangenter i alla WinBliss-delar (<kbd class="stepKey">§</kbd><kbd>?</kbd> visar listan)</td></tr>
+          samma tangenter i alla WinBliss-delar (<kbd class="stepKey">+</kbd><kbd>?</kbd> visar listan)</td></tr>
       </table>
     </section>
   </div>

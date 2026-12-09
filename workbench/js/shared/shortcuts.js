@@ -3,11 +3,11 @@
    remote control, scanning and external keyboards (same rationale as #A for
    form families). Two prefixes:
      #  + letter  = form family (registered by the page where it applies)
-     §  + letter  = function: C copy · S save/download · O open · H home
-     §  + ?       = show the shortcut list (Esc or click closes)
-   (2026-12-09: the step key is § by default — one press on a Swedish Mac or PC
-   keyboard, where $ needs Option+4 on a Mac. It can be chosen on the Styrning page
-   (§ < $ `); $ always works too, for whoever learnt it.)
+     +  then letter = function: C copy · S save/download · O open · H home
+     +  then ?      = show the shortcut list (Esc or click closes)
+   (2026-12-09: the step key is + by default — printed on the key right of 0, one press
+   on a Swedish Mac or PC keyboard, where $ needs Option+4 on a Mac. It can be chosen on
+   the Styrning page (+ < - $); $ always works too, for whoever learnt it.)
    Chorded Ctrl/Cmd shortcuts stay wherever they already exist — the $ layer
    is an addition, never a replacement. One module so every part stays in sync.
    wbButtonKeys (2026-11-19): a key on a page's important buttons, shown in
@@ -20,13 +20,13 @@ function wbShortcuts(cfg) {
   // cfg.extra:   () => [[keys, desc], ...]  — page-specific rows for the list
   // cfg.title:   () => string  — page name in the list header
   const FN_KEYS = ['C', 'S', 'O', 'H', 'B'];
-  // § B: switches and joystick (js/shared/switch.js), in every part that has it
+  // + B: switches and joystick (js/shared/switch.js), in every part that has it
   const acts = () => Object.assign({}, cfg.actions, window.wbSwitch
     ? { B: { run: () => (window.wbStyr ? window.wbStyr.open() : window.wbSwitch.open()),
              desc: () => T('steering, switches, eye control and shortcuts — the settings', 'styrning, brytare, ögonstyrning och kortkommandon — inställningarna') } } : {});
   let armed = 0;
   const STYR = () => (typeof window !== 'undefined' && window.wbStyr) || null;
-  const P = () => (STYR() && STYR().settings.step) || '§';     // the step key
+  const P = () => (STYR() && STYR().settings.step) || '+';     // the step key
   const help = () => (cfg.onHelp || openList)();
 
   const toastEl = document.createElement('div');
