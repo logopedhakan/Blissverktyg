@@ -72,14 +72,14 @@ const SV = [
   ['#hint', 'dra in former · Shift = fint rutnät'],
   // settings dialog
   ['#settingsDlg h2', 'Inställningar'],
-  ['#settingsDlg h3:nth-of-type(1)', 'Gränssnitt'],
-  ['#settingsDlg h3:nth-of-type(2)', 'Export'],
-  ['#settingsDlg h3:nth-of-type(3)', 'Skriv-vyn'],
+  ['#stIf .lbl', 'Gränssnitt'],
+  ['#stExp .lbl', 'Export'],
+  ['#stWs .lbl', 'Skriv'],
   ['#setSpeakHead', 'Uppläsning'],
   ['#btnVoiceTest', '▶ Provlyssna'],
   ['#setVoiceNote', 'Röster från den här webbläsaren. Edge har fler; i Windows läggs fler till under Inställningar → Tid och språk → Tal.'],
   ['#setSpeakKey', 'Alt+P läser upp eller stoppar.'],
-  ['#aboutHead', 'Om & licens'],
+  ['#aboutHead', 'Om'],
   ['#btnWbxSave', 'Spara inställningar'],
   ['#btnWbxOpen', 'Ladda inställningar'],
   ['#btnInkReset', 'auto'],
@@ -240,6 +240,7 @@ function applyLang() {
   const setL = sv ? 'Inställningar' : 'Settings';
   $('btnSettings').title = setL; $('btnSettings').setAttribute('aria-label', setL);
   $('wSettings').title = setL; $('wSettings').setAttribute('aria-label', setL);
+  $('settingsDlg').setAttribute('aria-label', setL); $('setTabs').setAttribute('aria-label', setL);
   const addL = sv ? 'Lägg till de markerade symbolerna i meningen' : 'Append the selected symbols to the sentence';
   $('wAddA').title = addL; $('wAddB').title = addL;
   $('wtList').title = sv ? 'Visa eller dölj ordlistan' : 'Show or hide the word list';

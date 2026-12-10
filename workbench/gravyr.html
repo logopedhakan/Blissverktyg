@@ -35,19 +35,14 @@ main{flex:1;display:grid;grid-template-columns:250px 1fr 300px;gap:var(--s4);pad
 #fitNote{font-size:13px;color:var(--ok);font-weight:600}
 /* the right column: the parts that fold scroll, the export stays at the bottom */
 #controls{flex:1 1 auto;display:flex;flex-direction:column;gap:var(--s2);overflow-y:auto;min-height:0;padding:2px}
-#controls details.sec{border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel)}
-#controls details.sec > summary{display:flex;align-items:center;gap:8px;min-height:var(--target);padding:6px 12px;cursor:pointer;
-  font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;list-style:none;border-radius:var(--r2)}
-#controls details.sec > summary::-webkit-details-marker{display:none}
-/* the fold mark, drawn (a font's ▸ may come out turned): pointing right when shut, down when open */
-#controls details.sec > summary::after{content:"";margin-left:auto;margin-right:4px;width:9px;height:9px;flex:none;
-  border-right:2.5px solid var(--dim);border-bottom:2.5px solid var(--dim);transform:rotate(-45deg);transition:transform .15s}
-#controls details.sec[open] > summary::after{transform:rotate(45deg)}
-#controls details.sec[open] > summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
-#controls details.sec > summary .wbi svg{height:20px}
-#controls details.sec > summary:hover{background:var(--panel-2)}
-#controls .secBody{display:flex;flex-direction:column;gap:10px;padding:4px 12px 12px}
-@media (prefers-reduced-motion: reduce){#controls details.sec > summary::after{transition:none}}
+/* the parts as cards in their tabs (2026-12-10) */
+#controls .tabPanel > .secBody{border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel)}
+#controls .tabPanel{display:flex;flex-direction:column;gap:var(--s2)}
+#controls #secBg{display:flex;flex-direction:column;gap:6px;border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel)}
+#controls .subHead{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0;padding:10px 12px 0}
+#controls .subHead .wbi svg{height:20px}
+#controls .secBody{display:flex;flex-direction:column;gap:10px;padding:12px}
+#controls #secBg .secBody{padding-top:4px}
 #controls label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
 #controls label.field{flex-direction:column;align-items:stretch;gap:4px}
 #controls input[type=text],#controls textarea{width:100%}
@@ -110,11 +105,16 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     <div id="hint">Verklig proportion. Svart graveras, röd linje skärs.</div>
   </section>
   <aside class="col" id="side" aria-label="Inställningar">
-    <!-- 2026-11-26: the panel in parts that fold (as in Bildspel), each remembered;
-         the export stays below them, always in view -->
+    <!-- 2026-12-10: the panel in four tabs (as in Bildspel) instead of parts that fold:
+         one at a time, nothing to scroll; the export stays below them, always in view -->
+    <div id="sideTabs" class="wbTabs" role="tablist" aria-label="Inställningar" data-en-aria="Settings">
+      <button id="tabText" role="tab" aria-controls="secText" aria-selected="true"><span class="lbl" data-en="Text">Text</span></button>
+      <button id="tabSym" role="tab" aria-controls="secSym" aria-selected="false" tabindex="-1"><span class="lbl" data-en="Symbols">Symboler</span></button>
+      <button id="tabCard" role="tab" aria-controls="secCard" aria-selected="false" tabindex="-1"><span class="lbl" data-en="Tag">Kort</span></button>
+      <button id="tabHoles" role="tab" aria-controls="secHoles" aria-selected="false" tabindex="-1"><span class="lbl" data-en="Holes">Hål</span></button>
+    </div>
     <div id="controls">
-      <details class="sec" id="secText" open>
-        <summary><span data-en="Bliss text">Blisstext</span></summary>
+      <div id="secText" class="tabPanel" role="tabpanel" aria-labelledby="tabText">
         <div class="secBody">
           <!-- Håkan, 2026-11-05: skriv texten som i Bildspel — orden blir symboler,
                klicka på ett ord för att välja symbol, böjning eller text -->
@@ -128,9 +128,8 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
             <input id="caption" type="text" placeholder="t.ex. ett namn"></label>
           <label class="slider">Texthöjd (mm) <output for="txtH"></output><input id="txtH" type="range" min="2" max="60" step="0.5" value="7"></label>
         </div>
-      </details>
-      <details class="sec" id="secSym" open>
-        <summary><span data-en="Symbols">Symboler</span></summary>
+      </div>
+      <div id="secSym" class="tabPanel" role="tabpanel" aria-labelledby="tabSym" hidden>
         <div class="secBody">
           <label class="slider">Symbolhöjd (mm) <output for="symH"></output><input id="symH" type="range" min="5" max="300" step="1" value="24"></label>
           <label class="slider">Mellanrum (mm) <output for="gap"></output><input id="gap" type="range" min="0" max="100" step="0.5" value="6"></label>
@@ -141,9 +140,8 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
               <input id="posY" type="range" min="-27.5" max="27.5" step="0.5" value="0">
               <button id="posMid" type="button" title="Mitt på kortet igen">Mitten</button></span></label>
         </div>
-      </details>
-      <details class="sec" id="secCard" open>
-        <summary><span data-en="Tag">Kort</span></summary>
+      </div>
+      <div id="secCard" class="tabPanel" role="tabpanel" aria-labelledby="tabCard" hidden>
         <div class="secBody">
           <!-- Håkan, 2026-11-05: färdiga pappersformat — fyller i bredd och höjd -->
           <label>Format
@@ -159,9 +157,22 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
           <label>Skärram <input id="cutFrame" type="checkbox" checked></label>
           <label class="slider">Hörnradie (mm) <output for="cornerR"></output><input id="cornerR" type="range" min="0" max="30" step="0.5" value="4"></label>
         </div>
-      </details>
-      <details class="sec" id="secHoles">
-        <summary><span data-en="Holes">Hål</span></summary>
+        <!-- the background picture belongs to the tag: on the Kort tab, under its own heading -->
+        <div id="secBg">
+          <h3 class="subHead"><span data-en="Background">Bakgrund</span></h3>
+          <div class="secBody">
+          <!-- Håkan, 2026-10-14: egen bakgrundsbild — graveras som raster bakom symbolerna -->
+          <label class="field">Bakgrundsbild
+            <span class="bgRow">
+              <button id="btnBg">Välj bild…</button>
+              <button id="btnBgOff" title="Ta bort bakgrundsbilden" aria-label="Ta bort bakgrundsbilden" style="display:none">✕</button>
+            </span>
+          </label>
+          <label id="bgLightRow" class="slider" style="display:none">Ljusare bakgrund (%) <output for="bgLight"></output><input id="bgLight" type="range" min="0" max="90" step="5" value="50"></label>
+          </div>
+        </div>
+      </div>
+      <div id="secHoles" class="tabPanel" role="tabpanel" aria-labelledby="tabHoles" hidden>
         <div class="secBody">
           <!-- Håkan, 2026-09-24: hål för ring på valfri kant — 0/90/180/270 grader, flera går bra -->
           <div id="holes">
@@ -175,20 +186,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
           </div>
           <label class="slider">Håldiameter (mm) <output for="holeD"></output><input id="holeD" type="range" min="1" max="20" step="0.5" value="4"></label>
         </div>
-      </details>
-      <details class="sec" id="secBg">
-        <summary><span data-en="Background">Bakgrund</span></summary>
-        <div class="secBody">
-          <!-- Håkan, 2026-10-14: egen bakgrundsbild — graveras som raster bakom symbolerna -->
-          <label class="field">Bakgrundsbild
-            <span class="bgRow">
-              <button id="btnBg">Välj bild…</button>
-              <button id="btnBgOff" title="Ta bort bakgrundsbilden" aria-label="Ta bort bakgrundsbilden" style="display:none">✕</button>
-            </span>
-          </label>
-          <label id="bgLightRow" class="slider" style="display:none">Ljusare bakgrund (%) <output for="bgLight"></output><input id="bgLight" type="range" min="0" max="90" step="5" value="50"></label>
-        </div>
-      </details>
+      </div>
     </div>
     <div id="exportBox">
       <button id="btnSVG" class="primary">Laser-SVG ↓</button>
@@ -210,6 +208,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 <script src="js/shared/wbs.js"></script>
 <script src="js/shared/shortcuts.js"></script>
 <script src="js/shared/switch.js"></script>
+<script src="js/shared/flikar.js"></script>
 <script src="js/engine/bliss-shapes.js" integrity="sha384-UsZgXFrLav9QgY4/TXh21b7cJirU9jzIYsCTI/EjVw7pbIF9tawxH1k2g1sOYIjW"></script>
 <script src="js/engine/bliss-engine.js" integrity="sha384-KlYTy1n39JKty1ebIgRrU34le6wZ1Lz5xLfbKTywColXgvcKu30eIyur/nqJc4xB"></script>
 <script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
@@ -246,8 +245,9 @@ if (LNG === 'en') {
   $('hint').innerHTML = 'True proportion. Black is engraved, the red line is cut.';
   $('hint2').innerHTML = 'The symbols become vector paths. Text comes along as SVG text — check the typeface in the laser software. ' +
     'The black layer is engraved and the red one cut (LightBurn sorts by colour).';
-  for (const el of document.querySelectorAll('#side summary [data-en]')) el.textContent = el.dataset.en;
+  for (const el of document.querySelectorAll('#side summary [data-en], #side [role="tab"] [data-en], #side .subHead [data-en]')) el.textContent = el.dataset.en;
   $('search').setAttribute('aria-label', 'Search words');
+  $('sideTabs').setAttribute('aria-label', 'Settings');
   $('btnBgOff').setAttribute('aria-label', 'Remove the background image');
   const L = (id, txt) => { const el = $(id).closest('label') || $(id).parentElement; el.firstChild.nodeValue = txt + ' '; };
   L('cardW', 'Width (mm)'); L('cardH', 'Height (mm)'); L('cutFrame', 'Cut frame');
@@ -655,18 +655,8 @@ for (const [id, n] of Object.entries(STEPS)) {
   wrap.append(mk(-1), inp, mk(1));
 }
 
-/* ---- the panel's folding parts remember whether they are open ---- */
-{
-  const KEY = 'wb-gravyr-ui', SECS = ['secText', 'secSym', 'secCard', 'secHoles', 'secBg'];
-  try {
-    const u = JSON.parse(localStorage.getItem(KEY) || '{}');
-    for (const id of SECS) if (typeof u[id] === 'boolean') $(id).open = u[id];
-  } catch (_) {}
-  const keep = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(SECS.map(id => [id, $(id).open])))); } catch (_) {}
-  };
-  for (const id of SECS) $(id).addEventListener('toggle', keep);
-}
+/* ---- the panel's tabs (js/shared/flikar.js, 2026-12-10): the chosen one is remembered ---- */
+const sideTabs = wbTabs($('sideTabs'), { key: 'wb-gravyr-tab' });
 
 /* Text from Skriv is made to fit the tag (2026-12-10): the symbol height — and the
    text height and the word spacing with it, in the same proportion — goes down step by step until the
@@ -695,6 +685,8 @@ function fitToTag() {
    text), as Bildspel gets it (Håkan, 2026-11-04/05) */
 (() => {
   const q = new URLSearchParams(location.search);
+  // words sent here from another part land in the Bliss text: its tab is shown
+  if (q.get('w') || q.get('from')) sideTabs.show('tabText');
   const w = q.get('w');
   if (w) for (const id of w.split(',')) addSymbol(BLISS_DATA.find(x => x.id === +id));
   if (q.get('from') === 'editor') {
@@ -752,11 +744,11 @@ wbShortcuts({
 
 /* a Bliss symbol beside every setting and button (js/shared/ikoner.js, 2026-11-20) */
 wbIcons.put({
-  '#secText > summary': '29846',
-  '#secSym > summary': '12857',
-  '#secCard > summary': '16940',
-  '#secHoles > summary': '14883',
-  '#secBg > summary': '16172',
+  '#tabText': '29846',
+  '#tabSym': '12857',
+  '#tabCard': '16940',
+  '#tabHoles': '14883',
+  '#secBg > .subHead': '16172',
   '#btnList': 'std:open',
   '#optSymbols': '12857',
   '#optLabels': '18272,17969',

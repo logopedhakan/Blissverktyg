@@ -336,13 +336,14 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Design 2c: every id is kept', [giKeep.filter(id => !ids(gi).includes(id)), fmKeep.filter(id => !ids(fm).includes(id))], [[], []]);
   check('Design 2c: no id is used twice', [ids(gi).filter((x, i, a) => a.indexOf(x) !== i), ids(fm).filter((x, i, a) => a.indexOf(x) !== i)], [[], []]);
   // Hänga gubbe: the game first (New word is the one main action), then Words and Settings that fold
-  check('Hänga gubbe: the game first, then the folding Words and Settings',
-    rising(order(gi, ['gallows', 'btnNext', 'btnHint', 'btnSound', 'btnReveal', 'secWords', 'btnList', 'btnPick', 'secSettings', 'theme', 'diff', 'famMode', 'keyHint'])), true);
+  check('Hänga gubbe: the game first, then the Words and Settings tabs',
+    rising(order(gi, ['gallows', 'btnNext', 'btnHint', 'btnSound', 'btnReveal', 'sideTabs', 'secWords', 'btnList', 'btnPick', 'secSettings', 'theme', 'diff', 'famMode', 'keyHint'])), true);
   check('Hänga gubbe: New word is the one primary button', [(markup(gi).match(/class="[^"]*\bprimary\b/g) || []).length, /<button id="btnNext" class="primary">/.test(gi)], [1, true]);
-  check('Hänga gubbe: the folding parts are details.sec and are remembered',
-    [/<details id="secWords" class="sec">/.test(gi), /<details id="secSettings" class="sec">/.test(gi),
-     /const KEY = 'gissa-ui';/.test(gi), /for \(const id of \['secWords', 'secSettings'\]\) \$\(id\)\.addEventListener\('toggle', keep\)/.test(gi),
-     /'#secWords > summary': '\d+'/.test(gi), /'#secSettings > summary': '\d+'/.test(gi)], [true, true, true, true, true, true]);
+  check('Hänga gubbe: Words and Settings are two tabs, the chosen one remembered',
+    [/<div id="sideTabs" class="wbTabs" role="tablist"/.test(gi), /<div id="secWords" class="sec" role="tabpanel" aria-labelledby="tabWords">/.test(gi),
+     /<div id="secSettings" class="sec" role="tabpanel" aria-labelledby="tabSettings" hidden>/.test(gi),
+     /wbTabs\(\$\('sideTabs'\), \{ key: 'gissa-tab' \}\)/.test(gi), /src="js\/shared\/flikar\.js"/.test(gi),
+     /'#tabWords': '\d+'/.test(gi), /'#tabSettings': '\d+'/.test(gi), /<details/.test(gi)], [true, true, true, true, true, true, true, false]);
   check('Hänga gubbe: the score is two counters in the top bar, in both languages',
     [/<span class="score" id="score"><span class="stat"><b id="nWon">0<\/b>/.test(gi), /\$\('score'\)\.innerHTML = '<span class="stat"><b id="nWon">0<\/b> <span>solved<\/span>/.test(gi)], [true, true]);
   check('Hänga gubbe: Tab wraps from the last control that shows, not from inside a folded part',
@@ -1233,18 +1234,20 @@ const asyncChecks = (async () => {
 {
   // Gravyrkort: the panel folds in parts that are remembered; every slider has − and +; one main action, always in view
   const g = read('gravyr.html');
-  const secs = [...g.matchAll(/<details class="sec" id="(\w+)"/g)].map(m => m[1]);
-  check('Gravyrkort: the settings fold in five parts, remembered',
-    [secs, /const KEY = 'wb-gravyr-ui', SECS = \['secText', 'secSym', 'secCard', 'secHoles', 'secBg'\]/.test(g), /\$\(id\)\.addEventListener\('toggle', keep\)/.test(g)],
-    [['secText', 'secSym', 'secCard', 'secHoles', 'secBg'], true, true]);
+  // 2026-12-10: the parts are tabs (js/shared/flikar.js) — one at a time, the chosen one remembered
+  const secs = [...g.matchAll(/<div id="(\w+)" class="tabPanel" role="tabpanel"/g)].map(m => m[1]);
+  check('Gravyrkort: the settings in four tabs, remembered; the background on the Kort tab',
+    [secs, /const sideTabs = wbTabs\(\$\('sideTabs'\), \{ key: 'wb-gravyr-tab' \}\);/.test(g), /<script src="js\/shared\/flikar\.js"><\/script>/.test(g),
+     g.indexOf('id="secBg"') > g.indexOf('id="secCard"') && g.indexOf('id="secBg"') < g.indexOf('id="secHoles"'), /<details class="sec"/.test(g)],
+    [['secText', 'secSym', 'secCard', 'secHoles'], true, true, true, false]);
   const ranges = [...g.matchAll(/<input id="(\w+)" type="range"/g)].map(m => m[1]).sort();
   const steps = Object.keys(Function('return ' + g.match(/const STEPS = (\{[^}]*\})/)[1])()).sort();
   check('Gravyrkort: every slider gets a − and a + (a switch, the eyes)', [ranges.filter(id => !steps.includes(id)), steps.filter(id => !ranges.includes(id))], [[], []]);
   const exp = g.slice(g.indexOf('<div id="exportBox">'), g.indexOf('</aside>', g.indexOf('<div id="exportBox">')));
-  check('Gravyrkort: the laser SVG is the one main action, outside the parts that fold',
+  check('Gravyrkort: the laser SVG is the one main action, outside the tabs',
     [(g.match(/class="primary"/g) || []).length, /id="btnSVG" class="primary"/.test(exp), /id="hint2"/.test(exp)], [1, true, true]);
   check('Gravyrkort: the parts are named in English too, and the search field has a name',
-    [secs.every(id => new RegExp(`id="${id}"[^>]*>\\s*<summary><span data-en="[^"]+">`).test(g)), /#side summary \[data-en\]/.test(g), /id="search"[^>]*aria-label="Sök ord"/.test(g)],
+    [secs.every(id => new RegExp(`role="tab" aria-controls="${id}"[^>]*><span class="lbl" data-en="[^"]+">`).test(g)), /#side \[role="tab"\] \[data-en\]/.test(g), /id="search"[^>]*aria-label="Sök ord"/.test(g)],
     [true, true, true]);
 
   // Almanacka: the week bar, today, the quiet add button, a dialog in the middle
@@ -1286,6 +1289,34 @@ const asyncChecks = (async () => {
     [/main button\{min-height:var\(--target\)/.test(ins), /\.row label\{[^}]*min-height:var\(--target\)/.test(ins), /button\.learning\{[^}]*color:#fff/.test(ins),
      /details\.tool > summary\{[^}]*min-height:var\(--target\)/.test(ins)],
     [true, true, false, true]);
+}
+
+/* ---------- 11b. tabs instead of long scrolls (2026-12-10): js/shared/flikar.js ---------- */
+{
+  const fl = read('js/shared/flikar.js'), base = read('css/wb-base.css'), sw = read('sw.js');
+  check('Tabs: one shared module, kept offline, and a hidden panel stays hidden over a page\'s own display',
+    [/window\.wbTabs = wbTabs/.test(fl), /'js\/shared\/flikar\.js'/.test(sw), /\[role="tabpanel"\]\[hidden\]\{display:none !important\}/.test(base),
+     /ArrowUp: i - 1, ArrowDown: i \+ 1/.test(fl), /ArrowLeft: i - 1, ArrowRight: i \+ 1/.test(fl), /Home: 0, End: tabs\.length - 1/.test(fl)],
+    [true, true, true, true, true, true]);
+  // every tab names a panel that exists and points back to it; one tab open at the start
+  const tabsOf = (html) => [...html.matchAll(/<button id="(\w+)" role="tab" aria-controls="(\w+)" aria-selected="(true|false)"/g)]
+    .map(([, tab, panel, sel]) => ({ tab, panel, sel, ok: new RegExp(`id="${panel}"[^>]*role="tabpanel" aria-labelledby="${tab}"`).test(html) }));
+  const ins = read('installningar.html'), ix = read('index.html'), app = read('js/editor/app.js'), i18n = read('js/editor/i18n.js');
+  const insTabs = tabsOf(ins), setTabs = tabsOf(ix);
+  check('Styrning: five tabs down the side, the chosen one remembered',
+    [insTabs.map(t => t.tab), insTabs.every(t => t.ok), insTabs.filter(t => t.sel === 'true').length,
+     /role="tablist" aria-orientation="vertical"/.test(ins), /wbTabs\(\$\('setTabs'\), \{ key: 'wb-styrning-tab' \}\)/.test(ins), /src="js\/shared\/flikar\.js"/.test(ins)],
+    [['tabMode', 'tabSw', 'tabEye', 'tabAids', 'tabKeys'], true, 1, true, true, true]);
+  check('Styrning: the notes point to the Switches tab, not "below"',
+    [/Välj nedan/.test(ins), /under ”Brytare”/.test(ins)], [false, true]);
+  check('Editera/Skriv: the settings dialog in five tabs, remembered, in both languages',
+    [setTabs.map(t => t.tab), setTabs.every(t => t.ok), /wbTabs\(\$\('setTabs'\), \{ key: 'wb-editor-settab' \}\)/.test(app),
+     /<h3 class="dlgSec"/.test(ix.slice(ix.indexOf('id="settingsDlg"'), ix.indexOf('</dialog>', ix.indexOf('id="settingsDlg"')))),
+     /#settingsDlg h3:nth-of-type/.test(i18n), ['#stIf .lbl', '#stExp .lbl', '#stWs .lbl', '#setSpeakHead', '#aboutHead'].every(k => i18n.includes(`['${k}'`)),
+     /src="js\/shared\/flikar\.js"/.test(ix) && ix.indexOf('js/shared/flikar.js') < ix.indexOf('js/editor/app.js')],
+    [['stIf', 'stExp', 'stWs', 'stSpeak', 'stAbout'], true, true, false, false, true, true]);
+  check('Memory: the choice buttons stay big enough (44 px) though tighter',
+    [Number((read('memory.html').match(/\.choice\{[^}]*min-height:(\d+)px/) || [])[1]) >= 44], [true]);
 }
 
 /* ---------- 12. the service worker: one page, one source (2026-12-09) ----------

@@ -17,7 +17,11 @@ body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,
 .bi svg{height:22px;width:auto;display:block}
 header h1{font-size:22px;display:flex;align-items:center;gap:10px}
 header h1 .bi svg{height:34px}
-main{max-width:920px;margin:0 auto;padding:0 18px 40px;display:flex;flex-direction:column;gap:14px}
+main{max-width:1080px;margin:0 auto;padding:0 18px 40px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px 18px;align-items:start}
+/* the tabs down the left, in sight while a part scrolls; the parts and the buttons to the right */
+#setTabs{position:sticky;top:10px}
+#panes{display:flex;flex-direction:column;gap:14px;min-width:0}
+#panes [role="tabpanel"]{display:flex;flex-direction:column;gap:14px}
 /* each part of the page is a shared .panel card (css/wb-base.css) */
 section{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r3);padding:16px 20px;box-shadow:var(--shadow-1)}
 section h2{font-size:19px;margin:0 0 6px;display:flex;align-items:center;gap:10px}
@@ -81,6 +85,12 @@ details.tool > summary .n{font-weight:400;color:var(--dim);font-size:14px}
 #bottom{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
 #bottom button{min-height:52px;font-size:17px;padding:8px 18px}
 footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
+/* a narrow window: the tabs as rows of buttons over the parts */
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}#setTabs{position:static}
+  .wbTabs.vert{display:flex;flex-wrap:wrap}   /* a short last row shares the width */
+  .wbTabs.vert [role="tab"]{flex:1 1 100px;flex-direction:column;justify-content:center;gap:3px;padding:5px 2px;font-size:12px;text-align:center}
+  .wbTabs.vert [role="tab"] .bi svg{height:22px;max-width:100%}
+  .wbTabs.vert [role="tab"][aria-selected="true"]{box-shadow:var(--shadow-1),inset 0 -3px 0 var(--accent)}}
 @media (max-width:640px){td.act{white-space:normal}td.act button{margin:3px 0 3px 6px}.row > label:first-child{min-width:0}
   #modes{grid-template-columns:1fr 1fr}.mode .bi svg{height:36px}.mode{padding-top:32px}}
 </style>
@@ -93,13 +103,24 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
   <span class="grow"></span>
 </header>
 <main>
+  <!-- 2026-12-10: the page in five tabs instead of one long scroll (js/shared/flikar.js) -->
+  <nav id="setTabs" class="wbTabs vert" role="tablist" aria-orientation="vertical">
+    <button id="tabMode" role="tab" aria-controls="pMode" aria-selected="true"><span class="bi" data-bliss="25987"></span><span class="lbl" id="tMode"></span></button>
+    <button id="tabSw" role="tab" aria-controls="pSw" aria-selected="false" tabindex="-1"><span class="bi" data-bliss="23670,23549"></span><span class="lbl" id="tSw"></span></button>
+    <button id="tabEye" role="tab" aria-controls="pEye" aria-selected="false" tabindex="-1"><span class="bi" data-bliss="14133"></span><span class="lbl" id="tEye"></span></button>
+    <button id="tabAids" role="tab" aria-controls="pAids" aria-selected="false" tabindex="-1"><span class="bi" data-bliss="16728"></span><span class="lbl" id="tAids"></span></button>
+    <button id="tabKeys" role="tab" aria-controls="pKeys" aria-selected="false" tabindex="-1"><span class="bi" data-bliss="23553"></span><span class="lbl" id="tKeys"></span></button>
+  </nav>
+  <div id="panes">
+  <div id="pMode" role="tabpanel" aria-labelledby="tabMode">
   <section aria-labelledby="hMode">
     <h2><span class="bi" data-bliss="25987"></span><span id="hMode"></span></h2>
     <p class="intro" id="iMode"></p>
     <fieldset id="modes"><legend id="lMode"></legend></fieldset>
     <p class="note" id="nMode" role="status" aria-live="polite"></p>
   </section>
-
+  </div>
+  <div id="pSw" role="tabpanel" aria-labelledby="tabSw" hidden>
   <section aria-labelledby="hSw">
     <h2><span class="bi" data-bliss="23670,23549"></span><span id="hSw"></span></h2>
     <p class="intro" id="iSw"></p>
@@ -113,7 +134,8 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
     <div class="row"><label for="optRestart"><span class="bi" data-bliss="13178"></span><span id="lRestart"></span></label><select id="optRestart"></select></div>
     <div class="try" id="trySw" role="group" aria-labelledby="lTrySw"><span><span class="bi" data-bliss="17787"></span><span id="lTrySw"></span></span><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><span id="oTrySw" role="status" aria-live="polite"></span></div>
   </section>
-
+  </div>
+  <div id="pEye" role="tabpanel" aria-labelledby="tabEye" hidden>
   <section aria-labelledby="hEye">
     <h2><span class="bi" data-bliss="14133"></span><span id="hEye"></span></h2>
     <p class="intro" id="iEye"></p>
@@ -122,7 +144,9 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
     <div class="row"><label><input type="checkbox" id="optPause"><span class="bi" data-bliss="16497"></span><span id="lPause"></span></label></div>
     <div class="try" id="tryEye" role="group" aria-labelledby="lTryEye"><span><span class="bi" data-bliss="17787"></span><span id="lTryEye"></span></span><button type="button">A</button><button type="button">B</button><button type="button">C</button><span id="oTryEye" role="status" aria-live="polite"></span></div>
   </section>
-
+  </div>
+  <!-- seeing where you are and hearing what you point at: one tab -->
+  <div id="pAids" role="tabpanel" aria-labelledby="tabAids" hidden>
   <section aria-labelledby="hLook">
     <h2><span class="bi" data-bliss="16747"></span><span id="hLook"></span></h2>
     <div class="row"><label><input type="checkbox" id="optStrong"><span class="bi" data-bliss="18291,16675"></span><span id="lStrong"></span></label></div>
@@ -134,7 +158,8 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
     <div class="row"><label><input type="checkbox" id="optHover"><span class="bi" data-bliss="23593,16728"></span><span id="lHover"></span></label></div>
     <p class="intro" id="nHover"></p>
   </section>
-
+  </div>
+  <div id="pKeys" role="tabpanel" aria-labelledby="tabKeys" hidden>
   <section aria-labelledby="hKeys">
     <h2><span class="bi" data-bliss="23553"></span><span id="hKeys"></span></h2>
     <p class="intro" id="iKeys"></p>
@@ -144,10 +169,12 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
     <p class="note" id="nKeys" role="status" aria-live="polite"></p>
     <div id="tools"></div>
   </section>
+  </div>
 
   <div id="bottom">
     <button type="button" id="btnReset"></button>
     <button type="button" id="btnDone" class="primary"></button>
+  </div>
   </div>
 </main>
 <footer>WinBliss² · 2026 AnyCom AB · CC BY 4.0 · Blissymbolics © BCI, CC BY-SA 4.0</footer>
@@ -158,6 +185,7 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
 <script src="js/shared/ikoner.js"></script>
 <script src="js/shared/pwa.js"></script>
 <script src="js/shared/switch.js"></script>
+<script src="js/shared/flikar.js"></script>
 <script src="js/engine/bliss-shapes.js" integrity="sha384-UsZgXFrLav9QgY4/TXh21b7cJirU9jzIYsCTI/EjVw7pbIF9tawxH1k2g1sOYIjW"></script>
 <script src="js/engine/bliss-engine.js" integrity="sha384-KlYTy1n39JKty1ebIgRrU34le6wZ1Lz5xLfbKTywColXgvcKu30eIyur/nqJc4xB"></script>
 <script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
@@ -229,6 +257,9 @@ const TEXT = {
   lHover: tr('Read on mouse-over', 'Läs vid muspekare'),
   nHover: tr('What the mouse or the eyes point at is read aloud, in every part.', 'Det musen eller blicken pekar på läses upp, i alla delar.'),
   hKeys: tr('Keyboard shortcuts', 'Kortkommandon'),
+  // the tabs (2026-12-10)
+  tMode: tr('How you steer', 'Styrsätt'), tSw: tr('Switches', 'Brytare'), tEye: tr('Eye control', 'Ögonstyrning'),
+  tAids: tr('Aids', 'Hjälpmedel'), tKeys: tr('Shortcuts', 'Kortkommandon'),
   lStep: tr('Step-by-step key', 'Steg-för-steg-tangent'),
   iKeys: tr('Press Change, then the key. Esc cancels.', 'Tryck Ändra och sedan tangenten. Esc avbryter.'),
 };
@@ -262,8 +293,8 @@ for (const [v, name, desc] of MODES) {
 }
 function modeNote(v) {
   const c = SW.config;
-  if (v === 'brytare2' && !(c.step && c.confirm)) return tr('Learn Step and Choose below.', 'Lär in Stega och Välj nedan.');
-  if (v === 'brytare1' && !c.confirm && !c.step) return tr('Learn Choose below — or use Enter, Space or a joystick.', 'Lär in Välj nedan — eller använd Enter, Mellanslag eller joystick.');
+  if (v === 'brytare2' && !(c.step && c.confirm)) return tr('Learn Step and Choose under “Switches”.', 'Lär in Stega och Välj under ”Brytare”.');
+  if (v === 'brytare1' && !c.confirm && !c.step) return tr('Learn Choose under “Switches” — or use Enter, Space or a joystick.', 'Lär in Välj under ”Brytare” — eller använd Enter, Mellanslag eller joystick.');
   if (v === 'brytare1') return tr('The stepping starts by itself.', 'Stegningen startar av sig själv.');
   if (v === 'oga') return tr('Pause is in the lower left corner.', 'Paus finns nere till vänster.');
   return tr('On.', 'På.');
@@ -353,6 +384,9 @@ for (const k of ST.STEP_KEYS) {
 }
 $('optHover').onchange = () => wbHover.set($('optHover').checked);
 if (!WB_SPEECH) $('optHover').closest('section').hidden = true;
+/* the tabs: the chosen one is remembered */
+$('setTabs').setAttribute('aria-label', tr('Parts of the settings', 'Inställningarnas delar'));
+const setTabs = wbTabs($('setTabs'), { key: 'wb-styrning-tab' });
 
 /* ---- shortcuts ---- */
 const open = new Set(['alla']);                     // the parts shown open
