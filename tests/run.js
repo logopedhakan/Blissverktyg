@@ -1033,6 +1033,11 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Kortkommandon: the step key or $ starts a step, and the help shows the chosen key',
     [/if \(ev\.key === P\(\) \|\| ev\.key === '\$'\)/.test(read('js/shared/shortcuts.js')), /class="stepKey"/.test(read('js/editor/i18n.js')),
      /id="stepBtns" class="seg"/.test(read('installningar.html'))], [true, true, true]);
+  // Gravyrkort (2026-12-10): text from Skriv shrinks until it fits the tag; a height set by hand is not touched
+  const grv = read('gravyr.html');
+  check('Gravyrkort: text from Skriv is made to fit the tag, and says so',
+    [/if \(fromSkriv && chosen\.length\) \{\s*const r = fitToTag\(\);/.test(grv), /function fitToTag\(\)/.test(grv), /<div id="fitNote" role="status" hidden><\/div>/.test(grv)],
+    [true, true, true]);
   check('Läs vid muspekare: says the words, not the pictures', hv.H.clean('🔊 Läs  upp\n◀ Förra  ↓'), 'Läs upp Förra');
   // the parts' own switches from before are the shared one now
   check('Läs vid muspekare: Almanacka and Formfamiljer use the shared switch',
