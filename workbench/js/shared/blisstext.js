@@ -283,7 +283,8 @@ const BT = (() => {
       base += ln.length + 1;
     });
     const subs = [];
-    const pushPunct = (punct) => { for (const p of punct) if (PUNCT[p]) W.push({ token: p, ids: [PUNCT[p]], pick: 0, ind: '', asText: false, punct: true }); };
+    // every word keeps where it stands in the text (off..end), so a word can be taken out (removeWord)
+    const pushPunct = (punct, at) => { [...punct].forEach((p, k) => { if (PUNCT[p]) W.push({ token: p, ids: [PUNCT[p]], pick: 0, ind: '', asText: false, punct: true, off: at + k, end: at + k + 1 }); }); };
     for (const { raw, off } of toks) {
       if (raw === '↵') { W.push({ br: true }); continue; }
       const m = raw.match(/^(.*?)([?!.,]*)$/);
@@ -299,7 +300,7 @@ const BT = (() => {
           break;
         }
         subs.push({ off, raw: word, rep: '' });
-        pushPunct(punct);
+        pushPunct(punct, off + word.length);
         continue;
       }
       const mcode = word.match(/^#(\d+)$/);
@@ -308,16 +309,16 @@ const BT = (() => {
         if (sym) {
           const gw = glossOf(sym);
           if (!/\s/.test(gw)) subs.push({ off, raw: word, rep: gw });
-          W.push({ token: gw, ids: [sym.id], pick: 0, ind: '', label: gw, asText: false });
-        } else W.push({ token: word, ids: [], pick: 0, ind: '', asText: true });
-        pushPunct(punct);
+          W.push({ token: gw, ids: [sym.id], pick: 0, ind: '', label: gw, asText: false, off, end: off + word.length });
+        } else W.push({ token: word, ids: [], pick: 0, ind: '', asText: true, off, end: off + word.length });
+        pushPunct(punct, off + word.length);
         continue;
       }
       if (word && SG()) {
-        W.push({ token: word, raw, pending: true });           // resolved for the whole sentence below
+        W.push({ token: word, raw, pending: true, off, end: off + word.length });           // resolved for the whole sentence below
       } else if (word) {
         const old = prev[W.length];
-        if (old && old.token === word) W.push(old);
+        if (old && old.token === word) { old.off = off; old.end = off + word.length; W.push(old); }
         else {
           const lower = word.toLowerCase();
           let ids = (INDEX.get(lower) || []).slice();
@@ -350,12 +351,12 @@ const BT = (() => {
           const mem = PICKS[pickKey(word)];
           if (mem === 'text' && ids.length) asText = true;
           else if (typeof mem === 'number' && ids.includes(mem)) { pick = ids.indexOf(mem); asText = false; }
-          const nw = { token: word, ids, pick, ind: '', asText, fuzzy: fuzzy && asText, keyOf, an };
+          const nw = { token: word, ids, pick, ind: '', asText, fuzzy: fuzzy && asText, keyOf, an, off, end: off + word.length };
           applyAnalysis(nw);
           W.push(nw);
         }
       }
-      pushPunct(punct);
+      pushPunct(punct, off + word.length);
     }
     s.words = SG() ? SkrivGlosor.resolve(W, prev, SG_CFG) : W;
     if (subs.length) {
@@ -368,6 +369,25 @@ const BT = (() => {
       if (inp) { inp.value = v; inp.selectionStart = inp.selectionEnd = Math.min(caret, v.length); }
       parse(s, inp);
     }
+  }
+
+  /* take word `i` out of the text (Bildspel, 2026-12-10): its letters and one
+     space beside it go; punctuation written onto it stays ("mamma." → "."
+     joins the word before). A phrase ("ska gå") goes as a whole. Returns true
+     when the text changed; the words are parsed again. */
+  function removeWord(s, i, inp) {
+    const w = (s.words || [])[i];
+    if (!w || w.br || w.off == null || w.end == null) return false;
+    const t = s.text;
+    let a = w.off, b = w.end;
+    if (t.slice(a, b).trim() === '') return false;
+    if (/^[ \t]/.test(t.slice(b)) && !/^[ \t]*[?!.,]/.test(t.slice(b))) b++;        // the space after it
+    else if (a > 0 && /[ \t]/.test(t[a - 1])) a--;                                 // else the one before
+    s.text = t.slice(0, a) + t.slice(b);
+    if (inp) inp.value = s.text;
+    parse(s, inp);
+    if (inp) { inp.value = s.text; inp.selectionStart = inp.selectionEnd = Math.min(a, s.text.length); }
+    return true;
   }
 
   /* Bliss-glosor's writing rules (js/shared/skriv-glosor.js, 2026-11-19) — the
@@ -419,7 +439,7 @@ const BT = (() => {
   }
 
   /* ---- the word chips under the text box; click opens the chooser ---- */
-  function renderChips(box, s, open, onToggle) {
+  function renderChips(box, s, open, onToggle, onRemove) {
     box.innerHTML = '';
     (s.words || []).forEach((w, i) => {
       if (w.br) { const d = document.createElement('div'); d.className = 'br'; box.appendChild(d); return; }
@@ -437,6 +457,8 @@ const BT = (() => {
         : w.ids.length ? tr('Click to choose symbol, form or text', 'Klicka för att välja symbol, böjning eller text')
         : tr('No symbol matched — stays as text', 'Ingen symbol matchade — förblir text');
       c.onclick = () => onToggle(i);
+      // Delete or Backspace on a word takes it out, where the page allows it (Bildspel)
+      if (onRemove) c.onkeydown = (ev) => { if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); onRemove(i); } };
       box.appendChild(c);
     });
   }
@@ -451,6 +473,19 @@ const BT = (() => {
       const l = document.createElement('div'); l.className = 'lbl'; l.textContent = label; ch.appendChild(l);
       const r = document.createElement('div'); r.className = 'row'; ch.appendChild(r); return r;
     };
+    if (on.remove) {
+      // "Ta bort ordet" (Bildspel, 2026-12-10): the word leaves the text and the slide
+      const top = document.createElement('div'); top.className = 'top';
+      const head = document.createElement('span'); head.className = 'word';
+      head.textContent = w.token; top.appendChild(head);
+      const rb = document.createElement('button');
+      rb.type = 'button'; rb.className = 'rm';
+      rb.innerHTML = (typeof wbIcons !== 'undefined' ? wbIcons.svg('std:delete') : '') + `<span>${tr('Remove the word', 'Ta bort ordet')}</span>`;
+      rb.title = tr('Remove the word from the text (Delete)', 'Ta bort ordet ur texten (Delete)');
+      rb.onclick = () => on.remove(open);
+      top.appendChild(rb);
+      ch.appendChild(top);
+    }
     if (w.parts) {
       // a compound: each part's symbols
       for (const p of w.parts) {
@@ -578,7 +613,7 @@ const BT = (() => {
   return {
     GL, symById, glossOf, useCustom, get custom() { return custom; },
     IND_CHOICES, indKeys, indToggle, autoLabel, svInflect, composeEls, svgBox,
-    rememberPick, parse, wordEls, chipSVG, lineSVG, renderChips, renderChooser,
+    rememberPick, parse, removeWord, wordEls, chipSVG, lineSVG, renderChips, renderChooser,
     textWidth, labelLines,
   };
 })();

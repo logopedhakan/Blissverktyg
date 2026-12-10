@@ -92,6 +92,18 @@ function bt(lang) {
   vm.runInContext(globalize(read('js/shared/blisstext.js'), ['BT']), ctx, { filename: 'blisstext.js' });
   return ctx;
 }
+// Bildspel (2026-12-10): a word clicked in the Bliss text can be taken out of the text
+{
+  const ctx = bt('sv');
+  const rm = (text, tok) => {
+    const s = { text, words: [] }; ctx.BT.parse(s);
+    const i = s.words.findIndex(w => w.token === tok);
+    return ctx.BT.removeWord(s, i) ? [s.text, s.words.filter(w => !w.br).map(w => w.token).join('|')] : null;
+  };
+  check('blisstext: removeWord takes the word and one space out, punctuation stays',
+    [rm('Jag vill gå till parken.', 'parken'), rm('Jag vill gå till parken.', 'Jag'), rm('hej Lisa\nkom hit', 'kom'), rm('mamma och pappa', 'pappa'), rm('Lisa?', '?')],
+    [['Jag vill gå till.', 'Jag|vill|gå|till|.'], ['vill gå till parken.', 'vill|gå|till|parken|.'], ['hej Lisa\nhit', 'hej|Lisa|hit'], ['mamma och', 'mamma|och'], ['Lisa', 'Lisa']]);
+}
 // one word per entry: [token, symbol id or 'TEXT', indicator]
 const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asText ? 'TEXT' : w.ids[w.pick], w.ind || '']);
 {

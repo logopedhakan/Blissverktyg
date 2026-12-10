@@ -118,6 +118,7 @@ const SkrivGlosor = (() => {
         if (!w) break;
         if (n > 1) {
           w.token = r.slice(k, k + n).map(x => x.token).join(' ');
+          if (r[k + n - 1] && r[k + n - 1].end != null) w.end = r[k + n - 1].end;   // the phrase reaches its last word
           for (let j = 1; j < n; j++) if (r[k + j]) r[k + j].dropped = true;
         }
         items.push({ w, e, codes: w.formCodes, futureFrom: e.futureFrom != null ? base + e.futureFrom : null });
@@ -137,7 +138,7 @@ const SkrivGlosor = (() => {
       // options, or — a word saved before these rules (no options) — as it was saved
       if (old && old !== w && old.token === w.token && (!old.opts || JSON.stringify(old.opts.map(o => o.key)) === keys)) {
         if (!old.opts) old.manual = true;
-        old.off = w.off; old.raw = w.raw;
+        old.off = w.off; old.end = w.end; old.raw = w.raw;
         W[W.indexOf(w)] = old; w = it.w = old;
       }
       delete w.pending;

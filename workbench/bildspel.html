@@ -790,12 +790,21 @@ function renderImgRow() {
 }
 /* the word chips and the chooser are the shared ones (js/shared/blisstext.js) */
 function renderChips() {
-  BT.renderChips($('chips'), show.slides[cur], open, (i) => { open = open === i ? -1 : i; renderChips(); renderChooser(); });
+  BT.renderChips($('chips'), show.slides[cur], open, (i) => { open = open === i ? -1 : i; renderChips(); renderChooser(); }, removeWord);
+}
+/* a click on a word's symbol opens the chooser; "Ta bort ordet" there (or Delete on the
+   word) takes it out of the text (2026-12-10). The next word gets the focus. */
+function removeWord(i) {
+  if (!BT.removeWord(show.slides[cur], i, $('txt'))) return;
+  open = -1; changed();
+  const chips = $('chips').querySelectorAll('.chip');
+  (chips[Math.min(i, chips.length - 1)] || $('txt')).focus();
 }
 function changed() { renderChips(); renderChooser(); renderStage(); autosave(); }
 function renderChooser() {
   BT.renderChooser($('chooser'), show.slides[cur], open, {
     change: changed,
+    remove: removeWord,
     label: () => { renderStage(); autosave(); },
     labelDone: renderChips,
   });
