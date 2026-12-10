@@ -1033,6 +1033,13 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Kortkommandon: the step key or $ starts a step, and the help shows the chosen key',
     [/if \(ev\.key === P\(\) \|\| ev\.key === '\$'\)/.test(read('js/shared/shortcuts.js')), /class="stepKey"/.test(read('js/editor/i18n.js')),
      /id="stepBtns" class="seg"/.test(read('installningar.html'))], [true, true, true]);
+  // Allmänna arvsfonden on the start page (2026-12-10): the logo for light and for dark, kept offline
+  const stp = read('start.html');
+  check('Start: Med stöd från Allmänna arvsfonden, light and dark, kept offline; link to bliss.furuboda.se',
+    [/<img class="pos" src="img\/arvsfonden-positiv\.png"[^>]*alt="Med stöd från Allmänna arvsfonden">/.test(stp), /<img class="neg" src="img\/arvsfonden-negativ\.png"/.test(stp),
+     /'img\/arvsfonden-positiv\.png', 'img\/arvsfonden-negativ\.png'/.test(read('sw.js')), fs.existsSync(path.join(WB, 'img/arvsfonden-positiv.png')),
+     /<a href="https:\/\/bliss\.furuboda\.se">bliss\.furuboda\.se<\/a>/.test(stp)],
+    [true, true, true, true, true]);
   check('Läs vid muspekare: says the words, not the pictures', hv.H.clean('🔊 Läs  upp\n◀ Förra  ↓'), 'Läs upp Förra');
   // the parts' own switches from before are the shared one now
   check('Läs vid muspekare: Almanacka and Formfamiljer use the shared switch',
