@@ -538,6 +538,16 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     'btnDup', 'btnDel', 'stageCta', 'ctaImg', 'ctaTxt', 'btnSpeak', 'controls', 'secLook', 'secShow', 'bgSwatches', 'tbgSwatches', 'optBg', 'optTextBg',
     'posBtns', 'formatBtns', 'optSize', 'optImg', 'optGap', 'optPen', 'show', 'showCtl', 'showPrev', 'showNext', 'showExit', 'showSpeak'];
   check('Bildspel design: every id kept', ids.filter(id => !page.includes(`id="${id}"`)), []);
+  // the panel in three tabs (2026-12-10) instead of one long scroll
+  check('Bildspel design: the panel is four tabs (Innehåll · Färger · Layout · Bildspel), one shown at a time and remembered',
+    [/<div id="panelTabs" role="tablist"/.test(page), (page.match(/class="ptab" role="tab"/g) || []).length,
+     /<div id="secContent" class="tabPanel" role="tabpanel" aria-labelledby="tabContent">/.test(page),
+     /<div id="secLook" class="tabPanel" role="tabpanel" aria-labelledby="tabLook" hidden>/.test(page)
+       && /<div id="secLayout" class="tabPanel" role="tabpanel" aria-labelledby="tabLayout" hidden>/.test(page)
+       && (page.match(/class="tb lookAll"/g) || []).length === 2,
+     /<div id="secShow" class="tabPanel" role="tabpanel" aria-labelledby="tabShow" hidden>/.test(page),
+     /<details/.test(page), /JSON\.stringify\(\{ tab: cur,/.test(page), /ArrowLeft: i - 1, ArrowRight: i \+ 1/.test(page)],
+    [true, 4, true, true, true, false, true, true]);
 }
 
 /* ---------- 8b. the word under a symbol is broken to fit its room (blisstext.js, 2026-11-19) ---------- */
