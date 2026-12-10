@@ -151,6 +151,8 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;gap:14px;padding:
 #imgRow #btnImg .lbl,#dirRow #btnDir .lbl{overflow:hidden;text-overflow:ellipsis}
 /* the text box, word chips and chooser: css/wb-blisstext.css */
 #dirRow{display:flex;gap:6px}
+#btnPaste{width:100%;justify-content:flex-start;min-height:var(--target);margin:6px 0}
+#snackUndo[hidden]{display:none}
 #dirRow #btnDir{flex:1;min-width:0;justify-content:flex-start;font-size:14px}
 #dirRow [hidden]{display:none}
 /* the picture folder as a small strip of thumbnails, at most 3 cm high
@@ -334,6 +336,8 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <button id="btnImg" class="tb"><span class="bi" data-bliss="16172"></span><span class="lbl" data-en="Choose picture…">Välj bild…</span></button>
         <button id="btnImgOff" class="tb" title="Ta bort bilden" data-en-title="Remove the picture" style="display:none"><span class="bi" data-bliss="std:delete"></span><span class="lbl" data-en="Remove">Ta bort</span></button>
       </div>
+      <!-- 2026-12-10: a picture straight from the clipboard, as a button (Ctrl+V still works) -->
+      <button id="btnPaste" class="tb"><span class="bi" data-bliss="std:paste"></span><span class="lbl" data-en="Paste picture">Klistra in bild</span></button>
       <!-- Håkan, 2026-10-20: en egen bildmapp — bilderna visas här, klicka för att lägga på sidan -->
       <div id="dirRow">
         <button id="btnDir" class="tb"><span class="bi" data-bliss="23511"></span><span class="lbl" data-en="Picture folder…">Bildmapp…</span></button>
@@ -860,6 +864,7 @@ let snackT = null, snackUndo = null;
 function snack(msg, undo) {
   $('snackMsg').textContent = msg;
   snackUndo = undo;
+  $('snackUndo').hidden = !undo;           // a message alone has nothing to undo
   $('snack').hidden = false;
   clearTimeout(snackT);
   armSnack();
@@ -1112,6 +1117,28 @@ $('btnImgOff').onclick = () => {
   Object.assign(show.slides[cur], { img: null, imgW: 0, imgH: 0, imgName: '' });
   renderImgRow(); renderStage(); autosave();
 };
+/* "Klistra in bild" (2026-12-10): the picture in the clipboard onto the slide.
+   The browser may ask for permission the first time; where it cannot read the
+   clipboard (or says no), Ctrl+V / ⌘V still works and the message says so. */
+async function pasteImage() {
+  const keys = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘V' : 'Ctrl+V';
+  if (!navigator.clipboard || !navigator.clipboard.read)
+    return snack(tr(`Press ${keys} to paste the picture.`, `Tryck ${keys} för att klistra in bilden.`));
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => /^image\//.test(t));
+      if (!type) continue;
+      const blob = await item.getType(type);
+      setImage(new File([blob], 'image.png', { type: blob.type || type }));
+      return;
+    }
+    snack(tr('There is no picture in the clipboard — copy a picture first.', 'Det finns ingen bild i urklipp — kopiera en bild först.'));
+  } catch (_) {
+    snack(tr(`The browser did not let the page read the clipboard — press ${keys} instead.`,
+             `Webbläsaren lät inte sidan läsa urklipp — tryck ${keys} i stället.`));
+  }
+}
+$('btnPaste').onclick = pasteImage;
 window.addEventListener('paste', (ev) => {
   const item = [...(ev.clipboardData?.items || [])].find(it => it.kind === 'file' && /^image\//.test(it.type));
   if (!item) return;

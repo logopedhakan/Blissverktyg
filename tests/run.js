@@ -1057,6 +1057,12 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /'img\/arvsfonden-positiv\.png', 'img\/arvsfonden-negativ\.png'/.test(read('sw.js')), fs.existsSync(path.join(WB, 'img/arvsfonden-positiv.png')),
      /<a href="https:\/\/bliss\.furuboda\.se">bliss\.furuboda\.se<\/a>/.test(stp)],
     [true, true, true, true, true]);
+  // Bildspel (2026-12-10): "Klistra in bild" reads a picture from the clipboard; Ctrl+V still works
+  const bsPaste = read('bildspel.html');
+  check('Bildspel: a Paste picture button, with the keys as the way back',
+    [/<button id="btnPaste" class="tb"><span class="bi" data-bliss="std:paste">/.test(bsPaste), /\$\('btnPaste'\)\.onclick = pasteImage;/.test(bsPaste),
+     /navigator\.clipboard\.read\(\)/.test(bsPaste), /window\.addEventListener\('paste'/.test(bsPaste), /paste: '<path/.test(read('js/shared/ikoner.js'))],
+    [true, true, true, true, true]);
   check('Läs vid muspekare: says the words, not the pictures', hv.H.clean('🔊 Läs  upp\n◀ Förra  ↓'), 'Läs upp Förra');
   // the parts' own switches from before are the shared one now
   check('Läs vid muspekare: Almanacka and Formfamiljer use the shared switch',
