@@ -1059,8 +1059,9 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [true, true, true, true, true]);
   // Bildspel (2026-12-10): "Klistra in bild" reads a picture from the clipboard; Ctrl+V still works
   const bsPaste = read('bildspel.html');
-  check('Bildspel: a Paste picture button, with the keys as the way back',
-    [/<button id="btnPaste" class="tb"><span class="bi" data-bliss="std:paste">/.test(bsPaste), /\$\('btnPaste'\)\.onclick = pasteImage;/.test(bsPaste),
+  check('Bildspel: a Paste button (picture or text) under the slide and on an empty slide, with the keys as the way back',
+    [/<div id="stageBar">[\s\S]*?<button id="btnPaste" class="tb"[^>]*><span class="bi" data-bliss="std:paste">[\s\S]*?<\/div>/.test(bsPaste) && !/<div id="controls">[\s\S]*?id="btnPaste"[\s\S]*?id="dirRow"/.test(bsPaste)
+       && /<button id="ctaPaste" class="tb cta"/.test(bsPaste) && /\$\('ctaPaste'\)\.onclick = pasteClip;/.test(bsPaste), /\$\('btnPaste'\)\.onclick = pasteClip;/.test(bsPaste) && /function pasteText\(t\)/.test(bsPaste),
      /navigator\.clipboard\.read\(\)/.test(bsPaste), /window\.addEventListener\('paste'/.test(bsPaste), /paste: '<path/.test(read('js/shared/ikoner.js'))],
     [true, true, true, true, true]);
   check('Läs vid muspekare: says the words, not the pictures', hv.H.clean('🔊 Läs  upp\n◀ Förra  ↓'), 'Läs upp Förra');

@@ -151,7 +151,8 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;gap:14px;padding:
 #imgRow #btnImg .lbl,#dirRow #btnDir .lbl{overflow:hidden;text-overflow:ellipsis}
 /* the text box, word chips and chooser: css/wb-blisstext.css */
 #dirRow{display:flex;gap:6px}
-#btnPaste{width:100%;justify-content:flex-start;min-height:var(--target);margin:6px 0}
+#stageBar #btnPaste{font-size:16px;min-height:50px;padding:8px 20px}
+#stageBar #btnPaste .bi svg{height:26px}
 #snackUndo[hidden]{display:none}
 #dirRow #btnDir{flex:1;min-width:0;justify-content:flex-start;font-size:14px}
 #dirRow [hidden]{display:none}
@@ -318,6 +319,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <!-- an empty slide asks for what it needs; a picture file can be dropped anywhere on it -->
       <div id="stageCta">
         <button id="ctaImg" class="tb cta"><span class="bi" data-bliss="16172"></span><span class="lbl" data-en="Add a picture">Lägg till bild</span></button>
+        <button id="ctaPaste" class="tb cta" title="Klistra in en bild eller en text från urklipp" data-en-title="Paste a picture or some text from the clipboard"><span class="bi" data-bliss="std:paste"></span><span class="lbl" data-en="Paste">Klistra in</span></button>
         <button id="ctaTxt" class="tb cta"><span class="bi" data-bliss="18285"></span><span class="lbl" data-en="Write the text">Skriv text</span></button>
       </div>
       <div id="dropNote" aria-hidden="true"><span class="bi" data-bliss="16172"></span><span data-en="Drop the picture here">Släpp bilden här</span></div>
@@ -325,9 +327,11 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     <!-- 2026-11-19: read aloud under the slide it reads -->
     <div id="stageBar">
       <button id="btnSpeak" class="tb"><span class="bi" data-bliss="16728"></span><span class="lbl" data-en="Read aloud">Läs upp</span></button>
+      <!-- 2026-12-10: a picture or a text straight from the clipboard, always in sight under the slide (Ctrl+V still works) -->
+      <button id="btnPaste" class="tb" title="Klistra in en bild eller en text från urklipp (Ctrl+V)" data-en-title="Paste a picture or some text from the clipboard (Ctrl+V)"><span class="bi" data-bliss="std:paste"></span><span class="lbl" data-en="Paste">Klistra in</span></button>
     </div>
     <div id="fitNote" hidden></div>
-    <div id="hint" data-en="Drag in or paste a picture (Ctrl+V). Click a word to change its symbol.">Dra in eller klistra in en bild (Ctrl+V). Klicka på ett ord för att byta symbol.</div>
+    <div id="hint" data-en="Drag in a picture, or paste a picture or text (Ctrl+V). Click a word to change its symbol.">Dra in en bild, eller klistra in bild eller text (Ctrl+V). Klicka på ett ord för att byta symbol.</div>
   </section>
   <aside class="col" aria-label="Innehåll och utseende" data-en-aria="Content and look">
     <div id="controls">
@@ -336,8 +340,6 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <button id="btnImg" class="tb"><span class="bi" data-bliss="16172"></span><span class="lbl" data-en="Choose picture…">Välj bild…</span></button>
         <button id="btnImgOff" class="tb" title="Ta bort bilden" data-en-title="Remove the picture" style="display:none"><span class="bi" data-bliss="std:delete"></span><span class="lbl" data-en="Remove">Ta bort</span></button>
       </div>
-      <!-- 2026-12-10: a picture straight from the clipboard, as a button (Ctrl+V still works) -->
-      <button id="btnPaste" class="tb"><span class="bi" data-bliss="std:paste"></span><span class="lbl" data-en="Paste picture">Klistra in bild</span></button>
       <!-- Håkan, 2026-10-20: en egen bildmapp — bilderna visas här, klicka för att lägga på sidan -->
       <div id="dirRow">
         <button id="btnDir" class="tb"><span class="bi" data-bliss="23511"></span><span class="lbl" data-en="Picture folder…">Bildmapp…</span></button>
@@ -770,7 +772,7 @@ function renderStage() {
   const svg = slideSVG(sl, '');                   // laid out once, for the stage and its thumbnail
   $('stage').innerHTML = svg;
   const hasImg = !!sl.img, hasTxt = sl.words.some(w => !w.br);
-  $('ctaImg').hidden = hasImg; $('ctaTxt').hidden = hasTxt;
+  $('ctaImg').hidden = hasImg; $('ctaTxt').hidden = hasTxt;      // "Klistra in" stays: a picture or a text
   $('stageCta').hidden = hasImg && hasTxt;
   $('stageCta').className = hasImg === hasTxt ? '' : hasImg ? 'bottom' : 'top';
   const fn = $('fitNote');
@@ -1117,30 +1119,49 @@ $('btnImgOff').onclick = () => {
   Object.assign(show.slides[cur], { img: null, imgW: 0, imgH: 0, imgName: '' });
   renderImgRow(); renderStage(); autosave();
 };
-/* "Klistra in bild" (2026-12-10): the picture in the clipboard onto the slide.
+/* "Klistra in" (2026-12-10): what is in the clipboard onto the slide — a picture
+   becomes the slide's picture, text is added to its Bliss text. Copied text often
+   carries a picture of itself too (Word): text that is not just a link wins then.
    The browser may ask for permission the first time; where it cannot read the
    clipboard (or says no), Ctrl+V / ⌘V still works and the message says so. */
-async function pasteImage() {
-  const keys = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘V' : 'Ctrl+V';
+const PASTE_KEYS = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘V' : 'Ctrl+V';
+function clipText(t) {
+  t = String(t || '').replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').trim();
+  return /^\S+:\/\/\S+$/.test(t) ? '' : t;           // a lone link is not text for the slide
+}
+function pasteText(t) {
+  const s = show.slides[cur];
+  s.text = s.text && s.text.trim() ? s.text.replace(/\s+$/, '') + (/\n/.test(t) ? '\n' : ' ') + t : t;
+  $('txt').value = s.text;
+  $('txt').dispatchEvent(new Event('input'));          // parsed, drawn and saved as if typed
+}
+async function pasteClip() {
   if (!navigator.clipboard || !navigator.clipboard.read)
-    return snack(tr(`Press ${keys} to paste the picture.`, `Tryck ${keys} för att klistra in bilden.`));
+    return snack(tr(`Press ${PASTE_KEYS} to paste.`, `Tryck ${PASTE_KEYS} för att klistra in.`));
   try {
+    let image = null, text = '';
     for (const item of await navigator.clipboard.read()) {
-      const type = item.types.find(t => /^image\//.test(t));
-      if (!type) continue;
-      const blob = await item.getType(type);
-      setImage(new File([blob], 'image.png', { type: blob.type || type }));
-      return;
+      const it = item.types.find(t => /^image\//.test(t));
+      if (it && !image) image = await item.getType(it);
+      if (item.types.includes('text/plain') && !text) text = clipText(await (await item.getType('text/plain')).text());
     }
-    snack(tr('There is no picture in the clipboard — copy a picture first.', 'Det finns ingen bild i urklipp — kopiera en bild först.'));
+    if (text) return pasteText(text);
+    if (image) return setImage(new File([image], 'image.png', { type: image.type || 'image/png' }));
+    snack(tr('The clipboard is empty — copy a picture or some text first.', 'Urklipp är tomt — kopiera en bild eller en text först.'));
   } catch (_) {
-    snack(tr(`The browser did not let the page read the clipboard — press ${keys} instead.`,
-             `Webbläsaren lät inte sidan läsa urklipp — tryck ${keys} i stället.`));
+    snack(tr(`The browser did not let the page read the clipboard — press ${PASTE_KEYS} instead.`,
+             `Webbläsaren lät inte sidan läsa urklipp — tryck ${PASTE_KEYS} i stället.`));
   }
 }
-$('btnPaste').onclick = pasteImage;
+$('btnPaste').onclick = pasteClip;
+$('ctaPaste').onclick = pasteClip;
+// Ctrl+V / ⌘V anywhere: a picture onto the slide; text, outside a text field, into the Bliss text
 window.addEventListener('paste', (ev) => {
-  const item = [...(ev.clipboardData?.items || [])].find(it => it.kind === 'file' && /^image\//.test(it.type));
+  const cd = ev.clipboardData;
+  const inField = ev.target.closest && ev.target.closest('input, textarea, [contenteditable=""], [contenteditable="true"]');
+  const text = inField ? '' : clipText(cd && cd.getData('text/plain'));
+  if (text) { ev.preventDefault(); pasteText(text); return; }
+  const item = [...(cd?.items || [])].find(it => it.kind === 'file' && /^image\//.test(it.type));
   if (!item) return;
   ev.preventDefault();
   setImage(item.getAsFile());
@@ -1834,7 +1855,7 @@ try { SC = wbShortcuts({
   },
   extra: () => [
     [tr('Buttons', 'Knappar')], ...KEYS.rows(),
-    [KEYS.label('Ctrl+V'), tr('paste a picture onto the slide (or drag it there)', 'klistra in en bild på sidan (eller dra dit den)')],
+    [KEYS.label('Ctrl+V'), tr('paste a picture onto the slide (or drag it there), or text into the Bliss text', 'klistra in en bild på sidan (eller dra dit den), eller en text i blisstexten')],
     [tr('In the slide list', 'I sidlistan')],
     ['↑ ↓ · Home · End', tr('another slide', 'byt sida')],
     ['Delete', tr('remove the slide (' + KEYS.label('Ctrl+Z') + ' undoes it)', 'ta bort sidan (' + KEYS.label('Ctrl+Z') + ' ångrar)')],
