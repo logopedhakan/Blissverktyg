@@ -1235,7 +1235,46 @@ const asyncChecks = (async () => {
     [true, true, false, true]);
 }
 
-asyncChecks.then(() => {
+/* ---------- 12. the service worker: one page, one source (2026-12-09) ----------
+   A page and its files come all from the network or all from the kept copy. Run with a
+   pretend network and cache: fast, slow, gone, gone half-way, and a file not kept yet. */
+const swChecks = (async () => {
+  const src = read('sw.js').replace('const SLOW_MS = 6000;', 'const SLOW_MS = 40;');
+  const handlers = {}, store = new Map();
+  const res = (body) => ({ ok: true, body, clone() { return res(body); } });
+  const key = (r) => (typeof r === 'string' ? r : r.url).split('?')[0];
+  const cache = { match: async (r) => (store.has(key(r)) ? res(store.get(key(r))) : undefined), put: async (r, x) => { store.set(key(r), x.body); }, addAll: async () => {} };
+  let net = {};
+  const fetchMock = (url) => {
+    const n = net[key(url)] || net['*'];
+    if (n === 'gone') return Promise.reject(new TypeError('offline'));
+    return new Promise(r => setTimeout(() => r(res(n.body)), n.delay || 0));
+  };
+  const ctx = vm.createContext({ self: { addEventListener: (t, f) => { handlers[t] = f; }, location: { origin: 'https://x' }, skipWaiting() {}, clients: { claim() {} } },
+    caches: { open: async () => cache, keys: async () => [], delete: async () => true }, fetch: fetchMock, URL, setTimeout, Promise, Map, TypeError });
+  vm.runInContext(src, ctx);
+  const get = (path, mode, page) => new Promise((ok, no) => handlers.fetch({
+    request: { method: 'GET', url: 'https://x/' + path, mode }, clientId: mode === 'navigate' ? '' : page, resultingClientId: mode === 'navigate' ? page : '',
+    respondWith: (p) => p.then(r => ok(r.body), no), waitUntil: () => {} }));
+  store.set('https://x/a.html', 'old page'); store.set('https://x/a.js', 'old script');
+  const out = [];
+  net = { '*': { body: 'new' } };                                                   // a good network
+  out.push(await get('a.html', 'navigate', 'p1'), await get('a.js', 'no-cors', 'p1'));
+  net = { 'https://x/a.html': { body: 'new page', delay: 200 }, '*': { body: 'new' } }; // the page is slow
+  out.push(await get('a.html?vy=skriv', 'navigate', 'p2'), await get('a.js', 'no-cors', 'p2'));
+  net = { '*': 'gone' };                                                            // no network
+  out.push(await get('a.html', 'navigate', 'p3'), await get('a.js', 'no-cors', 'p3'));
+  net = { '*': { body: 'new' } };
+  const p4 = await get('a.html', 'navigate', 'p4');
+  net = { '*': 'gone' };                                                            // gone half-way
+  out.push(p4, await get('a.js', 'no-cors', 'p4'));
+  net = { '*': { body: 'brand new' } };                                             // a file not kept yet
+  out.push(await get('b.js', 'no-cors', 'p1'), store.get('https://x/b.js'), store.get('https://x/a.js'));
+  check('service worker: one page, one source — fast, slow, offline, offline half-way, a new file',
+    out, ['new', 'new', 'old page', 'old script', 'old page', 'old script', 'new', 'old script', 'brand new', 'brand new', 'old script']);
+})();
+
+Promise.all([asyncChecks, swChecks]).then(() => {
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 });
