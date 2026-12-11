@@ -527,9 +527,9 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /\.stepper \.tb\{min-width:var\(--target\);min-height:var\(--target\)/.test(css), /#imgRow \.tb,#dirRow \.tb,#controls \.secBody > \.tb\{min-height:var\(--target\)\}/.test(css)],
     [true, true, true, true]);
   check('Bildspel design: where the text goes, its size, the format and the symbol size are Memory\'s picture choices',
-    [/<div id="posBtns" class="choices"/.test(page), /<div id="formatBtns" class="choices"/.test(page), /box\.id = 'sizeBtns'; box\.className = 'choices'/.test(page),
+    [/<div id="posBtns" class="choices"/.test(page), /<div id="formatBtns" class="choices"/.test(page), /sizeButtons\(\$\('optSize'\), 'sizeBtns',/.test(page) && /box\.id = id; box\.className = 'choices sizes'/.test(page),
      (page.match(/b\.className = 'choice';/g) || []).length, /\.choice\[aria-pressed="true"\]\{background:var\(--accent\)/.test(css)],
-    [true, true, true, 4, true]);
+    [true, true, true, 5, true]);
   check('Bildspel design: the colours in an even grid, the chosen one marked for the eye and for a screen reader',
     [/\.bgRow\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/.test(css), /#bgSwatches,#tbgSwatches\{display:contents\}/.test(css),
      /button\.on::after\{content:"✓"/.test(css), /b\.setAttribute\('aria-pressed', String\(on\)\)/.test(page)],
@@ -540,15 +540,27 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     'posBtns', 'formatBtns', 'optSize', 'optImg', 'optGap', 'optPen', 'show', 'showCtl', 'showPrev', 'showNext', 'showExit', 'showSpeak'];
   check('Bildspel design: every id kept', ids.filter(id => !page.includes(`id="${id}"`)), []);
   // the panel in three tabs (2026-12-10) instead of one long scroll
-  check('Bildspel design: the panel is four tabs (Innehåll · Färger · Layout · Bildspel), one shown at a time and remembered',
+  check('Bildspel design: the panel is five tabs (Innehåll · Färger · Layout · Visning · Bildspel), one shown at a time and remembered',
     [/<div id="panelTabs" role="tablist"/.test(page), (page.match(/class="ptab" role="tab"/g) || []).length,
      /<div id="secContent" class="tabPanel" role="tabpanel" aria-labelledby="tabContent">/.test(page),
      /<div id="secLook" class="tabPanel" role="tabpanel" aria-labelledby="tabLook" hidden>/.test(page)
        && /<div id="secLayout" class="tabPanel" role="tabpanel" aria-labelledby="tabLayout" hidden>/.test(page)
        && (page.match(/class="tb lookAll"/g) || []).length === 2,
-     /<div id="secShow" class="tabPanel" role="tabpanel" aria-labelledby="tabShow" hidden>/.test(page),
+     /<div id="secShow" class="tabPanel" role="tabpanel" aria-labelledby="tabShow" hidden>/.test(page)
+       && /<div id="secView" class="tabPanel" role="tabpanel" aria-labelledby="tabView" hidden>/.test(page),
      /<details/.test(page), /JSON\.stringify\(\{ tab: cur,/.test(page), /ArrowLeft: i - 1, ArrowRight: i \+ 1/.test(page)],
-    [true, 4, true, true, true, false, true, true]);
+    [true, 5, true, true, true, false, true, true]);
+  // 2026-12-11: the word's choices under the slide; symbol, text or both; the text's own size
+  const view = page.slice(page.indexOf('<div id="secView"'), page.indexOf('<div id="secShow"'));
+  check('Bildspel: a word opens its choices under the slide, Esc or Klar closes them',
+    [page.indexOf('id="chooser"') > page.indexOf('id="stageWrap"') && page.indexOf('id="chooser"') < page.indexOf('id="stageBar"'),
+     /function openWord\(i\)/.test(page), /ev\.key === 'Escape'\) \{ ev\.preventDefault\(\); ev\.stopPropagation\(\); closeWord\(\)/.test(page), /done\.onclick = closeWord;/.test(page)],
+    [true, true, true, true]);
+  check('Bildspel: the Visning tab — symbol, text or both, the symbol size, the text size and the line thickness',
+    [['viewBtns', 'optSymbols', 'optLabels', 'optSize', 'optTextSize', 'optPen'].every(id => view.includes(`id="${id}"`)), /Linjetjocklek/.test(view),
+     /const viewOf = \(\) => !show\.symbols \? 'text' : show\.labels \? 'both' : 'symbol';/.test(page),
+     /const labelFS = \(\) => FS \* textK\(\) \* 120 \/ show\.size;/.test(page), /Symbolavstånd/.test(page)],
+    [true, true, true, true, true]);
 }
 
 /* ---------- 8b. the word under a symbol is broken to fit its room (blisstext.js, 2026-11-19) ---------- */
@@ -563,7 +575,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const page = read('bildspel.html');
   const cut = (start, end) => { const i = page.indexOf(start); return page.slice(i, page.indexOf(end, i)); };
   const ctx = vm.createContext({ BT, escXml: (t) => String(t), show: { gap: 8 } });
-  vm.runInContext('var SW = 1600, SH = 900, FS = 300, LINE_GAP = 140;\nvar boxOf = (w) => ({ body: "", vx: 0, vy: 0, vw: 1000, vh: 1600 });\n' + cut('function gapOf', '/* show.symbols off'), ctx);
+  vm.runInContext('var SW = 1600, SH = 900, FS = 300, LINE_GAP = 140;\nvar labelFS = () => FS;\nvar boxOf = (w) => ({ body: "", vx: 0, vy: 0, vw: 1000, vh: 1600 });\n' + cut('function gapOf', '/* show.symbols off'), ctx);
   const texts = (gap) => [...ctx.lineOf([{ token: 'Blisshuset' }, { token: 'sjukgymnasten' }], true, gap).body.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)/g)]
     .map(m => [+m[1], +m[2], m[3]]);
   const tight = texts(1), wide = texts(24);
@@ -760,7 +772,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     const body = t.slice(i, t.indexOf('});', i));
     for (const m of body.matchAll(/'([^']+)': '([\d,]+)'/g)) {
       for (const id of m[2].split(',')) if (!known.has(id)) bad.push(page + ' ' + m[1] + ' ' + id);
-      for (const id of m[1].matchAll(/#([\w-]+)/g)) if (!t.includes(`id="${id[1]}"`) && !t.includes(`.id = '${id[1]}'`)) lost.push(page + ' ' + m[1]);
+      for (const id of m[1].matchAll(/#([\w-]+)/g)) if (!t.includes(`id="${id[1]}"`) && !t.includes(`.id = '${id[1]}'`) && !t.includes(`, '${id[1]}', `)) lost.push(page + ' ' + m[1]);
     }
   }
   check('symbols: in every part, BCI-AV symbols, on settings that are there', [none, bad, lost], [[], [], []]);
