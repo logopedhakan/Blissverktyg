@@ -94,10 +94,11 @@ Bliss-glosors 41 godkända meningar (`tests/fixtures/meningar.json`).
 
 ## Kontoret — en egen app utan Bliss
 
-`workbench/kontoret/` är en fristående, lättläst app med fyra delar: **Skriv**
+`workbench/kontoret/` är en fristående, lättläst app med fem delar: **Skriv**
 (textredigerare med uppläsning, PDF och Word), **Bildspel**, **Almanacka**
-(dagsvy med veckodagsfärger, veckovy, möteslänkar och kalenderfil) och **Gravyr**
-(gravyrkort för laser, SVG i millimeter). Den har inga Blissymboler, ordlistor
+(dagsvy med veckodagsfärger, veckovy, möteslänkar och kalenderfil), **Gravyr**
+(gravyrkort för laser, SVG i millimeter) och **Kalkylator** (stora knappar,
+historik, räknesätt som kan döljas, svaret läses upp). Den har inga Blissymboler, ordlistor
 eller BCI-data, utan egna enkla bilder (CC BY 4.0). Den har uppläsning, läs vid
 muspekare, och styrning med en eller två brytare eller med ögonen.
 

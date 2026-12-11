@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Kontoret",
   "short_name": "Kontoret",
-  "description": "Skriv, gör bildspel, håll ordning på veckan och gör gravyrkort. Lättläst, med uppläsning.",
+  "description": "Skriv, gör bildspel, håll ordning på veckan, gör gravyrkort och räkna. Lättläst, med uppläsning.",
   "lang": "sv",
   "start_url": "./",
   "scope": "./",
@@ -19,6 +19,7 @@
     { "name": "Skriv", "url": "skriv.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Bildspel", "url": "bildspel.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Almanacka", "url": "almanacka.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Gravyr", "url": "gravyr.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Gravyr", "url": "gravyr.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Kalkylator", "url": "kalkylator.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }
