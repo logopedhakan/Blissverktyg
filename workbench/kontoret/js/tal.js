@@ -191,7 +191,9 @@ const ktHover = (() => {
     const el = ev.target && ev.target.closest ? ev.target.closest(SEL) : null;
     if (el === current) return;
     current = el;
-    if (!el || el.closest('[data-hover-own], [aria-hidden="true"], [hidden]')) { if (mine) clearTimeout(t); return; }
+    // aria-hidden parts are skipped, unless marked data-hover-read (a picture of what the page also says in words)
+    const hid = el && el.closest('[aria-hidden="true"]');
+    if (!el || el.closest('[data-hover-own], [hidden]') || (hid && !hid.hasAttribute('data-hover-read'))) { if (mine) clearTimeout(t); return; }
     say(textOf(el), el, true);
   }
   function out(ev) {

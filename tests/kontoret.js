@@ -239,6 +239,14 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('dictation: in every part where you write', parts.filter(p => !/id="btnDict"/.test(read(p)) || !/src="js\/diktering\.js"/.test(read(p)) || !/ktDikt\.button\(/.test(read(p))), []);
   check('close buttons: settings, and the booking and file dialogs', [/id="btnClose"/.test(read('installningar.html')), /id="btnBookX"/.test(read('almanacka.html')), /id="btnFileX"/.test(read('almanacka.html'))], [true, true, true]);
 }
+/* ---- 9d. The almanac on mouse-over: the times say the times, the name says the name ---- */
+{
+  const alm = read('almanacka.html');
+  check('hover: the booking button says only its name', /what\.dataset\.speak = b\.text;/.test(alm) && /main\.dataset\.speak = b\.text;/.test(alm), true);
+  check('hover: start, length and end each say themselves', ['tRow start', 'tLen', 'tRow end'].every(c => new RegExp(`class="${c}" \\$\\{spk\\(`).test(alm)), true);
+  check('hover: the time line is read though hidden from screen readers', /id="ovPanel"[^>]*aria-hidden="true"[^>]*data-hover-read/.test(alm) && /data-hover-read/.test(read('js/tal.js')), true);
+  check('booking: the summary sits by the buttons, the time kind by "När?"', /<p id="bSummary" class="grow"/.test(alm) && /class="secHead">\s*<h3 id="whenHead"/.test(alm), true);
+}
 /* ---- 10. The pictures ---- */
 {
   check('every content picture has Swedish and English words and a drawing', KT_PICTOS.filter(p => !p.sv || !p.en || !p.body).map(p => p.id), []);
