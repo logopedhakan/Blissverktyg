@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontoret — Almanacka</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5A96">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/kt.css">
+<style>
+/* Almanacka. The day view is the main one: a row with the seven weekdays on top,
+   the chosen day big below it, and every booking as a card that says when it
+   starts and when it ends. A narrow column shows the day as a time line. The week
+   view shows all seven days side by side. The weekday colours (Monday green …)
+   can be turned off in the settings. Kept in this browser; saved as a file and as
+   a calendar file (.ics). Everything fits the window; long lists scroll inside. */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;border-radius:var(--r2);background:var(--panel-2);border:1px solid var(--rule)}
+.seg button{min-width:0;border-color:transparent;background:transparent;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+
+/* ---- the row with the week and its seven days ---- */
+#dayNav{flex:none;display:flex;align-items:stretch;gap:10px;padding:0 14px 10px}
+#weekBox{flex:none;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel);box-shadow:var(--shadow-1)}
+#weekBox button{border-color:transparent;background:transparent;min-width:var(--target)}
+#weekBox button:hover{border-color:var(--line)}
+#weekLabel{display:flex;flex-direction:column;align-items:center;line-height:1.15;min-width:12ch;padding:0 4px;text-align:center}
+#weekLabel b{font-size:18px}
+#weekLabel span{font-size:13.5px;color:var(--dim);white-space:nowrap}
+#days{flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:12px 2px 6px;min-width:0;
+  border:2px solid var(--rule);border-radius:var(--r2);background:var(--panel);overflow:hidden;line-height:1.15}
+.wd .band{position:absolute;left:0;right:0;top:0;height:8px;background:var(--dc,transparent);border-bottom:1px solid var(--dcl,transparent)}
+.wd .wn{font-size:16px;font-weight:700;white-space:nowrap}
+.wd .wn .short{display:none}
+.wd .wdd{font-size:13.5px;color:var(--dim);white-space:nowrap}
+.wd .mk{display:flex;align-items:center;gap:3px;min-height:14px;font-size:12.5px;font-weight:700;color:var(--accent)}
+.wd .dots{display:flex;gap:3px}
+.wd .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.wd[aria-current="date"]{border-color:var(--accent)}
+/* the chosen day: filled with its own colour, a thick frame and a point down to the day below */
+.wd[aria-pressed="true"]{background:var(--dc,var(--accent));color:var(--dci,var(--on-accent));border:4px solid var(--accent);padding-top:10px;box-shadow:var(--shadow-2)}
+.wd[aria-pressed="true"] .band{display:none}
+.wd[aria-pressed="true"] .wdd,.wd[aria-pressed="true"] .mk{color:inherit}
+.wd[aria-pressed="true"] .dots i{background:currentColor}
+#toToday.away{border-color:var(--accent);color:var(--accent);border-width:2px}
+#toToday{flex:none}
+body.week #days{visibility:hidden}
+
+main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
+#dayView{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:10px}
+#dayView[hidden],#weekView[hidden]{display:none}
+
+/* ---- the chosen day ---- */
+#dayPanel{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#dayHead{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--dc,var(--accent-soft));color:var(--dci,var(--ink));
+  border-bottom:2px solid var(--dcl,var(--rule))}
+#dayTitle{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0;line-height:1.1}
+#dayTitle .dn{font-size:30px;font-weight:800}
+#dayTitle .dd{font-size:19px;font-weight:600}
+#relTag{font-size:15px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--panel);color:var(--accent);border:2px solid var(--accent);white-space:nowrap}
+#relTag:empty{display:none}
+#dayHead .kr{flex:none}
+#agenda{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0;padding:12px;display:flex;flex-direction:column;gap:10px}
+.bk{flex:none;display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;
+  border:2px solid var(--rule);border-radius:var(--r3);background:var(--panel)}
+.bk.st-now{border:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.bk.st-past{opacity:.6}
+/* when: starts, how long, ends */
+.when{display:flex;flex-direction:column;justify-content:center}
+.tRow{display:flex;align-items:center;gap:8px}
+.tRow .ic svg{width:26px;height:26px}
+.tRow .lb{font-size:14.5px;font-weight:600;color:var(--dim);min-width:5.2ch}
+.tRow b{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tRow.start .ic{color:var(--ok)}
+.tRow.end .ic{color:var(--sel)}
+.tLen{margin:2px 0 2px 12px;padding:2px 0 2px 20px;border-left:3px dotted var(--line);font-size:13.5px;color:var(--dim);min-height:20px}
+.allDay{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700}
+.allDay .ic svg{width:28px;height:28px;color:var(--accent)}
+/* what: the picture and the words; press to change */
+.what{display:flex;align-items:center;gap:12px;text-align:left;min-width:0;padding:8px 10px;border-color:transparent;background:transparent;min-height:64px}
+.what .pic svg{width:52px;height:52px}
+.what .txw{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.what .tx{font-size:20px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:800;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.chip .ic svg{width:16px;height:16px}
+.chip.now{background:var(--accent);color:var(--on-accent)}
+.chip.soon{border:2px solid var(--accent);color:var(--accent)}
+.chip.past{border:1px solid var(--line);color:var(--dim)}
+.acts{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.meet{display:flex;align-items:center;justify-content:center;gap:5px;min-height:var(--target);padding:4px 10px;border-radius:10px;border:2px solid var(--accent);
+  background:var(--panel);color:var(--accent);font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
+.meet .ic svg{width:22px;height:22px}
+.meet:hover,.meet:focus-visible,.meet.soon{background:var(--accent);color:var(--on-accent)}
+.meet.soon{animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 5px var(--accent-soft)}}
+.nowLine{flex:none;display:flex;align-items:center;gap:8px;color:var(--sel);font-weight:800;font-size:16px}
+.nowLine::after{content:"";flex:1;border-top:3px solid var(--sel)}
+.nowLine .ic svg{width:22px;height:22px}
+.emptyDay{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--dim);font-size:19px;text-align:center;padding:20px}
+.emptyDay > .ic svg{width:64px;height:64px;opacity:.5}
+
+/* ---- the day as a time line ---- */
+#ovPanel{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#ovPanel h2{flex:none;display:flex;align-items:center;gap:6px;font-size:15px;padding:10px 12px 4px;color:var(--dim)}
+#ovPanel h2 .ic svg{width:18px;height:18px}
+#tl{position:relative;flex:1;min-height:0;margin:10px 12px 12px 0}
+#tl .hr{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--rule)}
+#tl .hr span{position:absolute;left:8px;top:-.7em;font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums;background:var(--panel);padding-right:3px}
+#tl .blk{position:absolute;display:flex;align-items:flex-start;gap:4px;padding:2px 5px;min-height:20px;overflow:hidden;cursor:pointer;
+  border-radius:6px;border:2px solid var(--accent);background:var(--accent-soft);color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.2}
+#tl .blk .ic svg{width:16px;height:16px;flex:none}
+#tl .blk.st-now{background:var(--accent);color:var(--on-accent)}
+#tl .blk.st-past{opacity:.55}
+#tl .now{position:absolute;left:36px;right:0;height:0;border-top:3px solid var(--sel);z-index:2}
+#tl .now span{position:absolute;right:0;top:-1.45em;font-size:12px;font-weight:800;color:var(--sel)}
+#tl .allBar{position:absolute;left:40px;right:0;top:-8px;font-size:12px;font-weight:700;color:var(--accent)}
+
+/* ---- the week: seven columns ---- */
+#weekView{flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r3);display:flex;flex-direction:column;min-height:0;overflow:hidden;box-shadow:var(--shadow-1)}
+.day.today{border:3px solid var(--accent)}
+.dayHead{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:0;padding:12px 4px 6px;border:0;border-bottom:1px solid var(--rule);border-radius:0;
+  background:var(--panel-2);min-height:62px;width:100%;overflow:hidden}
+.dayHead .band{position:absolute;left:0;right:0;top:0;height:8px;background:var(--dc,transparent);border-bottom:1px solid var(--dcl,transparent)}
+.dayHead .dn{font-size:16px;font-weight:700}
+.dayHead .dd{font-size:13.5px;color:var(--dim)}
+.day.today .dayHead .dd{color:var(--accent);font-weight:700}
+.books{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:7px}
+.empty{font-size:13.5px;color:var(--dim);text-align:center;padding:12px 2px}
+.book{flex:none;display:flex;flex-direction:column;gap:4px}
+.bookMain{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;padding:6px 8px;border-radius:10px;min-height:var(--target)}
+.bookMain.st-past{opacity:.6}
+.bookMain .tm{font-size:14px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--accent);font-variant-numeric:tabular-nums}
+.bookMain .tm .ic svg{width:18px;height:18px}
+.bookMain .row{display:flex;align-items:flex-start;gap:6px;width:100%}
+.bookMain .pic svg{width:34px;height:34px}
+.bookMain .tx{font-size:15.5px;line-height:1.3;overflow-wrap:anywhere;min-width:0}
+.book .meet{min-height:40px;font-size:14px;padding:4px 6px;overflow:hidden}
+.add{flex:none;margin:0 7px 7px;font-weight:700;color:var(--accent);border:2px dashed var(--line);background:transparent;display:flex;align-items:center;justify-content:center;gap:4px}
+.add:hover{border-style:solid;border-color:var(--accent)}
+.add .ic svg{width:20px;height:20px}
+
+/* ---- the booking dialog: when on the left, what on the right ---- */
+#bookDlg{width:min(960px,96vw);padding:16px 20px}
+#bookDlg h2{margin-bottom:10px}
+.dlgGrid{display:grid;grid-template-columns:430px minmax(0,1fr);gap:22px}
+.dlgGrid h3{display:flex;align-items:center;gap:7px;font-size:17px;margin:0 0 8px}
+.dlgGrid h3 .ic svg{width:22px;height:22px;color:var(--accent)}
+.dayPick{display:flex;align-items:stretch;gap:6px}
+.dayPick > button{flex:none;min-width:var(--target)}
+#bDayLabel{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:var(--r2);min-height:52px;
+  background:var(--dc,var(--accent-soft));color:var(--dci,var(--ink));border:2px solid var(--dcl,var(--rule));text-align:center;line-height:1.15}
+#bDayLabel b{font-size:21px}
+#bDayLabel span{font-size:16px;font-weight:600}
+#bDayLabel em{font-style:normal;font-size:13.5px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--panel);color:var(--accent)}
+.otherDate{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:6px 0 10px;font-size:14px;color:var(--dim)}
+.otherDate input{min-height:40px;padding:4px 8px}
+#timeKind{margin-bottom:10px}
+#timeKind button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
+.pickers{display:flex;align-items:center;justify-content:center;gap:8px}
+.pickers[hidden],.lens[hidden]{display:none}
+.tp{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 10px 8px;border:2px solid var(--rule);border-radius:var(--r3);background:var(--panel-2)}
+.tpHead{display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px}
+.tpHead .ic svg{width:22px;height:22px}
+#tpStart .tpHead .ic{color:var(--ok)}
+#tpEnd .tpHead .ic{color:var(--sel)}
+.tpGrid{display:grid;grid-template-columns:62px auto 62px;grid-template-rows:auto auto auto;align-items:center;justify-items:center;gap:3px 4px}
+.tpGrid button{width:62px;min-height:40px;padding:0;display:flex;align-items:center;justify-content:center}
+.tpGrid button .ic svg{width:24px;height:24px}
+.tpGrid input{width:62px;height:50px;padding:0;text-align:center;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.tpGrid .colon{font-size:28px;font-weight:700}
+.tpTo{font-size:26px;color:var(--dim)}
+.lens{margin-top:10px}
+.lens .lensHead{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600;margin-bottom:4px}
+.lens .lensHead .ic svg{width:20px;height:20px}
+.lens .seg button{padding:4px 2px;font-size:14px;font-weight:600}
+#bSummary{margin:10px 0 0;padding:8px 12px;border-radius:var(--r2);background:var(--accent-soft);font-size:16px;font-weight:600;line-height:1.35;min-height:44px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14.5px;font-weight:600}
+.lblIc{display:inline-flex;align-items:center;gap:6px}
+.lblIc .ic svg{width:20px;height:20px}
+#bText{width:100%;font-size:19px}
+#pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px;margin:6px 0 10px;max-height:228px;overflow:auto;padding:2px}
+#pics button{display:flex;align-items:center;justify-content:center;padding:0;min-height:50px}
+#pics button .ic svg{width:30px;height:30px}
+#pics button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
+.linkRow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.linkRow .fld{flex:1;min-width:200px}
+#btnDelete[hidden]{display:none}
+#bookDlg .dlgBtns{margin-top:12px}
+/* the file dialog */
+.files{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.files .kb{min-height:76px}
+.note{font-size:14px;color:var(--dim);margin-top:12px}
+
+/* narrower windows */
+@media (max-width:1100px){
+  #weekView{gap:5px}
+  .books{padding:5px}
+  .dayHead .dn{font-size:14.5px}
+  .bookMain{padding:5px 6px}
+  .bookMain .pic svg{width:26px;height:26px}
+  .bookMain .tx{font-size:14.5px}
+  .add .w{display:none}
+  .wd .wn{font-size:15px}
+}
+@media (max-width:900px){
+  #dayView{grid-template-columns:minmax(0,1fr)}
+  #ovPanel{display:none}
+  .wd .wn .long{display:none} .wd .wn .short{display:inline}
+  .dlgGrid{grid-template-columns:minmax(0,1fr)}
+}
+/* phones: the week on one row, the days below it; the page scrolls */
+@media (max-width:700px){
+  html,body{height:auto} body{height:auto;min-height:100dvh;overflow:auto}
+  body > header h1 .w{display:none}
+  #viewSeg .ic{display:none}
+  #viewSeg button{padding:6px 12px}
+  #dayNav{flex-wrap:wrap;padding:0 8px 8px;gap:6px}
+  #weekBox{flex:1}
+  #weekLabel{flex:1}
+  #days{order:3;flex:1 0 100%;gap:3px}
+  body.week #days{display:none}
+  .wd{padding:11px 0 4px}
+  .wd .wdd .m{display:none}
+  .wd .wn{font-size:14px}
+  main{padding:0 8px 8px}
+  #dayPanel{overflow:visible}
+  #dayHead{flex-wrap:wrap;gap:8px}
+  #dayTitle .dn{font-size:24px} #dayTitle .dd{font-size:16px}
+  #dayHead .grow{display:none}
+  #agenda{overflow:visible;padding:8px}
+  /* a card: when on the left, the buttons on the right, what below */
+  .bk{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+  .acts{grid-column:2;grid-row:1}
+  .what{grid-column:1 / -1;min-height:52px;padding:4px 2px}
+  .what .pic svg{width:44px;height:44px}
+  .what .tx{font-size:19px}
+  #weekView{grid-template-columns:1fr}
+  .books{overflow:visible}
+  .add .w{display:inline}
+  #bookDlg{padding:12px}
+  .pickers{gap:6px}
+  .tpTo{display:none}
+  .tp{padding:5px 6px 6px}
+  .tpGrid{grid-template-columns:50px auto 50px}
+  .tpGrid button,.tpGrid input{width:50px}
+  .tpGrid input{font-size:26px}
+  .lens .seg{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
+  <h1><span class="ic" data-ic="calendar"></span><span class="w" data-en="Calendar">Almanacka</span></h1>
+  <span class="grow"></span>
+  <div class="seg" id="viewSeg" role="group" aria-label="Visa" data-en-label="Show">
+    <button type="button" class="kr" data-view="day" data-ic="today" data-en="Day"><span class="w">Dag</span></button>
+    <button type="button" class="kr" data-view="week" data-ic="calendar" data-en="Week"><span class="w">Vecka</span></button>
+  </div>
+  <button id="btnFiles" type="button" class="kr" data-ic="save" data-en="Files"><span class="w">Filer</span></button>
+  <div class="ktEnd">
+    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
+    <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
+  </div>
+</header>
+<nav id="dayNav" aria-label="Välj dag" data-en-label="Choose a day">
+  <div id="weekBox" role="group" aria-label="Vecka" data-en-label="Week">
+    <button id="prevWeek" type="button" data-ic="left" aria-label="Förra veckan" data-en-label="Previous week" data-tip="Förra veckan" data-en-tip="Previous week"></button>
+    <span id="weekLabel" aria-live="polite"></span>
+    <button id="nextWeek" type="button" data-ic="right" aria-label="Nästa vecka" data-en-label="Next week" data-tip="Nästa vecka" data-en-tip="Next week"></button>
+  </div>
+  <div id="days" role="group" aria-label="Veckans dagar" data-en-label="The days of the week"></div>
+  <button id="toToday" type="button" class="kr" data-ic="today" data-en="Today"><span class="w">Idag</span></button>
+</nav>
+<main>
+  <div id="dayView">
+    <section id="dayPanel" class="panel" aria-labelledby="dayTitle">
+      <div id="dayHead">
+        <h2 id="dayTitle"></h2>
+        <span id="relTag"></span>
+        <span class="grow"></span>
+        <button id="btnSpeakDay" type="button" class="kr" data-ic="speak" data-en="Read the day"><span class="w">Läs upp dagen</span></button>
+        <button id="btnNew" type="button" class="kr primary" data-ic="plus" data-en="New booking"><span class="w">Ny bokning</span></button>
+      </div>
+      <ol id="agenda"></ol>
+    </section>
+    <aside id="ovPanel" class="panel" aria-hidden="true">
+      <h2><span class="ic" data-ic="clock"></span><span data-en="The day in time">Dagen i tid</span></h2>
+      <div id="tl"></div>
+    </aside>
+  </div>
+  <div id="weekView" hidden></div>
+</main>
+
+<dialog id="bookDlg" aria-labelledby="bookHead">
+  <h2 id="bookHead">Ny bokning</h2>
+  <div class="dlgGrid">
+    <section aria-labelledby="whenHead">
+      <h3 id="whenHead"><span class="ic" data-ic="clock"></span><span data-en="When?">När?</span></h3>
+      <div class="dayPick">
+        <button id="bPrevDay" type="button" data-ic="left" aria-label="Dagen före" data-en-label="The day before" data-tip="Dagen före" data-en-tip="The day before"></button>
+        <div id="bDayLabel" aria-live="polite"></div>
+        <button id="bNextDay" type="button" data-ic="right" aria-label="Dagen efter" data-en-label="The day after" data-tip="Dagen efter" data-en-tip="The day after"></button>
+      </div>
+      <label class="otherDate"><span data-en="Another date">Annat datum</span><input id="bDate" type="date"></label>
+      <div class="seg" id="timeKind" role="group" aria-label="Tid" data-en-label="Time">
+        <button id="kTime" type="button" data-ic="clock" data-en="At a time"><span class="w">Med tid</span></button>
+        <button id="kAll" type="button" data-ic="sun" data-en="All day"><span class="w">Hela dagen</span></button>
+      </div>
+      <div class="pickers" id="pickers">
+        <div class="tp" id="tpStart" role="group" aria-labelledby="tpStartHead">
+          <div class="tpHead" id="tpStartHead"><span class="ic" data-ic="play"></span><span data-en="Starts">Börjar</span></div>
+          <div class="tpGrid">
+            <button type="button" data-w="start" data-p="h" data-d="1" data-ic="up" aria-label="Börjar en timme senare" data-en-label="Starts an hour later"></button>
+            <span></span>
+            <button type="button" data-w="start" data-p="m" data-d="1" data-ic="up" aria-label="Börjar en kvart senare" data-en-label="Starts a quarter later"></button>
+            <input id="bSH" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Börjar, timme" data-en-label="Starts, hour">
+            <span class="colon">:</span>
+            <input id="bSM" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Börjar, minut" data-en-label="Starts, minute">
+            <button type="button" data-w="start" data-p="h" data-d="-1" data-ic="down" aria-label="Börjar en timme tidigare" data-en-label="Starts an hour earlier"></button>
+            <span></span>
+            <button type="button" data-w="start" data-p="m" data-d="-1" data-ic="down" aria-label="Börjar en kvart tidigare" data-en-label="Starts a quarter earlier"></button>
+          </div>
+        </div>
+        <span class="tpTo" aria-hidden="true">→</span>
+        <div class="tp" id="tpEnd" role="group" aria-labelledby="tpEndHead">
+          <div class="tpHead" id="tpEndHead"><span class="ic" data-ic="flag"></span><span data-en="Ends">Slutar</span></div>
+          <div class="tpGrid">
+            <button type="button" data-w="end" data-p="h" data-d="1" data-ic="up" aria-label="Slutar en timme senare" data-en-label="Ends an hour later"></button>
+            <span></span>
+            <button type="button" data-w="end" data-p="m" data-d="1" data-ic="up" aria-label="Slutar en kvart senare" data-en-label="Ends a quarter later"></button>
+            <input id="bEH" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Slutar, timme" data-en-label="Ends, hour">
+            <span class="colon">:</span>
+            <input id="bEM" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Slutar, minut" data-en-label="Ends, minute">
+            <button type="button" data-w="end" data-p="h" data-d="-1" data-ic="down" aria-label="Slutar en timme tidigare" data-en-label="Ends an hour earlier"></button>
+            <span></span>
+            <button type="button" data-w="end" data-p="m" data-d="-1" data-ic="down" aria-label="Slutar en kvart tidigare" data-en-label="Ends a quarter earlier"></button>
+          </div>
+        </div>
+      </div>
+      <div class="lens" id="lens">
+        <div class="lensHead" id="lensHead"><span class="ic" data-ic="clock"></span><span data-en="How long?">Hur länge?</span></div>
+        <div class="seg" id="lensSeg" role="group" aria-labelledby="lensHead"></div>
+      </div>
+      <p id="bSummary" aria-live="polite"></p>
+    </section>
+    <section aria-labelledby="whatHead">
+      <h3 id="whatHead"><span class="ic" data-ic="text"></span><span data-en="What?">Vad?</span></h3>
+      <label class="fld"><span data-en="What will happen?">Vad ska hända?</span>
+        <input id="bText" type="text" autocomplete="off" maxlength="500" placeholder="t.ex. Till tandläkaren" data-en-ph="e.g. To the dentist"></label>
+      <div class="fld" style="margin-top:10px"><span class="lblIc" id="picsHead"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span></div>
+      <div id="pics" role="group" aria-labelledby="picsHead"></div>
+      <div class="linkRow">
+        <label class="fld"><span class="lblIc"><span class="ic" data-ic="link"></span><span data-en="Meeting link (if any)">Möteslänk (om det finns)</span></span>
+          <input id="bLink" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://teams.microsoft.com/… eller https://meet.jit.si/…" data-en-ph="https://teams.microsoft.com/… or https://meet.jit.si/…"></label>
+        <button id="btnJitsi" type="button" class="kr" data-ic="video" data-en="New video room" title="Ett eget Jitsi-rum. Inget konto behövs." data-en-title="A Jitsi room of its own. No account needed."><span class="w">Nytt videorum</span></button>
+      </div>
+    </section>
+  </div>
+  <div class="dlgBtns">
+    <button id="btnDelete" type="button" class="kr danger" data-ic="delete" data-en="Delete" hidden><span class="w">Ta bort</span></button>
+    <span class="grow"></span>
+    <button id="btnSpeakBook" type="button" class="kr" data-ic="speak" data-en="Read aloud"><span class="w">Läs upp</span></button>
+    <button id="btnCancel" type="button" class="kr" data-ic="close" data-en="Cancel"><span class="w">Avbryt</span></button>
+    <button id="btnSave" type="button" class="kr primary" data-ic="check" data-en="Save"><span class="w">Spara</span></button>
+  </div>
+</dialog>
+
+<dialog id="fileDlg" aria-labelledby="fileHead">
+  <h2 id="fileHead"><span class="ic" data-ic="save"></span><span data-en="Files">Filer</span></h2>
+  <div class="files">
+    <button id="btnSaveFile" type="button" class="kb" data-ic="save" data-en="Save"><span class="w">Spara</span></button>
+    <button id="btnOpenFile" type="button" class="kb" data-ic="open" data-en="Open"><span class="w">Öppna</span></button>
+    <button id="btnIcs" type="button" class="kb" data-ic="calendar" data-en="Calendar file"><span class="w">Kalenderfil</span></button>
+  </div>
+  <p class="note" data-en="The calendar is kept in this browser. Save it as a file to keep it safe. The calendar file (.ics) opens in Outlook, Google and phones.">Almanackan sparas i den här webbläsaren. Spara den som fil för att ha den säker. Kalenderfilen (.ics) öppnas i Outlook, Google och mobilen.</p>
+  <div class="dlgBtns"><button id="btnFilesDone" type="button" class="kr primary" data-ic="check" data-en="Done"><span class="w">Klar</span></button></div>
+</dialog>
+
+<script src="js/ikoner.js"></script>
+<script src="js/kt.js"></script>
+<script src="js/tal.js"></script>
+<script src="js/styrning.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/almanacka-logik.js"></script>
+<script>
+'use strict';
+ktStart();
+const $ = (id) => document.getElementById(id);
+const A = KtAlm;
+const sv = ktSv();
+const PICS = KT_PICTOS.map(p => p.id);
+const picName = (id) => { const p = KT_PICTOS.find(x => x.id === id); return p ? (sv ? p.sv : p.en) : ''; };
+const MON = sv ? A.MON_SV : A.MON_EN;
+const DAYN = sv ? A.DAY_SV : A.DAY_EN;
+const SHORT = sv ? ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+const dayOnly = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const plusDays = (d, n) => { const x = dayOnly(d); x.setDate(x.getDate() + n); return x; };
+const nowMin = (now) => now.getHours() * 60 + now.getMinutes();
+
+/* ---- the almanac, kept in this browser ---- */
+const KEY = 'kt-almanacka', VKEY = 'kt-almanacka-vy';
+let alm = { v: 1, bookings: [] };
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.bookings)) alm.bookings = A.cleanBookings(s.bookings, PICS); } catch (_) {}
+let warned = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(alm)); }
+  catch (_) { if (!warned) { warned = true; ktToast(ktT('Almanackan kunde inte sparas i webbläsaren. Spara den som fil.', 'The calendar could not be kept in the browser. Save it as a file.')); } }
+}
+let view = (() => { try { return localStorage.getItem(VKEY) === 'week' ? 'week' : 'day'; } catch (_) { return 'day'; } })();
+let sel = dayOnly(new Date());
+const bookingsOn = (iso) => alm.bookings.filter(b => b.date === iso).sort(A.byTime);
+
+/* the weekday colours: as custom properties on an element (off in high contrast) */
+function paint(el, d) {
+  const on = ktSettings.get().dayColors && document.documentElement.dataset.theme !== 'contrast';
+  const c = A.DAY_COLORS[A.dayIndex(d)];
+  for (const [k, v] of [['--dc', c.bg], ['--dci', c.ink], ['--dcl', c.bg === '#FFFFFF' ? 'var(--line)' : c.bg]]) {
+    if (on) el.style.setProperty(k, v); else el.style.removeProperty(k);
+  }
+}
+function dayWords(d) { return `${cap(DAYN[A.dayIndex(d)])} ${d.getDate()} ${MON[d.getMonth()]}`; }
+
+/* ---- the week row: the week's number and its seven days ---- */
+function renderNav() {
+  const ws = A.mondayOf(sel), we = plusDays(ws, 6);
+  const range = ws.getMonth() === we.getMonth() ? `${MON[we.getMonth()]} ${we.getFullYear()}`
+    : `${MON[ws.getMonth()].slice(0, 3)}–${MON[we.getMonth()].slice(0, 3)} ${we.getFullYear()}`;
+  $('weekLabel').innerHTML = `<b>${ktT('Vecka', 'Week')} ${A.isoWeek(ws)}</b><span>${ktEsc(range)}</span>`;
+  const today = A.isoDay(new Date());
+  $('toToday').classList.toggle('away', A.isoDay(sel) !== today);
+  const box = $('days'); box.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = plusDays(ws, i), iso = A.isoDay(d), n = bookingsOn(iso).length;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'wd'; b.dataset.iso = iso;
+    b.setAttribute('aria-pressed', String(view === 'day' && iso === A.isoDay(sel)));
+    if (iso === today) b.setAttribute('aria-current', 'date');
+    const rel = iso === today ? ktT('idag', 'today') : '';
+    b.innerHTML = `<span class="band"></span><span class="wn"><span class="long">${cap(DAYN[i])}</span><span class="short">${SHORT[i]}</span></span>` +
+      `<span class="wdd">${d.getDate()}<span class="m"> ${MON[d.getMonth()].slice(0, 3)}</span></span>` +
+      `<span class="mk">${rel ? ktEsc(rel) : `<span class="dots">${'<i></i>'.repeat(Math.min(n, 4))}</span>`}</span>`;
+    const count = n ? (n === 1 ? ktT('1 bokning', '1 booking') : `${n} ${ktT('bokningar', 'bookings')}`) : ktT('inget bokat', 'nothing booked');
+    b.setAttribute('aria-label', [dayWords(d), rel, count].filter(Boolean).join(', '));
+    b.dataset.speak = b.getAttribute('aria-label');
+    paint(b, d);
+    b.onclick = () => { sel = d; setView('day'); };
+    box.appendChild(b);
+  }
+}
+// arrows move between the days, and past the week's end into the next one
+$('days').addEventListener('keydown', (e) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1, Home: -A.dayIndex(sel), End: 6 - A.dayIndex(sel) }[e.key];
+  if (step === undefined) return;
+  e.preventDefault();
+  sel = plusDays(sel, step); setView('day');
+  const b = $('days').querySelector(`[data-iso="${A.isoDay(sel)}"]`); if (b) b.focus();
+});
+$('prevWeek').onclick = () => { sel = plusDays(sel, -7); render(); };
+$('nextWeek').onclick = () => { sel = plusDays(sel, 7); render(); };
+$('toToday').onclick = () => { sel = dayOnly(new Date()); render(); };
+
+/* ---- the chosen day ---- */
+function chipOf(b, st, now) {
+  if (st === 'now') return `<span class="chip now">${ktT('Pågår nu', 'Going on now')}</span>`;
+  if (st === 'soon') { const n = A.minutes(b.time) - nowMin(now); return `<span class="chip soon">${ktT(`Om ${n} min`, `In ${n} min`)}</span>`; }
+  if (st === 'past' && b.date === A.isoDay(now)) return `<span class="chip past"><span class="ic">${ktIcon('check')}</span>${ktT('Klart', 'Done')}</span>`;
+  return '';
+}
+function cardOf(b, now) {
+  const st = A.statusOf(b, now);
+  const li = document.createElement('li');
+  li.className = 'bk st-' + st; li.dataset.id = b.id;
+  let when;
+  if (!b.time) when = `<div class="allDay"><span class="ic">${ktIcon('sun')}</span>${ktT('Hela dagen', 'All day')}</div>`;
+  else {
+    when = `<div class="tRow start"><span class="ic">${ktIcon('play')}</span><span class="lb">${ktT('Börjar', 'Starts')}</span><b>${b.time}</b></div>`;
+    when += b.end
+      ? `<div class="tLen">${ktEsc(A.durationText(A.minutes(b.end) - A.minutes(b.time), sv))}</div>` +
+        `<div class="tRow end"><span class="ic">${ktIcon('flag')}</span><span class="lb">${ktT('Slutar', 'Ends')}</span><b>${b.end}</b></div>`
+      : `<div class="tLen">${ktT('Ingen sluttid', 'No end time')}</div>`;
+  }
+  li.innerHTML = `<div class="when">${when}</div>`;
+  const what = document.createElement('button');
+  what.type = 'button'; what.className = 'what'; what.dataset.key = 'w' + b.id;
+  what.innerHTML = (b.pic ? `<span class="pic ic">${ktIcon(b.pic)}</span>` : '') +
+    `<span class="txw"><span class="tx">${ktEsc(b.text)}</span>${chipOf(b, st, new Date())}</span>`;
+  what.title = ktT('Tryck för att ändra', 'Press to change');
+  what.setAttribute('aria-label', `${b.text}. ${A.whenText(b.time, b.end, sv)} ${ktT('Tryck för att ändra.', 'Press to change.')}`);
+  what.dataset.speak = `${b.text}. ${A.whenText(b.time, b.end, sv)}`;
+  what.onclick = () => openBook(b);
+  li.appendChild(what);
+  const acts = document.createElement('div'); acts.className = 'acts';
+  const link = A.cleanLink(b.link);
+  if (link) {
+    const a = document.createElement('a');
+    a.className = 'meet' + (A.meetSoon(b) ? ' soon' : '');
+    a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.dataset.id = b.id; a.dataset.key = 'm' + b.id;
+    const kind = A.meetKind(link);
+    a.title = kind ? ktT('Starta mötet i ', 'Start the meeting in ') + kind : ktT('Starta mötet', 'Start the meeting');
+    a.innerHTML = `<span class="ic">${ktIcon('video')}</span><span>${ktT('Starta mötet', 'Start meeting')}</span>`;
+    acts.appendChild(a);
+  }
+  const say = document.createElement('button');
+  say.type = 'button'; say.className = 'sq'; say.dataset.key = 's' + b.id;
+  say.innerHTML = `<span class="ic">${ktIcon('speak')}</span>`;
+  say.setAttribute('aria-label', ktT('Läs upp', 'Read aloud')); say.dataset.tip = ktT('Läs upp', 'Read aloud');
+  say.onclick = () => { const r = ktTal.speak(`${b.text}. ${A.whenText(b.time, b.end, sv)}`); if (r === false) ktToast(ktTal.problem(r)); };
+  acts.appendChild(say);
+  li.appendChild(acts);
+  return li;
+}
+function renderDay() {
+  const now = new Date(), iso = A.isoDay(sel), isToday = iso === A.isoDay(now);
+  paint($('dayHead'), sel);
+  $('dayTitle').innerHTML = `<span class="dn">${cap(DAYN[A.dayIndex(sel)])}</span><span class="dd">${sel.getDate()} ${MON[sel.getMonth()]} ${sel.getFullYear()}</span>`;
+  $('relTag').textContent = cap(A.relDay(sel, now, sv));
+  const list = bookingsOn(iso);
+  const all = list.filter(b => !b.time), timed = list.filter(b => b.time);
+  const box = $('agenda'); box.innerHTML = '';
+  if (!list.length) {
+    const li = document.createElement('li'); li.className = 'emptyDay';
+    li.innerHTML = `<span class="ic">${ktIcon('calendar')}</span><p>${ktT('Inget bokat den här dagen.', 'Nothing booked this day.')}</p>`;
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'kr primary'; add.dataset.key = 'empty';
+    add.innerHTML = `<span class="ic">${ktIcon('plus')}</span><span class="w">${ktT('Ny bokning', 'New booking')}</span>`;
+    add.onclick = () => openBook(null, iso);
+    li.appendChild(add); box.appendChild(li);
+  }
+  for (const b of all) box.appendChild(cardOf(b, now));
+  // today, a red line shows where in the day it is now
+  let lineAt = isToday && timed.length ? timed.findIndex(b => ['soon', 'later'].includes(A.statusOf(b, now))) : -2;
+  if (lineAt === -1) lineAt = timed.length;
+  timed.forEach((b, i) => { if (i === lineAt) box.appendChild(nowLine(now)); box.appendChild(cardOf(b, now)); });
+  if (lineAt === timed.length) box.appendChild(nowLine(now));
+  renderTimeline(list, now, isToday);
+  // a newly shown day starts at the top; today at the now line, with what is next below it
+  if (shownDay !== iso) {
+    shownDay = iso;
+    const nl = box.querySelector('.nowLine');
+    box.scrollTop = nl ? Math.max(0, nl.offsetTop - box.offsetTop - box.clientHeight * 0.3) : 0;
+    // on a phone the page itself scrolls: at the start, go to now
+    if (firstShow && nl && matchMedia('(max-width:700px)').matches) nl.scrollIntoView({ block: 'center' });
+    firstShow = false;
+  }
+}
+let shownDay = '', firstShow = true;
+function nowLine(now) {
+  const li = document.createElement('li'); li.className = 'nowLine';
+  const t = A.hmOf(nowMin(now));
+  li.innerHTML = `<span class="ic">${ktIcon('clock')}</span>${ktT('Nu', 'Now')} ${t}`;
+  li.setAttribute('aria-label', ktT(`Nu är klockan ${t}`, `It is ${t} now`));
+  return li;
+}
+/* the day as a time line: one block for each booking, as tall as it is long */
+function renderTimeline(list, now, isToday) {
+  const tl = $('tl'); tl.innerHTML = '';
+  const timed = list.filter(b => b.time);
+  const endOf = (b) => b.end && A.minutes(b.end) > A.minutes(b.time) ? A.minutes(b.end) : A.minutes(b.time) + 30;
+  let h0 = 8, h1 = 18;
+  for (const b of timed) { h0 = Math.min(h0, Math.floor(A.minutes(b.time) / 60)); h1 = Math.max(h1, Math.ceil(endOf(b) / 60)); }
+  const nm = nowMin(now);
+  if (isToday && nm >= 6 * 60 && nm < 22 * 60) { h0 = Math.min(h0, Math.floor(nm / 60)); h1 = Math.max(h1, Math.ceil((nm + 1) / 60)); }
+  h1 = Math.min(24, Math.max(h1, h0 + 1));
+  const span = (h1 - h0) * 60, pct = (m) => ((m - h0 * 60) / span * 100).toFixed(3) + '%';
+  const every = h1 - h0 > 14 ? 2 : 1;
+  for (let h = h0; h <= h1; h++) {
+    const r = document.createElement('div'); r.className = 'hr'; r.style.top = pct(h * 60);
+    if ((h - h0) % every === 0 && h < 24) r.innerHTML = `<span>${A.pad2(h)}</span>`;
+    tl.appendChild(r);
+  }
+  if (list.some(b => !b.time)) { const a = document.createElement('div'); a.className = 'allBar'; a.textContent = ktT('+ hela dagen', '+ all day'); tl.appendChild(a); }
+  // bookings at the same time stand side by side
+  const lanes = [], put = [];
+  for (const b of timed) {
+    const s = A.minutes(b.time); let j = lanes.findIndex(e => e <= s);
+    if (j < 0) { j = lanes.length; lanes.push(0); }
+    lanes[j] = endOf(b); put.push([b, j]);
+  }
+  const w = 100 / Math.max(1, lanes.length);
+  for (const [b, j] of put) {
+    const el = document.createElement('div');
+    el.className = 'blk st-' + A.statusOf(b, now);
+    el.style.top = pct(A.minutes(b.time));
+    el.style.height = `calc(${((endOf(b) - A.minutes(b.time)) / span * 100).toFixed(3)}% - 2px)`;
+    el.style.left = `calc(40px + (100% - 40px) * ${(j * w / 100).toFixed(4)})`;
+    el.style.width = `calc((100% - 40px) * ${(w / 100).toFixed(4)} - 3px)`;
+    el.innerHTML = (b.pic ? `<span class="ic">${ktIcon(b.pic)}</span>` : '') + `<span>${b.time}</span>`;
+    el.title = `${b.text}. ${A.whenText(b.time, b.end, sv)}`;
+    el.onclick = () => { const c = document.querySelector(`.bk[data-id="${b.id}"] .what`); if (c) { c.scrollIntoView({ block: 'nearest' }); c.focus(); } };
+    tl.appendChild(el);
+  }
+  if (isToday && nm >= h0 * 60 && nm <= h1 * 60) {
+    const n = document.createElement('div'); n.className = 'now'; n.style.top = pct(nm);
+    n.innerHTML = `<span>${ktT('Nu', 'Now')}</span>`; tl.appendChild(n);
+  }
+}
+$('btnNew').onclick = () => openBook(null, A.isoDay(sel));
+$('btnSpeakDay').onclick = () => { const r = ktTal.speak(A.daySpoken(sel, bookingsOn(A.isoDay(sel)), sv)); if (r === false) ktToast(ktTal.problem(r)); };
+
+/* ---- the week: seven columns; a day's head opens that day ---- */
+function renderWeek() {
+  const ws = A.mondayOf(sel), now = new Date(), today = A.isoDay(now);
+  const box = $('weekView'); box.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = plusDays(ws, i), iso = A.isoDay(d), list = bookingsOn(iso);
+    const col = document.createElement('section');
+    col.className = 'day' + (iso === today ? ' today' : '');
+    col.setAttribute('aria-label', dayWords(d));
+    const head = document.createElement('button');
+    head.type = 'button'; head.className = 'dayHead'; head.dataset.key = 'h' + iso;
+    head.innerHTML = `<span class="band"></span><span class="dn">${cap(DAYN[i])}</span>` +
+      `<span class="dd">${d.getDate()} ${MON[d.getMonth()]}${iso === today ? ' · ' + ktT('idag', 'today') : ''}</span>`;
+    head.title = ktT('Visa dagen', 'Show the day');
+    head.dataset.speak = A.daySpoken(d, list, sv);
+    paint(head, d);
+    head.onclick = () => { sel = d; setView('day'); };
+    col.appendChild(head);
+    const books = document.createElement('div'); books.className = 'books';
+    if (!list.length) books.innerHTML = `<span class="empty">${ktT('Inget bokat', 'Nothing booked')}</span>`;
+    for (const b of list) {
+      const el = document.createElement('div'); el.className = 'book';
+      const main = document.createElement('button');
+      main.type = 'button'; main.className = 'bookMain st-' + A.statusOf(b, now); main.dataset.key = 'b' + b.id;
+      main.innerHTML = `<span class="tm"><span class="ic">${ktIcon('clock')}</span>${ktEsc(A.timeText(b, sv))}</span>` +
+        `<span class="row">${b.pic ? `<span class="pic ic">${ktIcon(b.pic)}</span>` : ''}<span class="tx">${ktEsc(b.text)}</span></span>`;
+      main.title = ktT('Tryck för att ändra', 'Press to change');
+      main.dataset.speak = A.spokenOf(b, sv);
+      main.onclick = () => openBook(b);
+      el.appendChild(main);
+      const link = A.cleanLink(b.link);
+      if (link) {
+        const a = document.createElement('a');
+        a.className = 'meet' + (A.meetSoon(b) ? ' soon' : '');
+        a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.dataset.id = b.id;
+        a.innerHTML = `<span class="ic">${ktIcon('video')}</span><span>${ktT('Starta mötet', 'Start meeting')}</span>`;
+        el.appendChild(a);
+      }
+      books.appendChild(el);
+    }
+    col.appendChild(books);
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'add'; add.dataset.key = 'a' + iso;
+    add.innerHTML = `<span class="ic">${ktIcon('plus')}</span><span class="w">${ktT('Ny', 'New')}</span>`;
+    add.setAttribute('aria-label', ktT('Ny bokning, ', 'New booking, ') + dayWords(d));
+    add.onclick = () => openBook(null, iso);
+    col.appendChild(add);
+    box.appendChild(col);
+  }
+}
+
+/* ---- drawing it all, and keeping the focus where it was ---- */
+function render() {
+  const key = document.activeElement && document.activeElement.dataset ? (document.activeElement.dataset.key || (document.activeElement.dataset.iso && 'd' + document.activeElement.dataset.iso)) : '';
+  document.body.classList.toggle('week', view === 'week');
+  $('dayView').hidden = view !== 'day';
+  $('weekView').hidden = view !== 'week';
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  renderNav();
+  if (view === 'day') renderDay(); else renderWeek();
+  if (key) {
+    const el = key[0] === 'd' && /^d\d/.test(key) ? $('days').querySelector(`[data-iso="${key.slice(1)}"]`) : document.querySelector(`[data-key="${key}"]`);
+    if (el) el.focus({ preventScroll: true });
+  }
+}
+function setView(v) {
+  view = v;
+  try { localStorage.setItem(VKEY, v); } catch (_) {}
+  render();
+}
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => setView(b.dataset.view);
+ktSettings.onChange(() => render());
+
+/* ---- a booking: the dialog ---- */
+const LENS = [15, 30, 45, 60, 90, 120, 180];
+const lenLabel = (n) => n < 60 ? `${n} min` : `${n % 60 ? Math.floor(n / 60) + '½' : n / 60} ${ktT('tim', 'h')}`;
+let editing = null, pic = '';
+const bd = { date: '', time: '10:00', end: '11:00', all: false };
+function renderPics() {
+  const box = $('pics'); box.innerHTML = '';
+  const none = document.createElement('button');
+  none.type = 'button'; none.setAttribute('aria-pressed', String(!pic));
+  none.innerHTML = `<span class="ic">${ktIcon('close')}</span>`;
+  none.setAttribute('aria-label', ktT('Ingen bild', 'No picture')); none.title = ktT('Ingen bild', 'No picture');
+  none.onclick = () => { pic = ''; renderPics(); box.firstChild.focus(); };
+  box.appendChild(none);
+  for (const p of KT_PICTOS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-pressed', String(pic === p.id));
+    b.innerHTML = `<span class="ic">${ktIcon(p.id)}</span>`;
+    b.setAttribute('aria-label', sv ? p.sv : p.en); b.title = sv ? p.sv : p.en;
+    b.onclick = () => {
+      pic = p.id; renderPics();
+      // an empty text gets the picture's word
+      if (!$('bText').value.trim()) $('bText').value = sv ? p.sv : p.en;
+      box.querySelector(`[aria-pressed="true"]`).focus();
+    };
+    box.appendChild(b);
+  }
+}
+for (const n of LENS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.len = String(n);
+  b.textContent = lenLabel(n);
+  b.setAttribute('aria-label', A.durationText(n, sv));
+  b.onclick = () => { bd.end = A.addMin(bd.time, n); syncWhen(); };
+  $('lensSeg').appendChild(b);
+}
+/* the dialog shows bd as it is */
+function syncWhen() {
+  const d = A.fromIso(bd.date), now = new Date();
+  $('bDate').value = bd.date;
+  const rel = A.relDay(d, now, sv);
+  $('bDayLabel').innerHTML = `<b>${cap(DAYN[A.dayIndex(d)])}</b><span>${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}</span>${rel ? `<em>${ktEsc(rel)}</em>` : ''}`;
+  paint($('bDayLabel'), d);
+  $('kTime').setAttribute('aria-pressed', String(!bd.all));
+  $('kAll').setAttribute('aria-pressed', String(bd.all));
+  $('pickers').hidden = bd.all; $('lens').hidden = bd.all;
+  [$('bSH').value, $('bSM').value] = bd.time.split(':');
+  [$('bEH').value, $('bEM').value] = bd.end.split(':');
+  const dur = A.minutes(bd.end) - A.minutes(bd.time);
+  for (const b of $('lensSeg').children) b.setAttribute('aria-pressed', String(+b.dataset.len === dur));
+  $('bSummary').textContent = A.whenText(bd.all ? '' : bd.time, bd.all ? '' : bd.end, sv);
+}
+/* a new start keeps how long it takes; a new end must come after the start */
+function setStart(t) {
+  const dur = A.minutes(bd.end) - A.minutes(bd.time);
+  bd.time = t; bd.end = A.addMin(t, dur > 0 ? dur : 60);
+  syncWhen();
+}
+function setEnd(t) {
+  if (A.minutes(t) <= A.minutes(bd.time)) { ktToast(ktT('Slutar måste vara efter Börjar.', 'Ends must be after Starts.')); syncWhen(); return; }
+  bd.end = t; syncWhen();
+}
+for (const b of document.querySelectorAll('.tpGrid button')) b.onclick = () => {
+  const start = b.dataset.w === 'start';
+  const t = A.stepHM(start ? bd.time : bd.end, b.dataset.p, +b.dataset.d);
+  start ? setStart(t) : setEnd(t);
+};
+// typing: the hour and the minute each as a number; a wrong one goes back
+for (const [h, m, start] of [['bSH', 'bSM', true], ['bEH', 'bEM', false]]) {
+  for (const id of [h, m]) {
+    $(id).addEventListener('focus', () => $(id).select());
+    $(id).addEventListener('change', () => {
+      const hh = +$(h).value, mm = +$(m).value;
+      if (!/^\d{1,2}$/.test($(h).value.trim()) || !/^\d{1,2}$/.test($(m).value.trim()) || hh > 23 || mm > 59) {
+        ktToast(ktT('Skriv timmen 0–23 och minuten 0–59.', 'Write the hour 0–23 and the minute 0–59.')); syncWhen(); return;
+      }
+      const t = `${A.pad2(hh)}:${A.pad2(mm)}`;
+      start ? setStart(t) : setEnd(t);
+    });
+  }
+}
+$('kTime').onclick = () => { bd.all = false; syncWhen(); };
+$('kAll').onclick = () => { bd.all = true; syncWhen(); };
+$('bPrevDay').onclick = () => { bd.date = A.isoDay(plusDays(A.fromIso(bd.date), -1)); syncWhen(); };
+$('bNextDay').onclick = () => { bd.date = A.isoDay(plusDays(A.fromIso(bd.date), 1)); syncWhen(); };
+$('bDate').addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test($('bDate').value)) bd.date = $('bDate').value; syncWhen(); });
+
+function openBook(b, date) {
+  editing = b;
+  pic = b ? b.pic : '';
+  $('bookHead').textContent = b ? ktT('Ändra bokningen', 'Change the booking') : ktT('Ny bokning', 'New booking');
+  bd.date = b ? b.date : date;
+  bd.all = !!b && !b.time;
+  bd.time = b && b.time ? b.time : A.suggestStart(bd.date);
+  bd.end = b && b.time && b.end ? b.end : A.addMin(bd.time, 60);
+  $('bText').value = b ? b.text : '';
+  $('bLink').value = b ? b.link : '';
+  $('btnDelete').hidden = !b;
+  renderPics(); syncWhen();
+  $('bookDlg').showModal();
+  $('bText').focus();
+}
+function closeBook() { ktTal.stop(); $('bookDlg').close(); }
+$('btnCancel').onclick = closeBook;
+$('bookDlg').addEventListener('cancel', (e) => { e.preventDefault(); closeBook(); });
+function fail(msg, id) { ktToast(msg); if (id) $(id).focus(); }
+$('btnSave').onclick = () => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(bd.date)) return fail(ktT('Välj en dag.', 'Choose a day.'), 'bDate');
+  const text = $('bText').value.replace(/\s+/g, ' ').trim() || picName(pic);
+  if (!text) return fail(ktT('Skriv vad som ska hända.', 'Write what will happen.'), 'bText');
+  if (!bd.all && A.minutes(bd.end) <= A.minutes(bd.time)) return fail(ktT('Slutar måste vara efter Börjar.', 'Ends must be after Starts.'), 'bEH');
+  const link = A.cleanLink($('bLink').value);
+  if (link === null) return fail(ktT('Möteslänken måste vara en webbadress (https://…).', 'The meeting link must be a web address (https://…).'), 'bLink');
+  const rec = { id: editing ? editing.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    date: bd.date, time: bd.all ? '' : bd.time, end: bd.all ? '' : bd.end, text, pic, link };
+  if (editing) alm.bookings[alm.bookings.indexOf(editing)] = rec; else alm.bookings.push(rec);
+  persist();
+  sel = A.fromIso(rec.date);
+  closeBook(); render();
+  ktToast(ktT('Bokningen är sparad', 'The booking is saved'));
+};
+$('btnDelete').onclick = () => {
+  if (!editing || !confirm(ktT('Ta bort bokningen?', 'Delete the booking?'))) return;
+  alm.bookings = alm.bookings.filter(b => b !== editing);
+  persist(); closeBook(); render();
+  ktToast(ktT('Bokningen är borttagen', 'The booking is deleted'));
+};
+// a Jitsi room of its own: a name nobody guesses; the room exists when someone opens the link
+$('btnJitsi').onclick = () => {
+  const rnd = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => x.toString(36).padStart(2, '0')).join('');
+  $('bLink').value = `https://meet.jit.si/Kontoret-${rnd}`;
+  ktToast(ktT('Videorum skapat. Dela länken med dem som ska vara med.', 'Video room created. Share the link with those who will join.'));
+};
+ktTal.button($('btnSpeakBook'), () => {
+  const what = $('bText').value.trim() || picName(pic);
+  return [what, dayWords(A.fromIso(bd.date)), A.whenText(bd.all ? '' : bd.time, bd.all ? '' : bd.end, sv)].filter(Boolean).join('. ');
+});
+// Alt+P: the open booking, else the chosen day (the week view: today)
+ktTal.hotkey(() => {
+  if ($('bookDlg').open) return $('btnSpeakBook').click();
+  const d = view === 'day' ? sel : dayOnly(new Date());
+  ktTal.speak(A.daySpoken(d, bookingsOn(A.isoDay(d)), sv));
+});
+
+/* ---- every 20 seconds: what is going on now, and the meeting reminder.
+   The meeting button glows from 10 minutes before; at the start it is said once. */
+const told = new Set();
+let lastMin = -1;
+function tick() {
+  const now = new Date(), t = nowMin(now);
+  if (t !== lastMin && !$('bookDlg').open && !$('fileDlg').open) { lastMin = t; render(); }
+  for (const b of alm.bookings) {
+    if (!b.link || !b.time || b.date !== A.isoDay(now)) continue;
+    const s = A.minutes(b.time), k = b.id + b.date + b.time;
+    if (t >= s && t < s + 5 && !told.has(k)) {
+      told.add(k);
+      ktToast(ktT('Nu börjar mötet: ', 'The meeting starts now: ') + b.text, 6000);
+      ktTal.speak(ktT('Nu börjar mötet. ', 'The meeting starts now. ') + b.text);
+    }
+  }
+}
+setInterval(tick, 20000);
+
+/* ---- files ---- */
+$('btnFiles').onclick = () => $('fileDlg').showModal();
+$('btnFilesDone').onclick = () => $('fileDlg').close();
+$('btnSaveFile').onclick = () => ktDownload(new Blob([JSON.stringify({ kontoret: 'almanacka', v: 1, bookings: alm.bookings })], { type: 'application/json' }), ktT('almanacka', 'calendar') + '.json');
+$('btnOpenFile').onclick = async () => {
+  const f = await ktPickFile('.json,application/json');
+  if (!f) return;
+  try {
+    const o = JSON.parse(f.text);
+    if (!o || !Array.isArray(o.bookings)) throw new Error('not an almanac');
+    alm.bookings = A.cleanBookings(o.bookings, PICS);
+    persist(); render(); $('fileDlg').close();
+    ktToast(ktT('Almanackan är öppnad', 'The calendar is open'));
+  } catch (_) { ktToast(ktT('Filen är inte en almanacka.', 'The file is not a calendar.')); }
+};
+$('btnIcs').onclick = () => {
+  if (!alm.bookings.length) { ktToast(ktT('Inget bokat ännu.', 'Nothing booked yet.')); return; }
+  ktDownload(new Blob([A.toICS(alm.bookings)], { type: 'text/calendar' }), ktT('almanacka', 'calendar') + '.ics');
+};
+
+tick();
+</script>
+</body>
+</html>

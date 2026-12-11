@@ -1,0 +1,159 @@
+/* Kontoret — the shared look of every part (2026-12-11).
+   Easy to read: a large, clear typeface (Atkinson Hyperlegible Next, served by
+   the app itself), big buttons with a picture over the word, calm colours.
+   Light, dark and high contrast; the person's choice (data-theme on <html>)
+   wins over the system's. Element rules sit in :where() so a page's own
+   rules always win. */
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url(../fonts/atkinson-hyperlegible-next-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url(../fonts/atkinson-hyperlegible-next-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root{
+  --ink:#1B1B1D; --dim:#55555A; --panel:#FFFFFF; --panel-2:#F4F3EF; --bg:#ECEBE6;
+  --accent:#1F5A96; --accent-soft:#DCE7F3; --rule:#D6D3CA; --line:#7E7A70; --sel:#A8325E; --ok:#2E7D46;
+  --on-accent:#FFFFFF; --mark:#FFE066; --mark-ink:#1B1B1D;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px;
+  --r1:8px; --r2:12px; --r3:16px;
+  --target:44px;
+  --font:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
+  --shadow-1:0 1px 2px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.08);
+  --shadow-2:0 6px 20px rgba(0,0,0,.14);
+  --ease:.14s ease;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme]){
+  --ink:#ECECEE; --dim:#A4A4AC; --panel:#1F2023; --panel-2:#26282A; --bg:#16171A;
+  --accent:#86AEE0; --accent-soft:#223146; --rule:#34373C; --line:#787C84; --sel:#E0759E; --ok:#6FBF8A;
+  --on-accent:#16171A; --mark:#FFD84D; --mark-ink:#16171A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --ink:#ECECEE; --dim:#A4A4AC; --panel:#1F2023; --panel-2:#26282A; --bg:#16171A;
+  --accent:#86AEE0; --accent-soft:#223146; --rule:#34373C; --line:#787C84; --sel:#E0759E; --ok:#6FBF8A;
+  --on-accent:#16171A; --mark:#FFD84D; --mark-ink:#16171A;
+  color-scheme:dark;
+}
+/* high contrast: yellow on black, thick edges */
+:root[data-theme="contrast"]{
+  --ink:#FFFF00; --dim:#FFFFFF; --panel:#000000; --panel-2:#000000; --bg:#000000;
+  --accent:#FFFF00; --accent-soft:#333300; --rule:#FFFFFF; --line:#FFFFFF; --sel:#FF8080; --ok:#80FF80;
+  --on-accent:#000000; --mark:#00FFFF; --mark-ink:#000000;
+  --shadow-1:none; --shadow-2:none;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+:where(body,h1,h2,h3,p,figure,ul,ol){margin:0}
+:where(body){font-family:var(--font);font-size:17px;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none !important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---- buttons ---- */
+:where(button,.btn){font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:6px 12px;min-height:var(--target);cursor:pointer;text-decoration:none;
+  transition:background-color var(--ease),border-color var(--ease),color var(--ease)}
+:where(button,.btn):hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+:where(button):disabled{opacity:.45;cursor:default}
+:where(button[aria-pressed="true"]){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.primary:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink));color:var(--on-accent)}
+.danger{color:var(--sel)}
+.danger:hover{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 8%,var(--panel))}
+:root[data-theme="contrast"] :where(button,.btn){border-width:2px}
+
+/* an icon in a button or a label: the text colour, never wider than its box */
+.ic{display:inline-flex;flex:none;align-items:center;justify-content:center}
+.ic svg{width:24px;height:24px;display:block}
+/* a picture over its word: the button for the eyes, a switch and a finger */
+.kb{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:60px;
+  padding:5px 8px;font-size:14px;font-weight:600;line-height:1.15;text-align:center}
+.kb .ic svg{width:26px;height:26px}
+/* a picture beside its word */
+.kr{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+/* a square button with only a picture (its name is in aria-label and the tip) */
+.sq{display:inline-flex;align-items:center;justify-content:center;width:var(--target);padding:0}
+
+/* ---- fields ---- */
+:where(input[type=text],input[type=search],input[type=number],input[type=date],input[type=url],input:not([type]),select,textarea){
+  font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--target)}
+:where(input,select,textarea):hover{border-color:var(--accent)}
+:where(input[type=checkbox],input[type=radio],input[type=range]){accent-color:var(--accent)}
+:where(input[type=checkbox],input[type=radio]){width:22px;height:22px}
+:where(input[type=range]){min-height:32px}
+::placeholder{color:var(--dim);opacity:1}
+label{cursor:pointer}
+
+/* ---- the top bar, the same in every part ----
+   [⌂ Start] [picture + name] ……… [the part's own] [read on mouse-over] [⚙] */
+body > header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:10px 16px;min-height:64px;flex:none}
+body > header h1{font-size:21px;line-height:1.15;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:8px}
+body > header h1 .ic svg{width:30px;height:30px;color:var(--accent)}
+body > header .grow{flex:1 1 0;min-width:0}
+.homeLink{display:inline-flex;align-items:center;gap:6px;min-height:var(--target);padding:8px 14px;font-size:17px;font-weight:700;
+  color:var(--ink);text-decoration:none;border:2px solid var(--line);border-radius:11px;background:var(--panel);white-space:nowrap}
+.homeLink:hover{border-color:var(--accent);color:var(--accent)}
+.homeLink .ic svg{width:26px;height:26px}
+.ktEnd{display:flex;align-items:center;gap:8px;margin-left:auto}
+
+/* ---- tabs for a panel (js/flikar.js): a picture over the word ---- */
+.tabs{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;
+  background:var(--panel-2);border:1px solid var(--rule);border-radius:var(--r3)}
+.tabs [role="tab"]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;min-width:0;
+  padding:5px 2px;border:1px solid transparent;border-radius:var(--r2);background:transparent;font-size:13.5px;font-weight:600;color:var(--dim);line-height:1.15}
+.tabs [role="tab"] .ic svg{width:24px;height:24px}
+.tabs [role="tab"]:hover{background:var(--panel);color:var(--ink)}
+.tabs [role="tab"][aria-selected="true"]{background:var(--panel);color:var(--ink);border-color:var(--rule);box-shadow:var(--shadow-1),inset 0 -3px 0 var(--accent)}
+[role="tabpanel"][hidden]{display:none !important}
+
+/* ---- panels, dialogs, messages ---- */
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r3);box-shadow:var(--shadow-1)}
+dialog{margin:auto;border:1px solid var(--rule);border-radius:var(--r3);padding:20px 22px;background:var(--panel);color:var(--ink);
+  width:min(640px,94vw);max-height:92vh;overflow:auto;box-shadow:var(--shadow-2)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font-size:20px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.dlgBtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+.dlgBtns .grow{flex:1}
+#ktToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;max-width:min(560px,92vw);background:var(--ink);color:var(--bg);
+  padding:10px 18px;border-radius:12px;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#ktToast.show{opacity:.96}
+
+/* the tip under a picture-only button (data-tip), after a short rest */
+[data-tip]{position:relative}
+[data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);right:0;z-index:60;white-space:nowrap;
+  font:600 14px/1.3 var(--font);padding:7px 11px;border-radius:9px;background:var(--ink);color:var(--bg);
+  box-shadow:var(--shadow-2);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s .4s,visibility 0s .52s}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{opacity:1;visibility:visible;transition:opacity .12s .4s,visibility 0s .4s}
+
+/* ---- steering (js/styrning.js) ---- */
+/* the strong ring on the button a switch or the eyes are at */
+.ktFocus{outline:5px solid #FFD400 !important;outline-offset:2px !important;box-shadow:0 0 0 9px #111 !important;position:relative;z-index:5}
+/* the ring that fills while the eyes rest on a button */
+#ktDwell{position:fixed;z-index:95;width:52px;height:52px;pointer-events:none;margin:-26px 0 0 -26px}
+#ktDwell circle{fill:none;stroke-width:6}
+#ktDwell .bg{stroke:rgba(0,0,0,.25)}
+#ktDwell .fg{stroke:#FFB000;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+
+/* phones: the picture buttons a little narrower, so a row of five fits */
+@media (max-width:520px){
+  .kb{min-width:54px;padding:4px 5px;font-size:12.5px}
+  body > header{padding:8px 10px;gap:6px}
+  .homeLink{padding:6px 10px}
+}
+footer{padding:3px 14px 6px;font-size:12px;line-height:1.3;color:var(--dim);flex:none}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+}
+@media print{
+  body > header,footer,#ktToast,.noPrint{display:none !important}
+  body{background:#fff;color:#000}
+}
