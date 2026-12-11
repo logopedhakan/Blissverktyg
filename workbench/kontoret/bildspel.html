@@ -60,6 +60,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .lbl .ic svg{width:20px;height:20px}
 .btnRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .btnRow .kb{min-width:0}
+.twoBtn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.twoBtn .kr{justify-content:center;min-width:0}
 .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .swatches button{min-height:48px;border:2px solid var(--line);padding:0}
 .swatches button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
@@ -152,7 +154,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
           <button id="btnPaste" type="button" class="kb" data-ic="paste" data-en="Paste" title="Klistra in en bild eller en text (Ctrl+V)" data-en-title="Paste a picture or a text (Ctrl+V)"><span class="w">Klistra in</span></button>
           <button id="btnImgOff" type="button" class="kb" data-ic="delete" data-en="No picture"><span class="w">Ingen bild</span></button>
         </div>
-        <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read the slide aloud"><span class="w">Läs upp sidan</span></button>
+        <div class="twoBtn">
+          <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read aloud"><span class="w">Läs upp</span></button>
+          <button id="btnDict" type="button" class="kr" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden i sidans text" data-en-title="Speak, and the words go into the slide's text"><span class="w">Diktera</span></button>
+        </div>
       </div>
       <div id="pColor" class="pane" role="tabpanel" aria-labelledby="tabColor" hidden>
         <span class="lbl" id="bgHead"><span class="ic" data-ic="colors"></span><span data-en="Background">Bakgrund</span></span>
@@ -196,6 +201,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 <script src="js/styrning.js"></script>
 <script src="js/flikar.js"></script>
 <script src="js/pwa.js"></script>
+<script src="js/diktering.js"></script>
 <script src="js/bildspel-logik.js"></script>
 <script>
 'use strict';
@@ -481,6 +487,7 @@ document.addEventListener('keydown', (e) => {
   else if (k.toLowerCase() === 'l') { e.preventDefault(); $('showSpeak').click(); }
 });
 ktTal.hotkey(() => ($('showView').hidden ? $('btnSpeak') : $('showSpeak')).click());
+ktDikt.button($('btnDict'), () => $('txt'));
 
 /* ---- files: .ktbild (JSON; the pictures travel inside the file) ---- */
 $('btnSave').onclick = () => {

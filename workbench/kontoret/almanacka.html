@@ -184,6 +184,8 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 .lblIc{display:inline-flex;align-items:center;gap:6px}
 .lblIc .ic svg{width:20px;height:20px}
 #bText{width:100%;font-size:19px}
+.withMic{display:flex;gap:6px;align-items:stretch}
+.withMic input{flex:1;min-width:0}
 #pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px;margin:6px 0 10px;max-height:228px;overflow:auto;padding:2px}
 #pics button{display:flex;align-items:center;justify-content:center;padding:0;min-height:50px}
 #pics button .ic svg{width:30px;height:30px}
@@ -299,7 +301,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 </main>
 
 <dialog id="bookDlg" aria-labelledby="bookHead">
-  <h2 id="bookHead">Ny bokning</h2>
+  <h2 id="bookHead"><span id="bookHeadT">Ny bokning</span><button type="button" class="sq dlgX" id="btnBookX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
   <div class="dlgGrid">
     <section aria-labelledby="whenHead">
       <h3 id="whenHead"><span class="ic" data-ic="clock"></span><span data-en="When?">När?</span></h3>
@@ -352,8 +354,8 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
     </section>
     <section aria-labelledby="whatHead">
       <h3 id="whatHead"><span class="ic" data-ic="text"></span><span data-en="What?">Vad?</span></h3>
-      <label class="fld"><span data-en="What will happen?">Vad ska hända?</span>
-        <input id="bText" type="text" autocomplete="off" maxlength="500" placeholder="t.ex. Till tandläkaren" data-en-ph="e.g. To the dentist"></label>
+      <div class="fld"><label for="bText" data-en="What will happen?">Vad ska hända?</label>
+        <div class="withMic"><input id="bText" type="text" autocomplete="off" maxlength="500" placeholder="t.ex. Till tandläkaren" data-en-ph="e.g. To the dentist"><button id="btnDict" type="button" class="sq" data-ic="mic" aria-label="Diktera" data-en-label="Dictate" data-tip="Diktera: prata, så skrivs orden" data-en-tip="Dictate: speak, and the words are written"></button></div></div>
       <div class="fld" style="margin-top:10px"><span class="lblIc" id="picsHead"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span></div>
       <div id="pics" role="group" aria-labelledby="picsHead"></div>
       <div class="linkRow">
@@ -373,7 +375,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 </dialog>
 
 <dialog id="fileDlg" aria-labelledby="fileHead">
-  <h2 id="fileHead"><span class="ic" data-ic="save"></span><span data-en="Files">Filer</span></h2>
+  <h2 id="fileHead"><span class="ic" data-ic="save"></span><span data-en="Files">Filer</span><button type="button" class="sq dlgX" id="btnFileX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
   <div class="files">
     <button id="btnSaveFile" type="button" class="kb" data-ic="save" data-en="Save"><span class="w">Spara</span></button>
     <button id="btnOpenFile" type="button" class="kb" data-ic="open" data-en="Open"><span class="w">Öppna</span></button>
@@ -388,6 +390,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 <script src="js/tal.js"></script>
 <script src="js/styrning.js"></script>
 <script src="js/pwa.js"></script>
+<script src="js/diktering.js"></script>
 <script src="js/almanacka-logik.js"></script>
 <script>
 'use strict';
@@ -767,7 +770,7 @@ $('bDate').addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test($('
 function openBook(b, date) {
   editing = b;
   pic = b ? b.pic : '';
-  $('bookHead').textContent = b ? ktT('Ändra bokningen', 'Change the booking') : ktT('Ny bokning', 'New booking');
+  $('bookHeadT').textContent = b ? ktT('Ändra bokningen', 'Change the booking') : ktT('Ny bokning', 'New booking');
   bd.date = b ? b.date : date;
   bd.all = !!b && !b.time;
   bd.time = b && b.time ? b.time : A.suggestStart(bd.date);
@@ -779,7 +782,9 @@ function openBook(b, date) {
   $('bookDlg').showModal();
   $('bText').focus();
 }
-function closeBook() { ktTal.stop(); $('bookDlg').close(); }
+function closeBook() { ktTal.stop(); ktDikt.stop(); $('bookDlg').close(); }
+$('btnBookX').onclick = closeBook;
+ktDikt.button($('btnDict'), () => $('bText'));
 $('btnCancel').onclick = closeBook;
 $('bookDlg').addEventListener('cancel', (e) => { e.preventDefault(); closeBook(); });
 function fail(msg, id) { ktToast(msg); if (id) $(id).focus(); }
@@ -843,6 +848,7 @@ setInterval(tick, 20000);
 /* ---- files ---- */
 $('btnFiles').onclick = () => $('fileDlg').showModal();
 $('btnFilesDone').onclick = () => $('fileDlg').close();
+$('btnFileX').onclick = () => $('fileDlg').close();
 $('btnSaveFile').onclick = () => ktDownload(new Blob([JSON.stringify({ kontoret: 'almanacka', v: 1, bookings: alm.bookings })], { type: 'application/json' }), ktT('almanacka', 'calendar') + '.json');
 $('btnOpenFile').onclick = async () => {
   const f = await ktPickFile('.json,application/json');

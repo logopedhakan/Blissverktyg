@@ -27,6 +27,7 @@ const KtAlm = require(path.join(KT, 'js/almanacka-logik.js'));
 const KtGravyr = require(path.join(KT, 'js/gravyr-logik.js'));
 const KtBild = require(path.join(KT, 'js/bildspel-logik.js'));
 const KtKalk = require(path.join(KT, 'js/kalkylator-logik.js'));
+const { ktDiktText } = require(path.join(KT, 'js/diktering.js'));
 const { ktWords, ktWordAt, ktSpeakable } = require(path.join(KT, 'js/tal.js'));
 const { ktFileName, KT_DEFAULTS, ktSettings } = require(path.join(KT, 'js/kt.js'));
 const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
@@ -222,6 +223,21 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('paste: Swedish comma, * and /, nothing else', [KtKalk.cleanPaste('1 234,5 * 2'), KtKalk.cleanPaste('1,234.5', false), KtKalk.cleanPaste('7 / 2 kr')], ['1234.5×2', '1234.5', '7÷2']);
   check('paste: hidden signs are left out', KtKalk.cleanPaste('2*3+1', true, noMul), '23+1');
   check('paste after an answer starts anew', KtKalk.insert(r, '9').expr, '9');
+}
+/* ---- 9c. Dictation: what the heard words become ---- */
+{
+  const D = ktDiktText;
+  check('dictation: a capital first, spoken signs', D('', 'hej jag heter lisa punkt hur mår du frågetecken'), 'Hej jag heter lisa. Hur mår du?');
+  check('dictation: a space after the text before it', D('Hej', 'kom hit'), ' kom hit');
+  check('dictation: a new line, and a capital after it', D('Bra. ', 'tack ny rad vi ses'), 'Tack\nVi ses');
+  check('dictation: "komma" is a word, "kommatecken" a comma', D('', 'vi ska komma hem kommatecken sen äter vi'), 'Vi ska komma hem, sen äter vi');
+  check('dictation: a sign word inside another word stays', D('Det är ', 'utgångspunkt'), 'utgångspunkt');
+  check('dictation: English', D('', 'hello there full stop new paragraph bye', false), 'Hello there.\n\nBye');
+  check('dictation: nothing heard is nothing', D('x', '   '), '');
+  // every part where you write has a Diktera button
+  const parts = ['skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html'];
+  check('dictation: in every part where you write', parts.filter(p => !/id="btnDict"/.test(read(p)) || !/src="js\/diktering\.js"/.test(read(p)) || !/ktDikt\.button\(/.test(read(p))), []);
+  check('close buttons: settings, and the booking and file dialogs', [/id="btnClose"/.test(read('installningar.html')), /id="btnBookX"/.test(read('almanacka.html')), /id="btnFileX"/.test(read('almanacka.html'))], [true, true, true]);
 }
 /* ---- 10. The pictures ---- */
 {
