@@ -1277,6 +1277,8 @@ $('setGloss').onchange = () => {
   updateCaptionBar();   // editor caption + gloss hint follow the display language
 };
 
+/* the settings in tabs (js/shared/flikar.js, 2026-12-10): the chosen one is remembered */
+const setTabs = wbTabs($('setTabs'), { key: 'wb-editor-settab' });
 $('btnSettings').onclick = () => {
   $('setLang').value = lang;
   $('setGloss').value = glossLang;
@@ -2401,7 +2403,7 @@ wbSpeakHotkey(() => $('wSpeak').click());          // Alt+P
    women's marked where the name is known; kept in 'wb-tal' for every part. */
 function fillVoiceSelect() {
   const sel = $('setVoice');
-  if (!WB_SPEECH) { sel.closest('.dlgRows').hidden = true; return; }
+  if (!WB_SPEECH) { sel.closest('.dlgRows').hidden = true; $('stSpeak').hidden = true; if ($('stSpeak').getAttribute('aria-selected') === 'true') setTabs.show('stIf'); return; }
   const chosen = wbChosenVoice(lang);
   sel.innerHTML = '';
   for (const c of wbVoiceChoices(lang)) {

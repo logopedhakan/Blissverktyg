@@ -225,6 +225,10 @@ dialog{border:none;border-radius:14px;padding:20px;max-width:520px;font:inherit;
   color:var(--ink);background:var(--panel);box-shadow:var(--shadow)}
 dialog::backdrop{background:rgba(12,13,16,.45)}
 .dlgRows{display:flex;flex-direction:column;gap:12px;min-width:320px}
+/* the settings in tabs (2026-12-10): the same height whichever tab is open, so the dialog does not jump */
+#settingsDlg{width:min(520px,calc(100vw - 32px))}
+#setTabs{margin-bottom:14px}
+.setPanes{min-height:290px}
 .dlgRow{display:flex;justify-content:space-between;align-items:center;gap:18px;font-size:13.5px}
 #helpDlg{max-width:760px}
 /* PDF and Word: sizes and the page in miniature (2026-11-26) */
@@ -636,8 +640,17 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
 </dialog>
 
 <dialog id="settingsDlg" aria-label="Settings">
-  <h2 style="margin:0 0 14px;font-size:16px">Settings</h2>
-  <h3 class="dlgSec" style="margin:0 0 8px">Interface</h3>
+  <h2 style="margin:0 0 12px;font-size:16px">Settings</h2>
+  <!-- 2026-12-10: five tabs instead of one long scroll (js/shared/flikar.js) -->
+  <div id="setTabs" class="wbTabs" role="tablist" aria-label="Settings">
+    <button id="stIf" role="tab" aria-controls="spIf" aria-selected="true"><span class="lbl">Interface</span></button>
+    <button id="stExp" role="tab" aria-controls="spExp" aria-selected="false" tabindex="-1"><span class="lbl">Export</span></button>
+    <button id="stWs" role="tab" aria-controls="spWs" aria-selected="false" tabindex="-1"><span class="lbl">Write</span></button>
+    <button id="stSpeak" role="tab" aria-controls="spSpeak" aria-selected="false" tabindex="-1"><span class="lbl" id="setSpeakHead">Read aloud</span></button>
+    <button id="stAbout" role="tab" aria-controls="spAbout" aria-selected="false" tabindex="-1"><span class="lbl" id="aboutHead">About</span></button>
+  </div>
+  <div class="setPanes">
+  <div id="spIf" role="tabpanel" aria-labelledby="stIf">
   <div class="dlgRows">
     <label class="dlgRow"><span>Language</span>
       <select id="setLang">
@@ -653,7 +666,8 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
         <option value="dark">Dark</option>
       </select></label>
   </div>
-  <h3 class="dlgSec">Export</h3>
+  </div>
+  <div id="spExp" role="tabpanel" aria-labelledby="stExp" hidden>
   <div class="dlgRows">
     <label class="dlgRow">Ink colour
       <span style="display:flex;gap:8px;align-items:center">
@@ -679,7 +693,8 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
     <label class="dlgRow"><span>Size (px per unit)</span>
       <input type="number" id="expUnit" value="24" min="4" max="96" style="width:70px"></label>
   </div>
-  <h3 class="dlgSec">Write view</h3>
+  </div>
+  <div id="spWs" role="tabpanel" aria-labelledby="stWs" hidden>
   <div class="dlgRows">
     <label class="dlgRow"><span>Show the word list</span>
       <input type="checkbox" id="wsList" checked></label>
@@ -696,7 +711,8 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
     <label class="dlgRow"><span>Line thickness</span>
       <input type="number" id="wsPen" value="35" min="15" max="150" step="5" style="width:70px"></label>
   </div>
-  <h3 class="dlgSec" id="setSpeakHead">Read aloud</h3>
+  </div>
+  <div id="spSpeak" role="tabpanel" aria-labelledby="stSpeak" hidden>
   <div class="dlgRows">
     <label class="dlgRow"><span>Voice</span>
       <select id="setVoice"></select></label>
@@ -708,7 +724,8 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
   </div>
   <p id="setVoiceNote" style="margin:6px 0 4px;font-size:12px;line-height:1.45;color:var(--dim)">Voices from this browser. Edge has more; Windows adds more under Settings → Time &amp; language → Speech.</p>
   <p id="setSpeakKey" style="margin:0 0 4px;font-size:13px;line-height:1.45">Alt+P reads aloud or stops.</p>
-  <h3 class="dlgSec" id="aboutHead">About &amp; licence</h3>
+  </div>
+  <div id="spAbout" role="tabpanel" aria-labelledby="stAbout" hidden>
   <p id="aboutText" style="margin:0;font-size:12.5px;line-height:1.45;color:var(--dim)">
     <span id="aboutA">WinBliss² · THE Bliss tool 1997–2026 · © 2026 AnyCom AB · CC BY 4.0.</span><br>
     <span id="aboutB">Blissymbolics © C.K. Bliss 1949, 1965 · symbols © Blissymbolics Communication International (BCI),
@@ -718,6 +735,8 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
     SUC 3.0 © Språkbanken Text, University of Gothenburg, CC BY 4.0.</span>
   </p>
   <p id="aboutSlogan" lang="sv" style="margin:10px 0 0;font-size:15px;font-weight:600;letter-spacing:.04em">Intryck Uttryck Avtryck</p>
+  </div>
+  </div>
   <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap">
     <button id="btnWbxSave">Save preferences</button>
     <button id="btnWbxOpen">Load preferences</button>
@@ -797,6 +816,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
 <script src="js/shared/pdf-vektor.js"></script>
 <script src="js/shared/blissonline.js"></script>
 <script src="js/data/blissonline-glyfer.js"></script>
+<script src="js/shared/flikar.js"></script>
 <script src="js/editor/app.js"></script>
 <script src="js/editor/i18n.js"></script>
 <script src="js/shared/ikoner.js"></script>

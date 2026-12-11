@@ -99,3 +99,24 @@ body > header .grow{flex:1 1 0;min-width:0}
 /* the top bar's buttons are big enough for the eyes and a switch */
 body > header > button,body > header .tools > button{min-height:var(--target)}
 body > header #btnSettings{min-width:var(--target);font-size:18px;padding:6px 10px}
+
+/* ---- tabs for a long panel (js/shared/flikar.js, 2026-12-10) ----
+   As in Bildspel: big tabs, a Bliss symbol over the word, the chosen one white
+   with the accent under it; one part shown at a time */
+.wbTabs{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;
+  background:var(--panel-2);border:1px solid var(--rule);border-radius:var(--r3)}
+.wbTabs [role="tab"]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;min-width:0;
+  padding:5px 2px;border:1px solid transparent;border-radius:var(--r2);background:transparent;box-shadow:none;
+  font-size:12.5px;font-weight:600;color:var(--dim);line-height:1.15;overflow:hidden}
+.wbTabs [role="tab"] .lbl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wbTabs [role="tab"] .bi svg,.wbTabs [role="tab"] > svg{height:22px;width:auto}
+.wbTabs [role="tab"] .wbi{margin:0;max-width:100%}.wbTabs [role="tab"] .wbi svg{height:22px;max-width:100%}
+.wbTabs [role="tab"]:hover{background:var(--panel);color:var(--ink);border-color:transparent}
+.wbTabs [role="tab"][aria-selected="true"]{background:var(--panel);color:var(--ink);border-color:var(--rule);
+  box-shadow:var(--shadow-1),inset 0 -3px 0 var(--accent)}
+[role="tabpanel"][hidden]{display:none !important}   /* over a page's own display:flex */
+/* tabs down the side (.vert, aria-orientation="vertical"): the symbol beside the word, the accent on the left */
+.wbTabs.vert{grid-auto-flow:row;grid-auto-columns:auto}
+.wbTabs.vert [role="tab"]{flex-direction:row;justify-content:flex-start;gap:10px;min-height:52px;padding:6px 12px;font-size:15px;text-align:left}
+.wbTabs.vert [role="tab"] .bi svg,.wbTabs.vert [role="tab"] .wbi svg{height:26px}
+.wbTabs.vert [role="tab"][aria-selected="true"]{box-shadow:var(--shadow-1),inset 4px 0 0 var(--accent)}
