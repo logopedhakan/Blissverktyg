@@ -192,6 +192,18 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 #pics button{display:flex;align-items:center;justify-content:center;padding:0;min-height:50px}
 #pics button .ic svg{width:30px;height:30px}
 #pics button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
+#pics .addOwn{grid-column:span 2;gap:5px;font-size:13.5px;font-weight:700;padding:0 6px}
+#pics .addOwn .ic svg{width:24px;height:24px}
+#pics.drop{outline:3px dashed var(--accent);outline-offset:2px}
+.fld.picRow{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+#btnOwnDel{min-height:34px;padding:2px 10px;font-size:13.5px}
+#btnOwnDel[hidden]{display:none}
+/* an own picture: a photo, cut to a square with round corners */
+img.own{display:block;flex:none;object-fit:cover;border-radius:7px;background:#fff}
+#pics img.own{width:42px;height:42px}
+.what .pic img.own{width:56px;height:56px}
+.bookMain .pic img.own{width:34px;height:34px}
+#tl .blk img.own{width:18px;height:18px;border-radius:4px}
 .linkRow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
 .linkRow .fld{flex:1;min-width:200px}
 #btnDelete[hidden]{display:none}
@@ -216,6 +228,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
   .dayHead .dn{font-size:14.5px}
   .bookMain{padding:5px 6px}
   .bookMain .pic svg{width:26px;height:26px}
+  .bookMain .pic img.own{width:28px;height:28px}
   .bookMain .tx{font-size:14.5px}
   .add .w{display:none}
   .wd .wn{font-size:15px}
@@ -251,6 +264,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
   .acts{grid-column:2;grid-row:1}
   .what{grid-column:1 / -1;min-height:52px;padding:4px 2px}
   .what .pic svg{width:44px;height:44px}
+  .what .pic img.own{width:46px;height:46px}
   .what .tx{font-size:19px}
   #weekView{grid-template-columns:1fr}
   .books{overflow:visible}
@@ -375,7 +389,8 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
       <h3 id="whatHead"><span class="ic" data-ic="text"></span><span data-en="What?">Vad?</span></h3>
       <div class="fld"><label for="bText" data-en="What will happen?">Vad ska hända?</label>
         <div class="withMic"><input id="bText" type="text" autocomplete="off" maxlength="500" placeholder="t.ex. Till tandläkaren" data-en-ph="e.g. To the dentist"><button id="btnDict" type="button" class="sq" data-ic="mic" aria-label="Diktera" data-en-label="Dictate" data-tip="Diktera: prata, så skrivs orden" data-en-tip="Dictate: speak, and the words are written"></button></div></div>
-      <div class="fld" style="margin-top:10px"><span class="lblIc" id="picsHead"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span></div>
+      <div class="fld picRow" style="margin-top:10px"><span class="lblIc" id="picsHead"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span>
+        <button id="btnOwnDel" type="button" class="kr" data-ic="delete" data-en="Remove my picture" hidden title="Ta bort den egna bilden från almanackan" data-en-title="Remove your own picture from the calendar"><span class="w">Ta bort min bild</span></button></div>
       <div id="pics" role="group" aria-labelledby="picsHead"></div>
       <div class="linkRow">
         <label class="fld"><span class="lblIc"><span class="ic" data-ic="link"></span><span data-en="Meeting link (if any)">Möteslänk (om det finns)</span></span>
@@ -418,7 +433,15 @@ const $ = (id) => document.getElementById(id);
 const A = KtAlm;
 const sv = ktSv();
 const PICS = KT_PICTOS.map(p => p.id);
-const picName = (id) => { const p = KT_PICTOS.find(x => x.id === id); return p ? (sv ? p.sv : p.en) : ''; };
+const ownOf = (id) => A.isOwn(id) ? alm.own.find(o => o.id === id) : null;
+const picName = (id) => { const o = ownOf(id); if (o) return o.name; const p = KT_PICTOS.find(x => x.id === id); return p ? (sv ? p.sv : p.en) : ''; };
+/* a booking's picture: one of the app's, or an own picture (a photo) */
+function picHtml(id, cls = 'pic ic') {
+  if (!id) return '';
+  const o = ownOf(id);
+  if (o) return `<span class="${cls.replace(/\bic\b/, '').trim() || 'pic'}"><img class="own" src="${o.img}" alt=""></span>`;
+  return `<span class="${cls}">${ktIcon(id)}</span>`;
+}
 const MON = sv ? A.MON_SV : A.MON_EN;
 const DAYN = sv ? A.DAY_SV : A.DAY_EN;
 const SHORT = sv ? ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -429,8 +452,12 @@ const nowMin = (now) => now.getHours() * 60 + now.getMinutes();
 
 /* ---- the almanac, kept in this browser ---- */
 const KEY = 'kt-almanacka', VKEY = 'kt-almanacka-vy';
-let alm = { v: 1, bookings: [] };
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.bookings)) alm.bookings = A.cleanBookings(s.bookings, PICS); } catch (_) {}
+let alm = { v: 1, bookings: [], own: [] };
+const picIds = () => PICS.concat(alm.own.map(o => o.id));
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s && Array.isArray(s.bookings)) { alm.own = A.cleanOwn(s.own); alm.bookings = A.cleanBookings(s.bookings, picIds()); }
+} catch (_) {}
 let warned = false;
 function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(alm)); }
@@ -515,7 +542,7 @@ function cardOf(b, now) {
   li.innerHTML = `<div class="when" ${spk(A.whenText(b.time, b.end, sv))}>${when}</div>`;
   const what = document.createElement('button');
   what.type = 'button'; what.className = 'what'; what.dataset.key = 'w' + b.id;
-  what.innerHTML = (b.pic ? `<span class="pic ic">${ktIcon(b.pic)}</span>` : '') +
+  what.innerHTML = picHtml(b.pic) +
     `<span class="txw"><span class="tx">${ktEsc(b.text)}</span>${chipOf(b, st, new Date())}</span>`;
   what.title = ktT('Tryck för att ändra', 'Press to change');
   what.setAttribute('aria-label', `${b.text}. ${A.whenText(b.time, b.end, sv)} ${ktT('Tryck för att ändra.', 'Press to change.')}`);
@@ -617,7 +644,7 @@ function renderTimeline(list, now, isToday) {
     el.style.height = `calc(${((endOf(b) - A.minutes(b.time)) / span * 100).toFixed(3)}% - 2px)`;
     el.style.left = `calc(40px + (100% - 40px) * ${(j * w / 100).toFixed(4)})`;
     el.style.width = `calc((100% - 40px) * ${(w / 100).toFixed(4)} - 3px)`;
-    el.innerHTML = (b.pic ? `<span class="ic">${ktIcon(b.pic)}</span>` : '') + `<span data-speak="${ktEsc(ktT(`Börjar klockan ${b.time}`, `Starts at ${b.time}`))}">${b.time}</span>`;
+    el.innerHTML = picHtml(b.pic, 'ic') + `<span data-speak="${ktEsc(ktT(`Börjar klockan ${b.time}`, `Starts at ${b.time}`))}">${b.time}</span>`;
     el.dataset.speak = b.text;
     el.title = `${b.text}. ${A.whenText(b.time, b.end, sv)}`;
     el.onclick = () => { const c = document.querySelector(`.bk[data-id="${b.id}"] .what`); if (c) { c.scrollIntoView({ block: 'nearest' }); c.focus(); } };
@@ -656,7 +683,7 @@ function renderWeek() {
       const main = document.createElement('button');
       main.type = 'button'; main.className = 'bookMain st-' + A.statusOf(b, now); main.dataset.key = 'b' + b.id;
       main.innerHTML = `<span class="tm" data-speak="${ktEsc(A.whenText(b.time, b.end, sv))}"><span class="ic">${ktIcon('clock')}</span>${ktEsc(A.timeText(b, sv))}</span>` +
-        `<span class="row">${b.pic ? `<span class="pic ic">${ktIcon(b.pic)}</span>` : ''}<span class="tx">${ktEsc(b.text)}</span></span>`;
+        `<span class="row">${picHtml(b.pic)}<span class="tx">${ktEsc(b.text)}</span></span>`;
       main.title = ktT('Tryck för att ändra', 'Press to change');
       main.dataset.speak = b.text;
       main.onclick = () => openBook(b);
@@ -717,6 +744,26 @@ function renderPics() {
   none.setAttribute('aria-label', ktT('Ingen bild', 'No picture')); none.title = ktT('Ingen bild', 'No picture');
   none.onclick = () => { pic = ''; renderPics(); box.firstChild.focus(); };
   box.appendChild(none);
+  const add = document.createElement('button');
+  add.type = 'button'; add.className = 'addOwn';
+  add.innerHTML = `<span class="ic">${ktIcon('plus')}</span><span>${ktT('Egen bild', 'Own picture')}</span>`;
+  add.title = ktT('Välj ett eget foto eller en egen bild. Du kan också dra en bild hit, eller klistra in den.', 'Choose your own photo or picture. You can also drag a picture here, or paste it.');
+  add.onclick = pickOwn;
+  box.appendChild(add);
+  for (const o of alm.own) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-pressed', String(pic === o.id));
+    b.innerHTML = `<img class="own" src="${o.img}" alt="">`;
+    const lab = o.name ? ktT('Egen bild: ', 'Own picture: ') + o.name : ktT('Egen bild', 'Own picture');
+    b.setAttribute('aria-label', lab); b.title = lab;
+    b.onclick = () => {
+      pic = o.id; renderPics();
+      if (!$('bText').value.trim() && o.name) $('bText').value = o.name;
+      box.querySelector('[aria-pressed="true"]').focus();
+    };
+    box.appendChild(b);
+  }
+  $('btnOwnDel').hidden = !A.isOwn(pic);
   for (const p of KT_PICTOS) {
     const b = document.createElement('button');
     b.type = 'button'; b.setAttribute('aria-pressed', String(pic === p.id));
@@ -731,6 +778,74 @@ function renderPics() {
     box.appendChild(b);
   }
 }
+/* own pictures: made at most 256 px, so many fit in the browser */
+function readOwn(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\/(png|jpeg|gif|webp)$/.test(file.type)) return reject(new Error('type'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      let data = file.type === 'image/png' ? c.toDataURL('image/png') : '';
+      if (!data || data.length > 150000) {
+        // a photo: jpeg on white (a jpeg has no see-through parts)
+        const w = document.createElement('canvas'); w.width = c.width; w.height = c.height;
+        const g = w.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w.width, w.height); g.drawImage(c, 0, 0);
+        data = w.toDataURL('image/jpeg', 0.85);
+      }
+      resolve(data);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('read')); };
+    img.src = url;
+  });
+}
+async function addOwn(file) {
+  try {
+    const img = await readOwn(file);
+    let o = alm.own.find(x => x.img === img);
+    if (!o) {
+      if (alm.own.length >= 60) { ktToast(ktT('Det finns redan 60 egna bilder. Ta bort någon först.', 'There are already 60 own pictures. Remove one first.')); return; }
+      o = { id: 'o-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: A.nameOfFile(file.name), img };
+      alm.own.unshift(o);
+      persist();
+    }
+    pic = o.id; renderPics();
+    if (!$('bText').value.trim() && o.name) $('bText').value = o.name;
+    const sel = $('pics').querySelector('[aria-pressed="true"]'); if (sel) { sel.scrollIntoView({ block: 'nearest' }); sel.focus(); }
+  } catch (_) { ktToast(ktT('Det gick inte att läsa bilden. Välj en bild (png, jpg, gif eller webp).', 'The picture could not be read. Choose a picture (png, jpg, gif or webp).')); }
+}
+function pickOwn() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/gif,image/webp';
+  inp.onchange = () => { if (inp.files[0]) addOwn(inp.files[0]); };
+  inp.click();
+}
+$('pics').addEventListener('dragover', (e) => { e.preventDefault(); $('pics').classList.add('drop'); });
+$('pics').addEventListener('dragleave', () => $('pics').classList.remove('drop'));
+$('pics').addEventListener('drop', (e) => {
+  e.preventDefault(); $('pics').classList.remove('drop');
+  const f = [...(e.dataTransfer.files || [])].find(x => x.type.startsWith('image/'));
+  if (f) addOwn(f);
+});
+// a picture pasted while the booking is open becomes an own picture (text pastes as text)
+$('bookDlg').addEventListener('paste', (e) => {
+  const f = [...(e.clipboardData && e.clipboardData.files || [])].find(x => x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); addOwn(f); }
+});
+$('btnOwnDel').onclick = () => {
+  const o = ownOf(pic); if (!o) return;
+  const others = alm.bookings.filter(b => b.pic === o.id && b !== editing).length;
+  if (others && !confirm(others === 1
+    ? ktT('Bilden finns på en annan bokning också. Den försvinner där med. Ta bort bilden?', 'The picture is on another booking too. It goes from there as well. Remove the picture?')
+    : ktT(`Bilden finns på ${others} andra bokningar också. Den försvinner där med. Ta bort bilden?`, `The picture is on ${others} other bookings too. It goes from there as well. Remove the picture?`))) return;
+  alm.own = alm.own.filter(x => x.id !== o.id);
+  for (const b of alm.bookings) if (b.pic === o.id) b.pic = '';
+  pic = ''; persist(); renderPics(); render();
+  ktToast(ktT('Bilden är borttagen', 'The picture is removed'));
+};
 for (const n of LENS) {
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.len = String(n);
@@ -872,14 +987,16 @@ setInterval(tick, 20000);
 $('btnFiles').onclick = () => $('fileDlg').showModal();
 $('btnFilesDone').onclick = () => $('fileDlg').close();
 $('btnFileX').onclick = () => $('fileDlg').close();
-$('btnSaveFile').onclick = () => ktDownload(new Blob([JSON.stringify({ kontoret: 'almanacka', v: 1, bookings: alm.bookings })], { type: 'application/json' }), ktT('almanacka', 'calendar') + '.json');
+$('btnSaveFile').onclick = () => ktDownload(new Blob([JSON.stringify(A.fileOf(alm.bookings, alm.own))], { type: 'application/json' }), ktT('almanacka', 'calendar') + '.json');
 $('btnOpenFile').onclick = async () => {
   const f = await ktPickFile('.json,application/json');
   if (!f) return;
   try {
     const o = JSON.parse(f.text);
     if (!o || !Array.isArray(o.bookings)) throw new Error('not an almanac');
-    alm.bookings = A.cleanBookings(o.bookings, PICS);
+    const inc = A.cleanOwn(o.own);
+    const m = A.mergeOwn(alm.own, inc, A.cleanBookings(o.bookings, PICS.concat(inc.map(x => x.id))));
+    alm.own = m.own; alm.bookings = m.bookings;
     persist(); render(); $('fileDlg').close();
     ktToast(ktT('Almanackan är öppnad', 'The calendar is open'));
   } catch (_) { ktToast(ktT('Filen är inte en almanacka.', 'The file is not a calendar.')); }

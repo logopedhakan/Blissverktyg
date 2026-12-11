@@ -247,6 +247,24 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('hover: the time line is read though hidden from screen readers', /id="ovPanel"[^>]*aria-hidden="true"[^>]*data-hover-read/.test(alm) && /data-hover-read/.test(read('js/tal.js')), true);
   check('booking: the summary sits by the buttons, the time kind by "När?"', /<p id="bSummary" class="grow"/.test(alm) && /class="secHead">\s*<h3 id="whenHead"/.test(alm), true);
 }
+/* ---- 9e. Own pictures on bookings, and the calculator's digit size ---- */
+{
+  const A = require(path.join(KT, 'js/almanacka-logik.js'));
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  const own = A.cleanOwn([{ id: 'o-abc', name: ' Min  hund ', img: png }, { id: 'o-abc', img: png }, { id: 'x1', img: png },
+    { id: 'o-d', img: 'https://example.com/a.png' }, { id: 'o-e', img: 'data:image/svg+xml;base64,AAAA' }, { id: 'o-f', img: 'data:image/png;base64,' + 'A'.repeat(400001) }]);
+  check('own pictures: only real, small pictures with an own id', own, [{ id: 'o-abc', name: 'Min hund', img: png }]);
+  check('own pictures: a booking keeps an own picture that exists', A.cleanBookings([{ date: '2026-12-11', pic: 'o-abc' }, { date: '2026-12-11', pic: 'o-zzz' }], ['clock', 'o-abc']).map(b => b.pic), ['o-abc', '']);
+  check('own pictures: a name from the file, not from a camera', ['tandläkare.jpg', 'IMG_1234.JPG', 'Skärmavbild 2026-12-11.png', 'min_hund.png', '20261211_101010.jpg'].map(A.nameOfFile), ['tandläkare', '', '', 'min hund', '']);
+  check('own pictures: the file takes only the pictures in use', A.fileOf([{ pic: 'o-a' }], [{ id: 'o-a' }, { id: 'o-b' }]).own, [{ id: 'o-a' }]);
+  const m = A.mergeOwn([{ id: 'o-a', name: '', img: png }], [{ id: 'o-a', name: '', img: 'data:image/png;base64,QUJD' }, { id: 'o-b', name: '', img: png }], [{ pic: 'o-a' }, { pic: 'o-b' }, { pic: 'clock' }]);
+  check('own pictures: an opened file joins, the same picture once, a taken id renamed',
+    [m.own.length, m.bookings[0].pic !== 'o-a' && m.own.some(o => o.id === m.bookings[0].pic), m.bookings[1].pic, m.bookings[2].pic], [2, true, 'o-a', 'clock']);
+  const alm = read('almanacka.html');
+  check('own pictures: add, drop, paste and remove in the booking', [/className = 'addOwn'/, /'drop'/, /'paste'/, /id="btnOwnDel"/].map(r => r.test(alm)), [true, true, true, true]);
+  const kal = read('kalkylator.html');
+  check('calculator: smaller and bigger digits, kept', [/id="btnSmaller"/, /id="btnBigger"/, /var\(--ks,1\)/, /store\.size/].map(r => r.test(kal)), [true, true, true, true]);
+}
 /* ---- 10. The pictures ---- */
 {
   check('every content picture has Swedish and English words and a drawing', KT_PICTOS.filter(p => !p.sv || !p.en || !p.body).map(p => p.id), []);
@@ -270,7 +288,7 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('sw: every page is kept offline', pages.filter(p => !core.includes(p)), []);
   // every local file a page or the stylesheet loads is kept offline
   const used = new Set();
-  for (const p of pages) for (const m of read(p).matchAll(/(?:src|href)="([^"#?:]+)"/g)) used.add(m[1]);
+  for (const p of pages) for (const m of read(p).matchAll(/(?:src|href)="([^"#?:$]+)"/g)) used.add(m[1]);
   for (const m of read('css/kt.css').matchAll(/url\(\.\.\/([^)]+)\)/g)) used.add(m[1]);
   for (const m of read('manifest.webmanifest').matchAll(/"src": "([^"]+)"/g)) used.add(m[1]);
   check('sw: every file the pages use is in CORE', [...used].filter(f => !core.includes(f)).sort(), []);

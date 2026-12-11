@@ -8,7 +8,7 @@
    version then replaces the old copy at the next visit. Only Kontoret's own
    copies (kontoret-…) are ever removed. */
 'use strict';
-const VERSION = '2026-12-11.5';
+const VERSION = '2026-12-11.6';
 const CACHE = 'kontoret-' + VERSION;
 const CORE = [
   './', 'index.html', 'skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html', 'kalkylator.html', 'installningar.html',
