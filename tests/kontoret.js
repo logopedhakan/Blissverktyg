@@ -26,6 +26,7 @@ const KtSkriv = require(path.join(KT, 'js/skriv-logik.js'));
 const KtAlm = require(path.join(KT, 'js/almanacka-logik.js'));
 const KtGravyr = require(path.join(KT, 'js/gravyr-logik.js'));
 const KtBild = require(path.join(KT, 'js/bildspel-logik.js'));
+const KtKalk = require(path.join(KT, 'js/kalkylator-logik.js'));
 const { ktWords, ktWordAt, ktSpeakable } = require(path.join(KT, 'js/tal.js'));
 const { ktFileName, KT_DEFAULTS, ktSettings } = require(path.join(KT, 'js/kt.js'));
 const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
@@ -193,6 +194,35 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     Object.assign({}, KT_DEFAULTS, { rate: 1.6, mode: 'oga', dwellMs: 400 }));
 }
 
+/* ---- 9b. Kalkylator: working out, the keypad, reading aloud ---- */
+{
+  const E = (x) => KtKalk.format(KtKalk.evaluate(x));
+  check('calc: the usual order', [E('2+3×4'), E('(2+3)×4'), E('10-2-3'), E('2^3^2'), E('-2^2'), E('2^-1'), E('3×-2')], ['14', '20', '5', '512', '-4', '0.5', '-6']);
+  check('calc: roots, powers and a number before a bracket', [E('√9+1'), E('2√9'), E('2(3+1)'), E('1.5×2')], ['4', '6', '8', '3']);
+  check('calc: no floating noise', [E('0.1+0.2'), E('1÷3')], ['0.3', '0.333333333333']);
+  const bad = (x) => { try { KtKalk.evaluate(x); return false; } catch (_) { return true; } };
+  check('calc: what cannot be worked out', [bad('5÷0'), bad('√-4'), bad('2+'), bad('(2'), bad('1.2.3'), bad('alert(1)')], [true, true, true, true, true, true]);
+  const run = (keys, on) => keys.reduce((s, k) => KtKalk.press(s, k, on), KtKalk.EMPTY);
+  const r = run(['1', '2', '+', '3', '=']);
+  check('keypad: 12+3 = 15, kept in the history once', [r.expr, r.prev, r.done, r.hist], ['15', '12+3', true, { expr: '12+3', result: '15' }]);
+  check('keypad: after "=" a sign goes on from the answer, a digit starts anew', [KtKalk.press(r, '×').expr, KtKalk.press(r, '7').expr], ['15×', '7']);
+  check('keypad: a new sign replaces the last one, but minus can follow', [run(['5', '+', '×']).expr, run(['5', '×', '-']).expr, run(['5', '×', '-', '+']).expr], ['5×', '5×-', '5×-']);
+  check('keypad: one comma per number, and 0, before it', [run(['.', '5']).expr, run(['1', '.', '2', '.']).expr, run(['1', '+', '.']).expr], ['0.5', '1.2', '1+0.']);
+  check('keypad: a bracket closes only when one is open', [run([')']).expr, run(['(', '2', ')', ')']).expr], ['', '(2)']);
+  check('keypad: a lone leading zero is replaced', run(['0', '7']).expr, '7');
+  check('keypad: "=" on a lone number does nothing', run(['4', '2', '=']).done, false);
+  const err = run(['5', '÷', '0', '=']);
+  check('keypad: division by zero is an error, and a digit starts anew', [err.error, KtKalk.press(err, '3').expr, KtKalk.press(err, '3').error], [true, '3', false]);
+  check('keypad: rub out and clear', [run(['1', '2', 'del']).expr, run(['1', '+', '2', 'clear']).expr], ['1', '']);
+  const noMul = (f) => f !== 'mul';
+  check('keypad: a hidden sign cannot be typed', run(['2', '×', '3'], noMul).expr, '23');
+  check('shown with a decimal comma and a real minus', [KtKalk.show('-1.5+2'), KtKalk.show('-1.5+2', false), KtKalk.show('')], ['−1,5+2', '−1.5+2', '0']);
+  check('read aloud', [KtKalk.spokenAnswer('12+3×4', '24'), KtKalk.spoken('√9÷1.5'), KtKalk.spoken('2-1', false)],
+    ['12 plus 3 gånger 4 är lika med 24', 'roten ur 9 delat med 1 komma 5', '2 minus 1']);
+  check('paste: Swedish comma, * and /, nothing else', [KtKalk.cleanPaste('1 234,5 * 2'), KtKalk.cleanPaste('1,234.5', false), KtKalk.cleanPaste('7 / 2 kr')], ['1234.5×2', '1234.5', '7÷2']);
+  check('paste: hidden signs are left out', KtKalk.cleanPaste('2*3+1', true, noMul), '23+1');
+  check('paste after an answer starts anew', KtKalk.insert(r, '9').expr, '9');
+}
 /* ---- 10. The pictures ---- */
 {
   check('every content picture has Swedish and English words and a drawing', KT_PICTOS.filter(p => !p.sv || !p.en || !p.body).map(p => p.id), []);

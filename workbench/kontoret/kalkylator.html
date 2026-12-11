@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontoret — Kalkylator</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5A96">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/kt.css">
+<style>
+/* Kalkylator: big keys in a grid that fills the window. The left columns hold
+   the signs (they can be hidden in Räknesätt), the middle the digits, the right
+   column what you do with the number: read it aloud, copy, paste, undo, clear and
+   rub out. The number is shown with a decimal comma in Swedish. Ported from the
+   earlier Kalkylator. */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+:root{--amber:#A8521A}
+:root[data-theme="dark"]{--amber:#E0915A}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-theme="contrast"]){--amber:#E0915A}}
+:root[data-theme="contrast"]{--amber:#FFB060}
+main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
+#grid{--c1:minmax(0,.9fr);--c2:minmax(0,.9fr);flex:1;min-width:0;display:grid;gap:6px;
+  grid-template-columns:var(--c1) var(--c2) repeat(3,minmax(0,1fr)) minmax(150px,1.35fr);
+  grid-template-rows:minmax(0,1.3fr) repeat(5,minmax(0,1fr))}
+#grid.noCol1{--c1:0px}
+#grid.noCol2{--c2:0px}
+#grid.noCol1.noCol2{gap:6px 0}
+.off{visibility:hidden}
+/* the number */
+#display{grid-column:1 / 6;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:2px;min-width:0;padding:8px 20px 10px;
+  background:var(--panel);border:2px solid var(--rule);border-radius:var(--r3);overflow:hidden}
+#prevLine{font-size:clamp(16px,2.6vh,24px);color:var(--dim);min-height:1.3em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#curLine{font-size:76px;font-weight:800;line-height:1.1;max-width:100%;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+#display.err #curLine{color:var(--sel)}
+/* the keys */
+.key{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;border-radius:var(--r2);
+  font-size:clamp(26px,5.4vh,48px);font-weight:700;line-height:1}
+.key.num{border:3px solid var(--ok)}
+.key.op{font-size:clamp(30px,6.4vh,58px);font-weight:800;background:var(--panel-2)}
+.key.fn{font-size:clamp(26px,5.4vh,48px);font-weight:800;background:var(--panel-2)}
+.key.zero{grid-column:span 2}
+.key.eq{grid-column:1 / 6;background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:clamp(34px,7vh,64px);font-weight:800}
+.key.eq:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink));color:var(--on-accent)}
+/* what you do with the number */
+.side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:0;padding:4px;border-radius:var(--r2);
+  font-size:clamp(14px,2.3vh,19px);font-weight:700;line-height:1.1;text-align:center}
+.side .ic svg{width:clamp(22px,4vh,32px);height:clamp(22px,4vh,32px)}
+.side.blue{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.side.red{background:var(--sel);border-color:var(--sel);color:var(--panel)}
+.side.amber{background:var(--amber);border-color:var(--amber);color:var(--panel)}
+.side.blue:hover,.side.red:hover,.side.amber:hover{filter:brightness(1.08)}
+.side.speak{border:3px solid var(--accent);color:var(--accent)}
+/* the dialogs */
+.toggles{display:flex;flex-direction:column;gap:8px}
+#opToggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#opsDlg{width:min(680px,94vw)}
+@media (max-width:560px){#opToggles{grid-template-columns:1fr}}
+.tog{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:6px 14px;text-align:left;border:3px solid var(--ok);font-size:18px;font-weight:700}
+.tog .sym{flex:none;width:46px;text-align:center;font-size:28px;line-height:1}
+.tog .nm{flex:1}
+.tog .st{flex:none;min-width:48px;padding:4px 10px;border-radius:99px;text-align:center;font-size:15px;background:var(--ok);color:var(--panel)}
+.tog[aria-checked="false"]{border-color:var(--rule);background:var(--panel-2);color:var(--dim)}
+.tog[aria-checked="false"] .sym{opacity:.45}
+.tog[aria-checked="false"] .st{background:var(--rule);color:var(--dim)}
+#opsDlg h3{font-size:15px;color:var(--dim);margin:16px 0 8px}
+#histList{display:flex;flex-direction:column;gap:8px;max-height:min(56vh,460px);overflow:auto;padding:2px}
+.hist{display:flex;flex-direction:column;align-items:flex-end;gap:2px;width:100%;padding:8px 14px}
+.hist .hx{font-size:15px;color:var(--dim);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist .hr{font-size:24px;font-weight:800}
+.histEmpty{color:var(--dim);text-align:center;padding:20px 8px;font-size:16px}
+#pasteIn,#copyOut{width:100%;font-size:22px}
+.note{font-size:14.5px;color:var(--dim);margin:0 0 10px;line-height:1.45}
+.keysHelp{font-size:14px;color:var(--dim);line-height:1.6;margin-top:14px}
+.keysHelp code{background:var(--panel-2);padding:1px 6px;border-radius:5px;color:var(--ink)}
+/* phones: a narrower side column, smaller words */
+@media (max-width:700px){
+  main{padding:0 6px 8px}
+  #grid{gap:4px;grid-template-columns:var(--c1) var(--c2) repeat(3,minmax(0,1fr)) minmax(64px,1.1fr)}
+  #display{padding:6px 10px 8px}
+  .side{font-size:12px;padding:2px}
+  .key.num{border-width:2px}
+  body > header h1 .w{display:none}
+  #btnHist .w,#btnOps .w{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
+  <h1><span class="ic" data-ic="calc"></span><span class="w" data-en="Calculator">Kalkylator</span></h1>
+  <span class="grow"></span>
+  <button id="btnHist" type="button" class="kr" data-ic="history" data-en="History" aria-label="Historik" data-en-label="History"><span class="w">Historik</span></button>
+  <button id="btnOps" type="button" class="kr" data-ic="calc" data-en="Operations" aria-label="Räknesätt" data-en-label="Operations"><span class="w">Räknesätt</span></button>
+  <div class="ktEnd">
+    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
+    <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
+  </div>
+</header>
+<main>
+  <div id="grid">
+    <div id="display" role="status" aria-live="polite" aria-atomic="true">
+      <div id="prevLine">&nbsp;</div>
+      <div id="curLine">0</div>
+    </div>
+    <button id="btnSay" type="button" class="side speak" data-ic="speak" data-en="Read aloud"><span class="w">Läs upp</span></button>
+
+    <button type="button" class="key op" data-k="+" data-f="add" aria-label="plus" data-en-label="plus">+</button>
+    <button type="button" class="key fn" data-k="(" data-f="paren" aria-label="parentes" data-en-label="open bracket">(</button>
+    <button type="button" class="key num" data-k="1">1</button>
+    <button type="button" class="key num" data-k="2">2</button>
+    <button type="button" class="key num" data-k="3">3</button>
+    <button id="btnCopy" type="button" class="side blue" data-ic="copy" data-en="Copy"><span class="w">Kopiera</span></button>
+
+    <button type="button" class="key op" data-k="-" data-f="sub" aria-label="minus" data-en-label="minus">−</button>
+    <button type="button" class="key fn" data-k=")" data-f="paren" aria-label="slut parentes" data-en-label="close bracket">)</button>
+    <button type="button" class="key num" data-k="4">4</button>
+    <button type="button" class="key num" data-k="5">5</button>
+    <button type="button" class="key num" data-k="6">6</button>
+    <button id="btnPaste" type="button" class="side blue" data-ic="paste" data-en="Paste"><span class="w">Klistra in</span></button>
+
+    <button type="button" class="key op" data-k="×" data-f="mul" aria-label="gånger" data-en-label="times">×</button>
+    <button type="button" class="key fn" data-k="√" data-f="sqrt" aria-label="roten ur" data-en-label="square root of">√</button>
+    <button type="button" class="key num" data-k="7">7</button>
+    <button type="button" class="key num" data-k="8">8</button>
+    <button type="button" class="key num" data-k="9">9</button>
+    <button id="btnUndo" type="button" class="side red" data-ic="undo" data-en="Undo"><span class="w">Ångra</span></button>
+
+    <button type="button" class="key op" data-k="÷" data-f="div" aria-label="delat med" data-en-label="divided by">÷</button>
+    <button type="button" class="key fn" data-k="^" data-f="pow" aria-label="upphöjt till" data-en-label="to the power of">xʸ</button>
+    <button type="button" class="key num zero" data-k="0">0</button>
+    <button type="button" class="key num" data-k="." id="keyDot" aria-label="komma" data-en-label="point">,</button>
+    <button id="btnClear" type="button" class="side red" data-ic="delete" data-en="Clear"><span class="w">Rensa</span></button>
+
+    <button type="button" class="key eq" data-k="=" aria-label="lika med" data-en-label="equals">=</button>
+    <button id="btnDel" type="button" class="side amber" data-ic="backspace" data-en="Rub out"><span class="w">Sudda</span></button>
+  </div>
+</main>
+
+<dialog id="opsDlg" aria-labelledby="opsHead">
+  <h2 id="opsHead"><span class="ic" data-ic="calc"></span><span data-en="Operations">Räknesätt</span></h2>
+  <p class="note" data-en="Choose which signs are shown. Hidden ones cannot be typed either.">Välj vilka tecken som visas. De som är dolda går inte heller att skriva.</p>
+  <div class="toggles" id="opToggles"></div>
+  <h3 data-en="Reading aloud">Uppläsning</h3>
+  <div class="toggles"><button id="togSay" type="button" class="tog" role="switch"><span class="sym ic" data-ic="speak"></span><span class="nm" data-en="Read the answer at once">Läs upp svaret direkt</span><span class="st"></span></button></div>
+  <p class="keysHelp" data-en="Keyboard: digits, + - * / ^ ( ), comma or point, Enter = equals, Backspace = rub out, Esc = clear, Ctrl+Z = undo.">Tangentbord: siffror, <code>+ - * / ^ ( )</code>, komma eller punkt, <code>Enter</code> = lika med, <code>Backsteg</code> = sudda, <code>Esc</code> = rensa, <code>Ctrl+Z</code> = ångra.</p>
+  <div class="dlgBtns">
+    <button id="btnAllOps" type="button" class="kr" data-ic="check" data-en="Show all"><span class="w">Visa alla</span></button>
+    <span class="grow"></span>
+    <button id="btnOpsDone" type="button" class="kr primary" data-ic="check" data-en="Done"><span class="w">Klar</span></button>
+  </div>
+</dialog>
+
+<dialog id="histDlg" aria-labelledby="histHead">
+  <h2 id="histHead"><span class="ic" data-ic="history"></span><span data-en="History">Historik</span></h2>
+  <p class="note" data-en="Press an answer to count on with it.">Tryck på ett svar för att räkna vidare med det.</p>
+  <div id="histList"></div>
+  <div class="dlgBtns">
+    <button id="btnHistClear" type="button" class="kr danger" data-ic="delete" data-en="Clear the history"><span class="w">Rensa historik</span></button>
+    <span class="grow"></span>
+    <button id="btnHistDone" type="button" class="kr primary" data-ic="check" data-en="Done"><span class="w">Klar</span></button>
+  </div>
+</dialog>
+
+<dialog id="pasteDlg" aria-labelledby="pasteHead">
+  <h2 id="pasteHead"><span class="ic" data-ic="paste"></span><span data-en="Paste">Klistra in</span></h2>
+  <p class="note" data-en="Paste in the box (Ctrl+V or right-click), then press Paste.">Klistra in i rutan (Ctrl+V eller högerklick) och tryck sedan på Klistra in.</p>
+  <input id="pasteIn" type="text" autocomplete="off" inputmode="decimal">
+  <div class="dlgBtns">
+    <span class="grow"></span>
+    <button id="btnPasteCancel" type="button" class="kr" data-ic="close" data-en="Cancel"><span class="w">Avbryt</span></button>
+    <button id="btnPasteOk" type="button" class="kr primary" data-ic="paste" data-en="Paste"><span class="w">Klistra in</span></button>
+  </div>
+</dialog>
+
+<dialog id="copyDlg" aria-labelledby="copyHead">
+  <h2 id="copyHead"><span class="ic" data-ic="copy"></span><span data-en="Copy">Kopiera</span></h2>
+  <p class="note" data-en="The number is selected. Copy it with Ctrl+C or right-click.">Talet är markerat. Kopiera det med Ctrl+C eller högerklick.</p>
+  <input id="copyOut" type="text" readonly>
+  <div class="dlgBtns"><button id="btnCopyDone" type="button" class="kr primary" data-ic="check" data-en="Done"><span class="w">Klar</span></button></div>
+</dialog>
+
+<script src="js/ikoner.js"></script>
+<script src="js/kt.js"></script>
+<script src="js/tal.js"></script>
+<script src="js/styrning.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/kalkylator-logik.js"></script>
+<script>
+'use strict';
+ktStart();
+const $ = (id) => document.getElementById(id);
+const K = KtKalk;
+const sv = ktSv();
+if (!sv) $('keyDot').textContent = '.';
+
+/* ---- what is kept: hidden signs, read the answer at once, the history ---- */
+const KEY = 'kt-kalkylator';
+let store = { ops: {}, say: false, hist: [] };
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s && typeof s === 'object') {
+    if (s.ops && typeof s.ops === 'object') for (const o of K.OPS) if (s.ops[o.key] === false) store.ops[o.key] = false;
+    store.say = s.say === true;
+    if (Array.isArray(s.hist)) store.hist = s.hist.filter(h => h && typeof h.expr === 'string' && typeof h.result === 'string' && /^[0-9.+\-×÷^()√e]{1,200}$/.test(h.expr + h.result)).slice(0, 50);
+  }
+} catch (_) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (_) {} };
+const on = (f) => store.ops[f] !== false;
+
+/* ---- the number ---- */
+let st = { ...K.EMPTY };
+let undo = [];
+function fit() {
+  const el = $('curLine');
+  let size = Math.min(76, Math.max(36, Math.round($('display').clientHeight * 0.5)));
+  el.style.fontSize = size + 'px';
+  while (el.scrollWidth > el.clientWidth && size > 22) { size -= 4; el.style.fontSize = size + 'px'; }
+}
+function render() {
+  $('display').classList.toggle('err', st.error);
+  $('prevLine').textContent = st.prev ? K.show(st.prev, sv) + ' =' : ' ';
+  $('curLine').textContent = st.error ? ktT('Det går inte', 'Not possible') : K.show(st.expr, sv);
+  fit();
+}
+new ResizeObserver(fit).observe($('display'));
+function say() {
+  if (st.error) return ktT('Det går inte att räkna ut. ', 'That cannot be worked out. ') + K.spoken(st.prev, sv);
+  return st.done && st.prev ? K.spokenAnswer(st.prev, st.expr, sv) : K.spoken(st.expr, sv);
+}
+function set(n) {
+  if (n === st) return;
+  undo.push(st); if (undo.length > 100) undo.shift();
+  const h = n.hist; if (h) delete n.hist;
+  st = n; render();
+  if (h) {
+    store.hist.unshift(h); store.hist.length = Math.min(store.hist.length, 50); persist();
+    if (store.say) ktTal.speak(say());
+  } else if (st.error && store.say) ktTal.speak(say());
+}
+const press = (k) => set(K.press(st, k, on));
+for (const b of document.querySelectorAll('[data-k]')) {
+  b.onclick = () => press(b.dataset.k);
+  if (!b.dataset.speak) b.dataset.speak = b.getAttribute('aria-label') || b.textContent;
+}
+$('btnDel').onclick = () => press('del');
+$('btnClear').onclick = () => press('clear');
+$('btnUndo').onclick = () => {
+  if (!undo.length) { ktToast(ktT('Inget att ångra', 'Nothing to undo')); return; }
+  st = undo.pop(); render();
+};
+ktTal.button($('btnSay'), say);
+ktTal.hotkey(() => ktTal.speak(say()));
+
+/* ---- copy and paste, with a box when the browser says no ---- */
+$('btnCopy').onclick = async () => {
+  const text = st.error ? '' : K.show(st.expr, sv).replace(/−/g, '-');
+  if (!text) return;
+  try { await navigator.clipboard.writeText(text); ktToast(ktT('Kopierat: ', 'Copied: ') + text); }
+  catch (_) { $('copyOut').value = text; $('copyDlg').showModal(); $('copyOut').select(); }
+};
+$('btnCopyDone').onclick = () => $('copyDlg').close();
+function pasteText(raw) {
+  const t = K.cleanPaste(raw, sv, on);
+  if (!t) { ktToast(ktT('Det finns inget tal att klistra in.', 'There is no number to paste.')); return; }
+  set(K.insert(st, t));
+}
+$('btnPaste').onclick = async () => {
+  try { const t = await navigator.clipboard.readText(); pasteText(t); }
+  catch (_) { $('pasteIn').value = ''; $('pasteDlg').showModal(); $('pasteIn').focus(); }
+};
+$('btnPasteCancel').onclick = () => $('pasteDlg').close();
+$('btnPasteOk').onclick = () => { $('pasteDlg').close(); pasteText($('pasteIn').value); };
+$('pasteIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('btnPasteOk').click(); } });
+
+/* ---- the history ---- */
+function renderHist() {
+  const box = $('histList'); box.innerHTML = '';
+  if (!store.hist.length) { box.innerHTML = `<div class="histEmpty">${ktT('Inga uträkningar ännu.', 'No calculations yet.')}</div>`; return; }
+  for (const h of store.hist) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'hist';
+    b.innerHTML = `<span class="hx">${ktEsc(K.show(h.expr, sv))} =</span><span class="hr">${ktEsc(K.show(h.result, sv))}</span>`;
+    b.dataset.speak = K.spokenAnswer(h.expr, h.result, sv);
+    b.onclick = () => { set({ expr: h.result, prev: h.expr, done: true, error: false }); $('histDlg').close(); };
+    box.appendChild(b);
+  }
+}
+$('btnHist').onclick = () => { renderHist(); $('histDlg').showModal(); };
+$('btnHistDone').onclick = () => $('histDlg').close();
+$('btnHistClear').onclick = () => {
+  if (!store.hist.length || !confirm(ktT('Rensa historiken?', 'Clear the history?'))) return;
+  store.hist = []; persist(); renderHist(); ktToast(ktT('Historiken är rensad', 'The history is cleared'));
+};
+
+/* ---- which signs are shown ---- */
+const togs = {};
+for (const o of K.OPS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'tog'; b.setAttribute('role', 'switch');
+  b.innerHTML = `<span class="sym">${o.sym}</span><span class="nm">${sv ? o.sv : o.en}</span><span class="st"></span>`;
+  b.onclick = () => { store.ops[o.key] = !on(o.key); if (store.ops[o.key]) delete store.ops[o.key]; persist(); applyOps(); };
+  $('opToggles').appendChild(b); togs[o.key] = b;
+}
+function setTog(b, v) { b.setAttribute('aria-checked', String(v)); b.querySelector('.st').textContent = v ? ktT('På', 'On') : ktT('Av', 'Off'); }
+function applyOps() {
+  for (const o of K.OPS) setTog(togs[o.key], on(o.key));
+  setTog($('togSay'), store.say);
+  for (const b of document.querySelectorAll('[data-f]')) b.classList.toggle('off', !on(b.dataset.f));
+  $('grid').classList.toggle('noCol1', !['add', 'sub', 'mul', 'div'].some(on));
+  $('grid').classList.toggle('noCol2', !['paren', 'sqrt', 'pow'].some(on));
+}
+$('togSay').onclick = () => { store.say = !store.say; persist(); applyOps(); };
+$('btnOps').onclick = () => $('opsDlg').showModal();
+$('btnOpsDone').onclick = () => $('opsDlg').close();
+$('btnAllOps').onclick = () => { store.ops = {}; persist(); applyOps(); ktToast(ktT('Alla räknesätt visas', 'All operations are shown')); };
+
+/* ---- the keyboard ---- */
+// Enter presses a button only when the person got there with Tab (or a switch); after a click it is "="
+let tabbed = false;
+document.addEventListener('pointerdown', () => { tabbed = false; }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbed = true; }, true);
+const KEYS = { '*': '×', x: '×', '/': '÷', ':': '÷', ',': '.', '.': '.', '+': '+', '-': '-', '^': '^', '(': '(', ')': ')', '=': '=' };
+document.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]') || ktStyr.learning || e.altKey) return;
+  if (e.target.closest && e.target.closest('input, textarea, select')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); $('btnUndo').click(); return; }
+  if (e.ctrlKey || e.metaKey) return;
+  const k = e.key;
+  if (k === 'Enter') {
+    const a = document.activeElement;
+    if (a && a.tagName === 'BUTTON' && (tabbed || a.classList.contains('ktFocus'))) return;
+    e.preventDefault(); press('='); return;
+  }
+  if (/^[0-9]$/.test(k)) { e.preventDefault(); press(k); return; }
+  if (KEYS[k]) { e.preventDefault(); press(KEYS[k]); return; }
+  if (k === 'Backspace') { e.preventDefault(); press('del'); return; }
+  if (k === 'Escape' || k === 'Delete') { e.preventDefault(); press('clear'); }
+});
+
+applyOps();
+render();
+</script>
+</body>
+</html>

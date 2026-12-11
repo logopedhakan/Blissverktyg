@@ -8,14 +8,14 @@
    version then replaces the old copy at the next visit. Only Kontoret's own
    copies (kontoret-…) are ever removed. */
 'use strict';
-const VERSION = '2026-12-11.2';
+const VERSION = '2026-12-11.3';
 const CACHE = 'kontoret-' + VERSION;
 const CORE = [
-  './', 'index.html', 'skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html', 'installningar.html',
+  './', 'index.html', 'skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html', 'kalkylator.html', 'installningar.html',
   'manifest.webmanifest', 'css/kt.css',
   'fonts/atkinson-hyperlegible-next-latin.woff2', 'fonts/atkinson-hyperlegible-next-latin-ext.woff2',
   'js/ikoner.js', 'js/kt.js', 'js/tal.js', 'js/styrning.js', 'js/flikar.js', 'js/pwa.js', 'js/zip.js',
-  'js/skriv-logik.js', 'js/almanacka-logik.js', 'js/gravyr-logik.js', 'js/bildspel-logik.js',
+  'js/skriv-logik.js', 'js/almanacka-logik.js', 'js/gravyr-logik.js', 'js/bildspel-logik.js', 'js/kalkylator-logik.js',
   'icons/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
 ];
 
