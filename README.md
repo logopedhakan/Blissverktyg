@@ -92,26 +92,13 @@ Kör dem efter ändringar i `js/shared/sv-morph.js`, `js/shared/blisstext.js`,
 `js/shared/skriv-glosor.js` eller Skriv i `js/editor/app.js`. Bland testerna finns
 Bliss-glosors 41 godkända meningar (`tests/fixtures/meningar.json`).
 
-## Kontoret — en egen app utan Bliss
+## Kontoret har flyttat
 
-`workbench/kontoret/` är en fristående, lättläst app med fem delar: **Skriv**
-(textredigerare med uppläsning, PDF och Word), **Bildspel**, **Almanacka**
-(dagsvy med veckodagsfärger, veckovy, möteslänkar och kalenderfil), **Gravyr**
-(gravyrkort för laser, SVG i millimeter) och **Kalkylator** (stora knappar,
-historik, räknesätt som kan döljas, svaret läses upp). Den har inga Blissymboler, ordlistor
-eller BCI-data, utan egna enkla bilder (CC BY 4.0). Den har uppläsning, läs vid
-muspekare, och styrning med en eller två brytare eller med ögonen.
-
-Kontoret har en egen service worker (bara mappen `kontoret/`), egna
-webbläsarnycklar (`kt-…`) och kan installeras som en egen app. Den publiceras på
-`…/Blissverktyg/kontoret/`. Testerna kör med Node:
-
-```bash
-node tests/kontoret.js
-```
-
-Höj `VERSION` i `workbench/kontoret/sw.js` vid varje ändring och lägg nya filer i
-`CORE` där. Testerna kontrollerar att alla filer finns med.
+Kontoret, den lättlästa appen utan Bliss (Skriv, Bildspel, Almanacka, Gravyr och
+Kalkylator), finns nu i ett eget repo: https://github.com/logopedhakan/kontoret,
+publicerat på https://logopedhakan.github.io/kontoret/. Den gamla adressen
+`…/Blissverktyg/kontoret/` skickar vidare dit, och det som är sparat följer med
+(samma webbplats).
 
 ## Skrivreglerna kommer från Bliss-glosor
 
