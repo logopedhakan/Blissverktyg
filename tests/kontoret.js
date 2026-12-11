@@ -27,6 +27,7 @@ const KtAlm = require(path.join(KT, 'js/almanacka-logik.js'));
 const KtGravyr = require(path.join(KT, 'js/gravyr-logik.js'));
 const KtBild = require(path.join(KT, 'js/bildspel-logik.js'));
 const KtKalk = require(path.join(KT, 'js/kalkylator-logik.js'));
+const { ktDiktText } = require(path.join(KT, 'js/diktering.js'));
 const { ktWords, ktWordAt, ktSpeakable } = require(path.join(KT, 'js/tal.js'));
 const { ktFileName, KT_DEFAULTS, ktSettings } = require(path.join(KT, 'js/kt.js'));
 const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
@@ -223,6 +224,47 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('paste: hidden signs are left out', KtKalk.cleanPaste('2*3+1', true, noMul), '23+1');
   check('paste after an answer starts anew', KtKalk.insert(r, '9').expr, '9');
 }
+/* ---- 9c. Dictation: what the heard words become ---- */
+{
+  const D = ktDiktText;
+  check('dictation: a capital first, spoken signs', D('', 'hej jag heter lisa punkt hur mår du frågetecken'), 'Hej jag heter lisa. Hur mår du?');
+  check('dictation: a space after the text before it', D('Hej', 'kom hit'), ' kom hit');
+  check('dictation: a new line, and a capital after it', D('Bra. ', 'tack ny rad vi ses'), 'Tack\nVi ses');
+  check('dictation: "komma" is a word, "kommatecken" a comma', D('', 'vi ska komma hem kommatecken sen äter vi'), 'Vi ska komma hem, sen äter vi');
+  check('dictation: a sign word inside another word stays', D('Det är ', 'utgångspunkt'), 'utgångspunkt');
+  check('dictation: English', D('', 'hello there full stop new paragraph bye', false), 'Hello there.\n\nBye');
+  check('dictation: nothing heard is nothing', D('x', '   '), '');
+  // every part where you write has a Diktera button
+  const parts = ['skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html'];
+  check('dictation: in every part where you write', parts.filter(p => !/id="btnDict"/.test(read(p)) || !/src="js\/diktering\.js"/.test(read(p)) || !/ktDikt\.button\(/.test(read(p))), []);
+  check('close buttons: settings, and the booking and file dialogs', [/id="btnClose"/.test(read('installningar.html')), /id="btnBookX"/.test(read('almanacka.html')), /id="btnFileX"/.test(read('almanacka.html'))], [true, true, true]);
+}
+/* ---- 9d. The almanac on mouse-over: the times say the times, the name says the name ---- */
+{
+  const alm = read('almanacka.html');
+  check('hover: the booking button says only its name', /what\.dataset\.speak = b\.text;/.test(alm) && /main\.dataset\.speak = b\.text;/.test(alm), true);
+  check('hover: start, length and end each say themselves', ['tRow start', 'tLen', 'tRow end'].every(c => new RegExp(`class="${c}" \\$\\{spk\\(`).test(alm)), true);
+  check('hover: the time line is read though hidden from screen readers', /id="ovPanel"[^>]*aria-hidden="true"[^>]*data-hover-read/.test(alm) && /data-hover-read/.test(read('js/tal.js')), true);
+  check('booking: the summary sits by the buttons, the time kind by "När?"', /<p id="bSummary" class="grow"/.test(alm) && /class="secHead">\s*<h3 id="whenHead"/.test(alm), true);
+}
+/* ---- 9e. Own pictures on bookings, and the calculator's digit size ---- */
+{
+  const A = require(path.join(KT, 'js/almanacka-logik.js'));
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  const own = A.cleanOwn([{ id: 'o-abc', name: ' Min  hund ', img: png }, { id: 'o-abc', img: png }, { id: 'x1', img: png },
+    { id: 'o-d', img: 'https://example.com/a.png' }, { id: 'o-e', img: 'data:image/svg+xml;base64,AAAA' }, { id: 'o-f', img: 'data:image/png;base64,' + 'A'.repeat(400001) }]);
+  check('own pictures: only real, small pictures with an own id', own, [{ id: 'o-abc', name: 'Min hund', img: png }]);
+  check('own pictures: a booking keeps an own picture that exists', A.cleanBookings([{ date: '2026-12-11', pic: 'o-abc' }, { date: '2026-12-11', pic: 'o-zzz' }], ['clock', 'o-abc']).map(b => b.pic), ['o-abc', '']);
+  check('own pictures: a name from the file, not from a camera', ['tandläkare.jpg', 'IMG_1234.JPG', 'Skärmavbild 2026-12-11.png', 'min_hund.png', '20261211_101010.jpg'].map(A.nameOfFile), ['tandläkare', '', '', 'min hund', '']);
+  check('own pictures: the file takes only the pictures in use', A.fileOf([{ pic: 'o-a' }], [{ id: 'o-a' }, { id: 'o-b' }]).own, [{ id: 'o-a' }]);
+  const m = A.mergeOwn([{ id: 'o-a', name: '', img: png }], [{ id: 'o-a', name: '', img: 'data:image/png;base64,QUJD' }, { id: 'o-b', name: '', img: png }], [{ pic: 'o-a' }, { pic: 'o-b' }, { pic: 'clock' }]);
+  check('own pictures: an opened file joins, the same picture once, a taken id renamed',
+    [m.own.length, m.bookings[0].pic !== 'o-a' && m.own.some(o => o.id === m.bookings[0].pic), m.bookings[1].pic, m.bookings[2].pic], [2, true, 'o-a', 'clock']);
+  const alm = read('almanacka.html');
+  check('own pictures: add, drop, paste and remove in the booking', [/className = 'addOwn'/, /'drop'/, /'paste'/, /id="btnOwnDel"/].map(r => r.test(alm)), [true, true, true, true]);
+  const kal = read('kalkylator.html');
+  check('calculator: smaller and bigger digits, kept', [/id="btnSmaller"/, /id="btnBigger"/, /var\(--ks,1\)/, /store\.size/].map(r => r.test(kal)), [true, true, true, true]);
+}
 /* ---- 10. The pictures ---- */
 {
   check('every content picture has Swedish and English words and a drawing', KT_PICTOS.filter(p => !p.sv || !p.en || !p.body).map(p => p.id), []);
@@ -246,7 +288,7 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('sw: every page is kept offline', pages.filter(p => !core.includes(p)), []);
   // every local file a page or the stylesheet loads is kept offline
   const used = new Set();
-  for (const p of pages) for (const m of read(p).matchAll(/(?:src|href)="([^"#?:]+)"/g)) used.add(m[1]);
+  for (const p of pages) for (const m of read(p).matchAll(/(?:src|href)="([^"#?:$]+)"/g)) used.add(m[1]);
   for (const m of read('css/kt.css').matchAll(/url\(\.\.\/([^)]+)\)/g)) used.add(m[1]);
   for (const m of read('manifest.webmanifest').matchAll(/"src": "([^"]+)"/g)) used.add(m[1]);
   check('sw: every file the pages use is in CORE', [...used].filter(f => !core.includes(f)).sort(), []);

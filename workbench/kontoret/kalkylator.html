@@ -33,17 +33,17 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
 /* the number */
 #display{grid-column:1 / 6;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:2px;min-width:0;padding:8px 20px 10px;
   background:var(--panel);border:2px solid var(--rule);border-radius:var(--r3);overflow:hidden}
-#prevLine{font-size:clamp(16px,2.6vh,24px);color:var(--dim);min-height:1.3em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#prevLine{font-size:calc(clamp(16px,2.6vh,24px) * var(--ks,1));color:var(--dim);min-height:1.3em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 #curLine{font-size:76px;font-weight:800;line-height:1.1;max-width:100%;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
 #display.err #curLine{color:var(--sel)}
 /* the keys */
 .key{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;border-radius:var(--r2);
-  font-size:clamp(26px,5.4vh,48px);font-weight:700;line-height:1}
+  font-size:calc(clamp(26px,5.4vh,48px) * var(--ks,1));font-weight:700;line-height:1}
 .key.num{border:3px solid var(--ok)}
-.key.op{font-size:clamp(30px,6.4vh,58px);font-weight:800;background:var(--panel-2)}
-.key.fn{font-size:clamp(26px,5.4vh,48px);font-weight:800;background:var(--panel-2)}
+.key.op{font-size:calc(clamp(30px,6.4vh,58px) * var(--ks,1));font-weight:800;background:var(--panel-2)}
+.key.fn{font-size:calc(clamp(26px,5.4vh,48px) * var(--ks,1));font-weight:800;background:var(--panel-2)}
 .key.zero{grid-column:span 2}
-.key.eq{grid-column:1 / 6;background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:clamp(34px,7vh,64px);font-weight:800}
+.key.eq{grid-column:1 / 6;background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:calc(clamp(34px,7vh,64px) * var(--ks,1));font-weight:800}
 .key.eq:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink));color:var(--on-accent)}
 /* what you do with the number */
 .side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:0;padding:4px;border-radius:var(--r2);
@@ -54,6 +54,8 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
 .side.amber{background:var(--amber);border-color:var(--amber);color:var(--panel)}
 .side.blue:hover,.side.red:hover,.side.amber:hover{filter:brightness(1.08)}
 .side.speak{border:3px solid var(--accent);color:var(--accent)}
+.sizeBtns{display:flex;gap:4px}
+.sizeBtns .kr:disabled{opacity:.4;cursor:default}
 /* the dialogs */
 .toggles{display:flex;flex-direction:column;gap:8px}
 #opToggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -84,7 +86,9 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
   .side{font-size:12px;padding:2px}
   .key.num{border-width:2px}
   body > header h1 .w{display:none}
-  #btnHist .w,#btnOps .w{display:none}
+  #btnHist .w,#btnOps .w,.sizeBtns .w{display:none}
+  /* the narrow sign columns: the biggest digits never wider than their key */
+  .key.op,.key.fn{font-size:min(calc(clamp(30px,6.4vh,58px) * var(--ks,1)), 10.5vw)}
 }
 </style>
 </head>
@@ -93,6 +97,10 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
   <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
   <h1><span class="ic" data-ic="calc"></span><span class="w" data-en="Calculator">Kalkylator</span></h1>
   <span class="grow"></span>
+  <div class="sizeBtns" role="group" aria-label="Siffrornas storlek" data-en-label="Size of the digits">
+    <button id="btnSmaller" type="button" class="kr" data-ic="smaller" data-en="Smaller" title="Mindre siffror" data-en-title="Smaller digits"><span class="w">Mindre</span></button>
+    <button id="btnBigger" type="button" class="kr" data-ic="bigger" data-en="Bigger" title="Större siffror" data-en-title="Bigger digits"><span class="w">Större</span></button>
+  </div>
   <button id="btnHist" type="button" class="kr" data-ic="history" data-en="History" aria-label="Historik" data-en-label="History"><span class="w">Historik</span></button>
   <button id="btnOps" type="button" class="kr" data-ic="calc" data-en="Operations" aria-label="Räknesätt" data-en-label="Operations"><span class="w">Räknesätt</span></button>
   <div class="ktEnd">
@@ -199,12 +207,13 @@ if (!sv) $('keyDot').textContent = '.';
 
 /* ---- what is kept: hidden signs, read the answer at once, the history ---- */
 const KEY = 'kt-kalkylator';
-let store = { ops: {}, say: false, hist: [] };
+let store = { ops: {}, say: false, hist: [], size: 2 };
 try {
   const s = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (s && typeof s === 'object') {
     if (s.ops && typeof s.ops === 'object') for (const o of K.OPS) if (s.ops[o.key] === false) store.ops[o.key] = false;
     store.say = s.say === true;
+    if (Number.isInteger(s.size) && s.size >= 0 && s.size <= 4) store.size = s.size;
     if (Array.isArray(s.hist)) store.hist = s.hist.filter(h => h && typeof h.expr === 'string' && typeof h.result === 'string' && /^[0-9.+\-×÷^()√e]{1,200}$/.test(h.expr + h.result)).slice(0, 50);
   }
 } catch (_) {}
@@ -214,9 +223,28 @@ const on = (f) => store.ops[f] !== false;
 /* ---- the number ---- */
 let st = { ...K.EMPTY };
 let undo = [];
+/* the size of the digits: five steps, the middle one as it was */
+const SIZES = [0.72, 0.86, 1, 1.18, 1.36];
+const ks = () => SIZES[store.size];
+function applySize() {
+  $('grid').style.setProperty('--ks', ks());
+  $('btnSmaller').disabled = store.size === 0;
+  $('btnBigger').disabled = store.size === SIZES.length - 1;
+  fit();
+}
+function setSize(d) {
+  const n = Math.max(0, Math.min(SIZES.length - 1, store.size + d));
+  if (n === store.size) return;
+  store.size = n; persist(); applySize();
+  ktToast(ktT(`Siffrornas storlek: ${n + 1} av ${SIZES.length}`, `Size of the digits: ${n + 1} of ${SIZES.length}`));
+}
+$('btnSmaller').onclick = () => setSize(-1);
+$('btnBigger').onclick = () => setSize(1);
 function fit() {
   const el = $('curLine');
-  let size = Math.min(76, Math.max(36, Math.round($('display').clientHeight * 0.5)));
+  // the number fills more of its box when bigger digits are chosen, but never more than fits
+  const h = $('display').clientHeight - $('prevLine').offsetHeight - 14;
+  let size = Math.max(22, Math.min(Math.round(76 * ks()), Math.round(h * 0.95), Math.max(36 * ks(), Math.round($('display').clientHeight * 0.5 * ks()))));
   el.style.fontSize = size + 'px';
   while (el.scrollWidth > el.clientWidth && size > 22) { size -= 4; el.style.fontSize = size + 'px'; }
 }
@@ -227,6 +255,7 @@ function render() {
   fit();
 }
 new ResizeObserver(fit).observe($('display'));
+applySize();
 function say() {
   if (st.error) return ktT('Det går inte att räkna ut. ', 'That cannot be worked out. ') + K.spoken(st.prev, sv);
   return st.done && st.prev ? K.spokenAnswer(st.prev, st.expr, sv) : K.spoken(st.expr, sv);

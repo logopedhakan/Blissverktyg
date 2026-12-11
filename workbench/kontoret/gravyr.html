@@ -27,6 +27,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 #panels{flex:1;min-height:0;overflow-y:auto;padding:2px}
 .pane{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r2);padding:12px}
 .pane textarea{width:100%;min-height:96px;font-size:19px;resize:vertical}
+.lblMic{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lbl{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600}
 .lbl .ic svg{width:20px;height:20px}
 .lbl output{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
@@ -83,7 +84,7 @@ select{width:100%}
     </div>
     <div id="panels">
       <div id="pText" class="pane" role="tabpanel" aria-labelledby="tabText">
-        <label class="lbl" for="txt"><span class="ic" data-ic="text"></span><span data-en="Text (a new line is a new row)">Text (ny rad blir ny rad)</span></label>
+        <div class="lblMic"><label class="lbl" for="txt"><span class="ic" data-ic="text"></span><span data-en="Text (a new line is a new row)">Text (ny rad blir ny rad)</span></label><button id="btnDict" type="button" class="sq" data-ic="mic" aria-label="Diktera" data-en-label="Dictate" data-tip="Diktera: prata, så skrivs orden" data-en-tip="Dictate: speak, and the words are written"></button></div>
         <textarea id="txt" spellcheck="true" placeholder="t.ex. Lisas nycklar" data-en-ph="e.g. Lisa's keys"></textarea>
         <div class="sl" data-id="txtH" data-icon="size" data-sv="Texthöjd (mm)" data-en-t="Text height (mm)" data-min="2" data-max="60" data-step="0.5"></div>
         <button id="btnFit" type="button" class="kr" data-ic="fullscreen" data-en="Make the text fit"><span class="w">Anpassa texten till kortet</span></button>
@@ -144,6 +145,7 @@ select{width:100%}
 <script src="js/styrning.js"></script>
 <script src="js/flikar.js"></script>
 <script src="js/pwa.js"></script>
+<script src="js/diktering.js"></script>
 <script src="js/gravyr-logik.js"></script>
 <script>
 'use strict';
@@ -208,6 +210,7 @@ function set(patch) { card = G.clean(Object.assign({}, card, patch)); syncContro
 
 /* ---- the controls ---- */
 $('txt').addEventListener('input', () => { card.text = $('txt').value.slice(0, 400); render(); });
+ktDikt.button($('btnDict'), () => $('txt'));
 $('font').onchange = () => set({ font: $('font').value });
 $('cutFrame').onchange = () => set({ cutFrame: $('cutFrame').checked });
 $('fmt').onchange = () => { const f = G.FORMATS[$('fmt').value]; if (f) set({ W: f[0], H: f[1] }); };

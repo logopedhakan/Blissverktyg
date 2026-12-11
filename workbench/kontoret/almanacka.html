@@ -146,8 +146,10 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 .add .ic svg{width:20px;height:20px}
 
 /* ---- the booking dialog: when on the left, what on the right ---- */
-#bookDlg{width:min(960px,96vw);padding:16px 20px}
-#bookDlg h2{margin-bottom:10px}
+#bookDlg{width:min(960px,96vw);padding:12px 20px}
+#bookDlg h2{margin-bottom:6px}
+.secHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.secHead h3{margin:0 !important}
 .dlgGrid{display:grid;grid-template-columns:430px minmax(0,1fr);gap:22px}
 .dlgGrid h3{display:flex;align-items:center;gap:7px;font-size:17px;margin:0 0 8px}
 .dlgGrid h3 .ic svg{width:22px;height:22px;color:var(--accent)}
@@ -158,13 +160,13 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 #bDayLabel b{font-size:21px}
 #bDayLabel span{font-size:16px;font-weight:600}
 #bDayLabel em{font-style:normal;font-size:13.5px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--panel);color:var(--accent)}
-.otherDate{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:6px 0 10px;font-size:14px;color:var(--dim)}
+.otherDate{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:6px 0 8px;font-size:14px;color:var(--dim)}
 .otherDate input{min-height:40px;padding:4px 8px}
-#timeKind{margin-bottom:10px}
+#timeKind{flex:0 1 270px}
 #timeKind button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
 .pickers{display:flex;align-items:center;justify-content:center;gap:8px}
 .pickers[hidden],.lens[hidden]{display:none}
-.tp{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 10px 8px;border:2px solid var(--rule);border-radius:var(--r3);background:var(--panel-2)}
+.tp{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 10px 6px;border:2px solid var(--rule);border-radius:var(--r3);background:var(--panel-2)}
 .tpHead{display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px}
 .tpHead .ic svg{width:22px;height:22px}
 #tpStart .tpHead .ic{color:var(--ok)}
@@ -175,23 +177,45 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 .tpGrid input{width:62px;height:50px;padding:0;text-align:center;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
 .tpGrid .colon{font-size:28px;font-weight:700}
 .tpTo{font-size:26px;color:var(--dim)}
-.lens{margin-top:10px}
+.lens{margin-top:8px}
 .lens .lensHead{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600;margin-bottom:4px}
 .lens .lensHead .ic svg{width:20px;height:20px}
 .lens .seg button{padding:4px 2px;font-size:14px;font-weight:600}
-#bSummary{margin:10px 0 0;padding:8px 12px;border-radius:var(--r2);background:var(--accent-soft);font-size:16px;font-weight:600;line-height:1.35;min-height:44px}
+#bSummary{margin:0;padding:6px 12px;border-radius:var(--r2);background:var(--accent-soft);font-size:15.5px;font-weight:600;line-height:1.3;min-height:44px;min-width:220px;display:flex;align-items:center}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:14.5px;font-weight:600}
 .lblIc{display:inline-flex;align-items:center;gap:6px}
 .lblIc .ic svg{width:20px;height:20px}
 #bText{width:100%;font-size:19px}
-#pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px;margin:6px 0 10px;max-height:228px;overflow:auto;padding:2px}
+.withMic{display:flex;gap:6px;align-items:stretch}
+.withMic input{flex:1;min-width:0}
+#pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px;margin:6px 0 10px;max-height:168px;overflow:auto;padding:2px}
 #pics button{display:flex;align-items:center;justify-content:center;padding:0;min-height:50px}
 #pics button .ic svg{width:30px;height:30px}
 #pics button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
+#pics .addOwn{grid-column:span 2;gap:5px;font-size:13.5px;font-weight:700;padding:0 6px}
+#pics .addOwn .ic svg{width:24px;height:24px}
+#pics.drop{outline:3px dashed var(--accent);outline-offset:2px}
+.fld.picRow{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+#btnOwnDel{min-height:34px;padding:2px 10px;font-size:13.5px}
+#btnOwnDel[hidden]{display:none}
+/* an own picture: a photo, cut to a square with round corners */
+img.own{display:block;flex:none;object-fit:cover;border-radius:7px;background:#fff}
+#pics img.own{width:42px;height:42px}
+.what .pic img.own{width:56px;height:56px}
+.bookMain .pic img.own{width:34px;height:34px}
+#tl .blk img.own{width:18px;height:18px;border-radius:4px}
 .linkRow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
 .linkRow .fld{flex:1;min-width:200px}
 #btnDelete[hidden]{display:none}
-#bookDlg .dlgBtns{margin-top:12px}
+#bookDlg .dlgBtns{margin-top:10px;padding-top:10px}
+/* low screens (a laptop with the browser's bars): the time pickers and pictures a little smaller, still without scrolling */
+@media (max-height:700px) and (min-width:701px){
+  #bookDlg{padding:10px 18px;max-height:96vh}
+  .tpGrid input{height:44px;font-size:26px}
+  .tpGrid .colon{font-size:24px}
+  #pics{max-height:112px}
+  .otherDate{margin:4px 0 6px}
+}
 /* the file dialog */
 .files{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .files .kb{min-height:76px}
@@ -204,6 +228,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
   .dayHead .dn{font-size:14.5px}
   .bookMain{padding:5px 6px}
   .bookMain .pic svg{width:26px;height:26px}
+  .bookMain .pic img.own{width:28px;height:28px}
   .bookMain .tx{font-size:14.5px}
   .add .w{display:none}
   .wd .wn{font-size:15px}
@@ -239,11 +264,20 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
   .acts{grid-column:2;grid-row:1}
   .what{grid-column:1 / -1;min-height:52px;padding:4px 2px}
   .what .pic svg{width:44px;height:44px}
+  .what .pic img.own{width:46px;height:46px}
   .what .tx{font-size:19px}
   #weekView{grid-template-columns:1fr}
   .books{overflow:visible}
   .add .w{display:inline}
   #bookDlg{padding:12px}
+  /* phones: "Med tid / Hela dagen" on its own row under "När?"; the summary above the buttons */
+  .secHead{flex-wrap:wrap}
+  #timeKind{flex:1 1 100%}
+  #bookDlg .dlgBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #bookDlg .dlgBtns > *{min-width:0;justify-content:center}
+  #bookDlg .dlgBtns .kr{padding-left:6px;padding-right:6px;gap:5px;white-space:nowrap}
+  #bSummary{grid-column:1 / -1;order:-1}
+  #btnDelete{grid-column:1 / -1}
   .pickers{gap:6px}
   .tpTo{display:none}
   .tp{padding:5px 6px 6px}
@@ -290,7 +324,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
       </div>
       <ol id="agenda"></ol>
     </section>
-    <aside id="ovPanel" class="panel" aria-hidden="true">
+    <aside id="ovPanel" class="panel" aria-hidden="true" data-hover-read>
       <h2><span class="ic" data-ic="clock"></span><span data-en="The day in time">Dagen i tid</span></h2>
       <div id="tl"></div>
     </aside>
@@ -299,20 +333,22 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 </main>
 
 <dialog id="bookDlg" aria-labelledby="bookHead">
-  <h2 id="bookHead">Ny bokning</h2>
+  <h2 id="bookHead"><span id="bookHeadT">Ny bokning</span><button type="button" class="sq dlgX" id="btnBookX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
   <div class="dlgGrid">
     <section aria-labelledby="whenHead">
-      <h3 id="whenHead"><span class="ic" data-ic="clock"></span><span data-en="When?">När?</span></h3>
+      <div class="secHead">
+        <h3 id="whenHead"><span class="ic" data-ic="clock"></span><span data-en="When?">När?</span></h3>
+        <div class="seg" id="timeKind" role="group" aria-label="Tid" data-en-label="Time">
+          <button id="kTime" type="button" data-ic="clock" data-en="At a time"><span class="w">Med tid</span></button>
+          <button id="kAll" type="button" data-ic="sun" data-en="All day"><span class="w">Hela dagen</span></button>
+        </div>
+      </div>
       <div class="dayPick">
         <button id="bPrevDay" type="button" data-ic="left" aria-label="Dagen före" data-en-label="The day before" data-tip="Dagen före" data-en-tip="The day before"></button>
         <div id="bDayLabel" aria-live="polite"></div>
         <button id="bNextDay" type="button" data-ic="right" aria-label="Dagen efter" data-en-label="The day after" data-tip="Dagen efter" data-en-tip="The day after"></button>
       </div>
       <label class="otherDate"><span data-en="Another date">Annat datum</span><input id="bDate" type="date"></label>
-      <div class="seg" id="timeKind" role="group" aria-label="Tid" data-en-label="Time">
-        <button id="kTime" type="button" data-ic="clock" data-en="At a time"><span class="w">Med tid</span></button>
-        <button id="kAll" type="button" data-ic="sun" data-en="All day"><span class="w">Hela dagen</span></button>
-      </div>
       <div class="pickers" id="pickers">
         <div class="tp" id="tpStart" role="group" aria-labelledby="tpStartHead">
           <div class="tpHead" id="tpStartHead"><span class="ic" data-ic="play"></span><span data-en="Starts">Börjar</span></div>
@@ -348,13 +384,13 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
         <div class="lensHead" id="lensHead"><span class="ic" data-ic="clock"></span><span data-en="How long?">Hur länge?</span></div>
         <div class="seg" id="lensSeg" role="group" aria-labelledby="lensHead"></div>
       </div>
-      <p id="bSummary" aria-live="polite"></p>
     </section>
     <section aria-labelledby="whatHead">
       <h3 id="whatHead"><span class="ic" data-ic="text"></span><span data-en="What?">Vad?</span></h3>
-      <label class="fld"><span data-en="What will happen?">Vad ska hända?</span>
-        <input id="bText" type="text" autocomplete="off" maxlength="500" placeholder="t.ex. Till tandläkaren" data-en-ph="e.g. To the dentist"></label>
-      <div class="fld" style="margin-top:10px"><span class="lblIc" id="picsHead"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span></div>
+      <div class="fld"><label for="bText" data-en="What will happen?">Vad ska hända?</label>
+        <div class="withMic"><input id="bText" type="text" autocomplete="off" maxlength="500" placeholder="t.ex. Till tandläkaren" data-en-ph="e.g. To the dentist"><button id="btnDict" type="button" class="sq" data-ic="mic" aria-label="Diktera" data-en-label="Dictate" data-tip="Diktera: prata, så skrivs orden" data-en-tip="Dictate: speak, and the words are written"></button></div></div>
+      <div class="fld picRow" style="margin-top:10px"><span class="lblIc" id="picsHead"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span>
+        <button id="btnOwnDel" type="button" class="kr" data-ic="delete" data-en="Remove my picture" hidden title="Ta bort den egna bilden från almanackan" data-en-title="Remove your own picture from the calendar"><span class="w">Ta bort min bild</span></button></div>
       <div id="pics" role="group" aria-labelledby="picsHead"></div>
       <div class="linkRow">
         <label class="fld"><span class="lblIc"><span class="ic" data-ic="link"></span><span data-en="Meeting link (if any)">Möteslänk (om det finns)</span></span>
@@ -365,7 +401,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
   </div>
   <div class="dlgBtns">
     <button id="btnDelete" type="button" class="kr danger" data-ic="delete" data-en="Delete" hidden><span class="w">Ta bort</span></button>
-    <span class="grow"></span>
+    <p id="bSummary" class="grow" aria-live="polite"></p>
     <button id="btnSpeakBook" type="button" class="kr" data-ic="speak" data-en="Read aloud"><span class="w">Läs upp</span></button>
     <button id="btnCancel" type="button" class="kr" data-ic="close" data-en="Cancel"><span class="w">Avbryt</span></button>
     <button id="btnSave" type="button" class="kr primary" data-ic="check" data-en="Save"><span class="w">Spara</span></button>
@@ -373,7 +409,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 </dialog>
 
 <dialog id="fileDlg" aria-labelledby="fileHead">
-  <h2 id="fileHead"><span class="ic" data-ic="save"></span><span data-en="Files">Filer</span></h2>
+  <h2 id="fileHead"><span class="ic" data-ic="save"></span><span data-en="Files">Filer</span><button type="button" class="sq dlgX" id="btnFileX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
   <div class="files">
     <button id="btnSaveFile" type="button" class="kb" data-ic="save" data-en="Save"><span class="w">Spara</span></button>
     <button id="btnOpenFile" type="button" class="kb" data-ic="open" data-en="Open"><span class="w">Öppna</span></button>
@@ -388,6 +424,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 10px}
 <script src="js/tal.js"></script>
 <script src="js/styrning.js"></script>
 <script src="js/pwa.js"></script>
+<script src="js/diktering.js"></script>
 <script src="js/almanacka-logik.js"></script>
 <script>
 'use strict';
@@ -396,7 +433,15 @@ const $ = (id) => document.getElementById(id);
 const A = KtAlm;
 const sv = ktSv();
 const PICS = KT_PICTOS.map(p => p.id);
-const picName = (id) => { const p = KT_PICTOS.find(x => x.id === id); return p ? (sv ? p.sv : p.en) : ''; };
+const ownOf = (id) => A.isOwn(id) ? alm.own.find(o => o.id === id) : null;
+const picName = (id) => { const o = ownOf(id); if (o) return o.name; const p = KT_PICTOS.find(x => x.id === id); return p ? (sv ? p.sv : p.en) : ''; };
+/* a booking's picture: one of the app's, or an own picture (a photo) */
+function picHtml(id, cls = 'pic ic') {
+  if (!id) return '';
+  const o = ownOf(id);
+  if (o) return `<span class="${cls.replace(/\bic\b/, '').trim() || 'pic'}"><img class="own" src="${o.img}" alt=""></span>`;
+  return `<span class="${cls}">${ktIcon(id)}</span>`;
+}
 const MON = sv ? A.MON_SV : A.MON_EN;
 const DAYN = sv ? A.DAY_SV : A.DAY_EN;
 const SHORT = sv ? ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -407,8 +452,12 @@ const nowMin = (now) => now.getHours() * 60 + now.getMinutes();
 
 /* ---- the almanac, kept in this browser ---- */
 const KEY = 'kt-almanacka', VKEY = 'kt-almanacka-vy';
-let alm = { v: 1, bookings: [] };
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.bookings)) alm.bookings = A.cleanBookings(s.bookings, PICS); } catch (_) {}
+let alm = { v: 1, bookings: [], own: [] };
+const picIds = () => PICS.concat(alm.own.map(o => o.id));
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s && Array.isArray(s.bookings)) { alm.own = A.cleanOwn(s.own); alm.bookings = A.cleanBookings(s.bookings, picIds()); }
+} catch (_) {}
 let warned = false;
 function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(alm)); }
@@ -469,9 +518,9 @@ $('toToday').onclick = () => { sel = dayOnly(new Date()); render(); };
 
 /* ---- the chosen day ---- */
 function chipOf(b, st, now) {
-  if (st === 'now') return `<span class="chip now">${ktT('Pågår nu', 'Going on now')}</span>`;
-  if (st === 'soon') { const n = A.minutes(b.time) - nowMin(now); return `<span class="chip soon">${ktT(`Om ${n} min`, `In ${n} min`)}</span>`; }
-  if (st === 'past' && b.date === A.isoDay(now)) return `<span class="chip past"><span class="ic">${ktIcon('check')}</span>${ktT('Klart', 'Done')}</span>`;
+  if (st === 'now') return `<span class="chip now" data-speak="${ktT('Pågår nu', 'Going on now')}">${ktT('Pågår nu', 'Going on now')}</span>`;
+  if (st === 'soon') { const n = A.minutes(b.time) - nowMin(now); return `<span class="chip soon" data-speak="${ktT(`Börjar om ${n} minuter`, `Starts in ${n} minutes`)}">${ktT(`Om ${n} min`, `In ${n} min`)}</span>`; }
+  if (st === 'past' && b.date === A.isoDay(now)) return `<span class="chip past" data-speak="${ktT('Klart', 'Done')}"><span class="ic">${ktIcon('check')}</span>${ktT('Klart', 'Done')}</span>`;
   return '';
 }
 function cardOf(b, now) {
@@ -479,22 +528,25 @@ function cardOf(b, now) {
   const li = document.createElement('li');
   li.className = 'bk st-' + st; li.dataset.id = b.id;
   let when;
-  if (!b.time) when = `<div class="allDay"><span class="ic">${ktIcon('sun')}</span>${ktT('Hela dagen', 'All day')}</div>`;
+  // read on mouse-over: each part of the time says only itself
+  const spk = (t) => `data-speak="${ktEsc(t)}"`;
+  if (!b.time) when = `<div class="allDay" ${spk(ktT('Hela dagen', 'All day'))}><span class="ic">${ktIcon('sun')}</span>${ktT('Hela dagen', 'All day')}</div>`;
   else {
-    when = `<div class="tRow start"><span class="ic">${ktIcon('play')}</span><span class="lb">${ktT('Börjar', 'Starts')}</span><b>${b.time}</b></div>`;
+    when = `<div class="tRow start" ${spk(ktT(`Börjar klockan ${b.time}`, `Starts at ${b.time}`))}><span class="ic">${ktIcon('play')}</span><span class="lb">${ktT('Börjar', 'Starts')}</span><b>${b.time}</b></div>`;
+    const len = b.end ? A.durationText(A.minutes(b.end) - A.minutes(b.time), sv) : '';
     when += b.end
-      ? `<div class="tLen">${ktEsc(A.durationText(A.minutes(b.end) - A.minutes(b.time), sv))}</div>` +
-        `<div class="tRow end"><span class="ic">${ktIcon('flag')}</span><span class="lb">${ktT('Slutar', 'Ends')}</span><b>${b.end}</b></div>`
-      : `<div class="tLen">${ktT('Ingen sluttid', 'No end time')}</div>`;
+      ? `<div class="tLen" ${spk(ktT('Det tar ', 'It takes ') + len)}>${ktEsc(len)}</div>` +
+        `<div class="tRow end" ${spk(ktT(`Slutar klockan ${b.end}`, `Ends at ${b.end}`))}><span class="ic">${ktIcon('flag')}</span><span class="lb">${ktT('Slutar', 'Ends')}</span><b>${b.end}</b></div>`
+      : `<div class="tLen" ${spk(ktT('Ingen sluttid', 'No end time'))}>${ktT('Ingen sluttid', 'No end time')}</div>`;
   }
-  li.innerHTML = `<div class="when">${when}</div>`;
+  li.innerHTML = `<div class="when" ${spk(A.whenText(b.time, b.end, sv))}>${when}</div>`;
   const what = document.createElement('button');
   what.type = 'button'; what.className = 'what'; what.dataset.key = 'w' + b.id;
-  what.innerHTML = (b.pic ? `<span class="pic ic">${ktIcon(b.pic)}</span>` : '') +
+  what.innerHTML = picHtml(b.pic) +
     `<span class="txw"><span class="tx">${ktEsc(b.text)}</span>${chipOf(b, st, new Date())}</span>`;
   what.title = ktT('Tryck för att ändra', 'Press to change');
   what.setAttribute('aria-label', `${b.text}. ${A.whenText(b.time, b.end, sv)} ${ktT('Tryck för att ändra.', 'Press to change.')}`);
-  what.dataset.speak = `${b.text}. ${A.whenText(b.time, b.end, sv)}`;
+  what.dataset.speak = b.text;
   what.onclick = () => openBook(b);
   li.appendChild(what);
   const acts = document.createElement('div'); acts.className = 'acts';
@@ -592,7 +644,8 @@ function renderTimeline(list, now, isToday) {
     el.style.height = `calc(${((endOf(b) - A.minutes(b.time)) / span * 100).toFixed(3)}% - 2px)`;
     el.style.left = `calc(40px + (100% - 40px) * ${(j * w / 100).toFixed(4)})`;
     el.style.width = `calc((100% - 40px) * ${(w / 100).toFixed(4)} - 3px)`;
-    el.innerHTML = (b.pic ? `<span class="ic">${ktIcon(b.pic)}</span>` : '') + `<span>${b.time}</span>`;
+    el.innerHTML = picHtml(b.pic, 'ic') + `<span data-speak="${ktEsc(ktT(`Börjar klockan ${b.time}`, `Starts at ${b.time}`))}">${b.time}</span>`;
+    el.dataset.speak = b.text;
     el.title = `${b.text}. ${A.whenText(b.time, b.end, sv)}`;
     el.onclick = () => { const c = document.querySelector(`.bk[data-id="${b.id}"] .what`); if (c) { c.scrollIntoView({ block: 'nearest' }); c.focus(); } };
     tl.appendChild(el);
@@ -619,7 +672,7 @@ function renderWeek() {
     head.innerHTML = `<span class="band"></span><span class="dn">${cap(DAYN[i])}</span>` +
       `<span class="dd">${d.getDate()} ${MON[d.getMonth()]}${iso === today ? ' · ' + ktT('idag', 'today') : ''}</span>`;
     head.title = ktT('Visa dagen', 'Show the day');
-    head.dataset.speak = A.daySpoken(d, list, sv);
+    head.dataset.speak = [dayWords(d), iso === today ? ktT('idag', 'today') : '', list.length ? (list.length === 1 ? ktT('1 bokning', '1 booking') : `${list.length} ${ktT('bokningar', 'bookings')}`) : ktT('inget bokat', 'nothing booked')].filter(Boolean).join(', ');
     paint(head, d);
     head.onclick = () => { sel = d; setView('day'); };
     col.appendChild(head);
@@ -629,10 +682,10 @@ function renderWeek() {
       const el = document.createElement('div'); el.className = 'book';
       const main = document.createElement('button');
       main.type = 'button'; main.className = 'bookMain st-' + A.statusOf(b, now); main.dataset.key = 'b' + b.id;
-      main.innerHTML = `<span class="tm"><span class="ic">${ktIcon('clock')}</span>${ktEsc(A.timeText(b, sv))}</span>` +
-        `<span class="row">${b.pic ? `<span class="pic ic">${ktIcon(b.pic)}</span>` : ''}<span class="tx">${ktEsc(b.text)}</span></span>`;
+      main.innerHTML = `<span class="tm" data-speak="${ktEsc(A.whenText(b.time, b.end, sv))}"><span class="ic">${ktIcon('clock')}</span>${ktEsc(A.timeText(b, sv))}</span>` +
+        `<span class="row">${picHtml(b.pic)}<span class="tx">${ktEsc(b.text)}</span></span>`;
       main.title = ktT('Tryck för att ändra', 'Press to change');
-      main.dataset.speak = A.spokenOf(b, sv);
+      main.dataset.speak = b.text;
       main.onclick = () => openBook(b);
       el.appendChild(main);
       const link = A.cleanLink(b.link);
@@ -691,6 +744,26 @@ function renderPics() {
   none.setAttribute('aria-label', ktT('Ingen bild', 'No picture')); none.title = ktT('Ingen bild', 'No picture');
   none.onclick = () => { pic = ''; renderPics(); box.firstChild.focus(); };
   box.appendChild(none);
+  const add = document.createElement('button');
+  add.type = 'button'; add.className = 'addOwn';
+  add.innerHTML = `<span class="ic">${ktIcon('plus')}</span><span>${ktT('Egen bild', 'Own picture')}</span>`;
+  add.title = ktT('Välj ett eget foto eller en egen bild. Du kan också dra en bild hit, eller klistra in den.', 'Choose your own photo or picture. You can also drag a picture here, or paste it.');
+  add.onclick = pickOwn;
+  box.appendChild(add);
+  for (const o of alm.own) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-pressed', String(pic === o.id));
+    b.innerHTML = `<img class="own" src="${o.img}" alt="">`;
+    const lab = o.name ? ktT('Egen bild: ', 'Own picture: ') + o.name : ktT('Egen bild', 'Own picture');
+    b.setAttribute('aria-label', lab); b.title = lab;
+    b.onclick = () => {
+      pic = o.id; renderPics();
+      if (!$('bText').value.trim() && o.name) $('bText').value = o.name;
+      box.querySelector('[aria-pressed="true"]').focus();
+    };
+    box.appendChild(b);
+  }
+  $('btnOwnDel').hidden = !A.isOwn(pic);
   for (const p of KT_PICTOS) {
     const b = document.createElement('button');
     b.type = 'button'; b.setAttribute('aria-pressed', String(pic === p.id));
@@ -705,6 +778,74 @@ function renderPics() {
     box.appendChild(b);
   }
 }
+/* own pictures: made at most 256 px, so many fit in the browser */
+function readOwn(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\/(png|jpeg|gif|webp)$/.test(file.type)) return reject(new Error('type'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      let data = file.type === 'image/png' ? c.toDataURL('image/png') : '';
+      if (!data || data.length > 150000) {
+        // a photo: jpeg on white (a jpeg has no see-through parts)
+        const w = document.createElement('canvas'); w.width = c.width; w.height = c.height;
+        const g = w.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w.width, w.height); g.drawImage(c, 0, 0);
+        data = w.toDataURL('image/jpeg', 0.85);
+      }
+      resolve(data);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('read')); };
+    img.src = url;
+  });
+}
+async function addOwn(file) {
+  try {
+    const img = await readOwn(file);
+    let o = alm.own.find(x => x.img === img);
+    if (!o) {
+      if (alm.own.length >= 60) { ktToast(ktT('Det finns redan 60 egna bilder. Ta bort någon först.', 'There are already 60 own pictures. Remove one first.')); return; }
+      o = { id: 'o-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: A.nameOfFile(file.name), img };
+      alm.own.unshift(o);
+      persist();
+    }
+    pic = o.id; renderPics();
+    if (!$('bText').value.trim() && o.name) $('bText').value = o.name;
+    const sel = $('pics').querySelector('[aria-pressed="true"]'); if (sel) { sel.scrollIntoView({ block: 'nearest' }); sel.focus(); }
+  } catch (_) { ktToast(ktT('Det gick inte att läsa bilden. Välj en bild (png, jpg, gif eller webp).', 'The picture could not be read. Choose a picture (png, jpg, gif or webp).')); }
+}
+function pickOwn() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/gif,image/webp';
+  inp.onchange = () => { if (inp.files[0]) addOwn(inp.files[0]); };
+  inp.click();
+}
+$('pics').addEventListener('dragover', (e) => { e.preventDefault(); $('pics').classList.add('drop'); });
+$('pics').addEventListener('dragleave', () => $('pics').classList.remove('drop'));
+$('pics').addEventListener('drop', (e) => {
+  e.preventDefault(); $('pics').classList.remove('drop');
+  const f = [...(e.dataTransfer.files || [])].find(x => x.type.startsWith('image/'));
+  if (f) addOwn(f);
+});
+// a picture pasted while the booking is open becomes an own picture (text pastes as text)
+$('bookDlg').addEventListener('paste', (e) => {
+  const f = [...(e.clipboardData && e.clipboardData.files || [])].find(x => x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); addOwn(f); }
+});
+$('btnOwnDel').onclick = () => {
+  const o = ownOf(pic); if (!o) return;
+  const others = alm.bookings.filter(b => b.pic === o.id && b !== editing).length;
+  if (others && !confirm(others === 1
+    ? ktT('Bilden finns på en annan bokning också. Den försvinner där med. Ta bort bilden?', 'The picture is on another booking too. It goes from there as well. Remove the picture?')
+    : ktT(`Bilden finns på ${others} andra bokningar också. Den försvinner där med. Ta bort bilden?`, `The picture is on ${others} other bookings too. It goes from there as well. Remove the picture?`))) return;
+  alm.own = alm.own.filter(x => x.id !== o.id);
+  for (const b of alm.bookings) if (b.pic === o.id) b.pic = '';
+  pic = ''; persist(); renderPics(); render();
+  ktToast(ktT('Bilden är borttagen', 'The picture is removed'));
+};
 for (const n of LENS) {
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.len = String(n);
@@ -767,7 +908,7 @@ $('bDate').addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test($('
 function openBook(b, date) {
   editing = b;
   pic = b ? b.pic : '';
-  $('bookHead').textContent = b ? ktT('Ändra bokningen', 'Change the booking') : ktT('Ny bokning', 'New booking');
+  $('bookHeadT').textContent = b ? ktT('Ändra bokningen', 'Change the booking') : ktT('Ny bokning', 'New booking');
   bd.date = b ? b.date : date;
   bd.all = !!b && !b.time;
   bd.time = b && b.time ? b.time : A.suggestStart(bd.date);
@@ -779,7 +920,9 @@ function openBook(b, date) {
   $('bookDlg').showModal();
   $('bText').focus();
 }
-function closeBook() { ktTal.stop(); $('bookDlg').close(); }
+function closeBook() { ktTal.stop(); ktDikt.stop(); $('bookDlg').close(); }
+$('btnBookX').onclick = closeBook;
+ktDikt.button($('btnDict'), () => $('bText'));
 $('btnCancel').onclick = closeBook;
 $('bookDlg').addEventListener('cancel', (e) => { e.preventDefault(); closeBook(); });
 function fail(msg, id) { ktToast(msg); if (id) $(id).focus(); }
@@ -843,14 +986,17 @@ setInterval(tick, 20000);
 /* ---- files ---- */
 $('btnFiles').onclick = () => $('fileDlg').showModal();
 $('btnFilesDone').onclick = () => $('fileDlg').close();
-$('btnSaveFile').onclick = () => ktDownload(new Blob([JSON.stringify({ kontoret: 'almanacka', v: 1, bookings: alm.bookings })], { type: 'application/json' }), ktT('almanacka', 'calendar') + '.json');
+$('btnFileX').onclick = () => $('fileDlg').close();
+$('btnSaveFile').onclick = () => ktDownload(new Blob([JSON.stringify(A.fileOf(alm.bookings, alm.own))], { type: 'application/json' }), ktT('almanacka', 'calendar') + '.json');
 $('btnOpenFile').onclick = async () => {
   const f = await ktPickFile('.json,application/json');
   if (!f) return;
   try {
     const o = JSON.parse(f.text);
     if (!o || !Array.isArray(o.bookings)) throw new Error('not an almanac');
-    alm.bookings = A.cleanBookings(o.bookings, PICS);
+    const inc = A.cleanOwn(o.own);
+    const m = A.mergeOwn(alm.own, inc, A.cleanBookings(o.bookings, PICS.concat(inc.map(x => x.id))));
+    alm.own = m.own; alm.bookings = m.bookings;
     persist(); render(); $('fileDlg').close();
     ktToast(ktT('Almanackan är öppnad', 'The calendar is open'));
   } catch (_) { ktToast(ktT('Filen är inte en almanacka.', 'The file is not a calendar.')); }

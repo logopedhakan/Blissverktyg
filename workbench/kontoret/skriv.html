@@ -63,9 +63,10 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
 </header>
 <main>
   <div class="bar" role="toolbar" aria-label="Läsa och se" data-en-label="Read and view">
-    <div class="grp" role="group" aria-label="Läs upp" data-en-label="Read aloud">
+    <div class="grp" role="group" aria-label="Tal" data-en-label="Speech">
       <button id="btnRead" class="kb" type="button" data-ic="speak" data-en="Read aloud" title="Läs upp texten, eller det du har markerat (Alt+P)" data-en-title="Read the text aloud, or what you have selected (Alt+P)"><span class="w">Läs upp</span></button>
       <button id="btnWords" class="kb" type="button" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
+      <button id="btnDict" class="kb" type="button" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden där markören står (Alt+M)" data-en-title="Speak, and the words are written where the cursor is (Alt+M)"><span class="w">Diktera</span></button>
     </div>
     <div class="grp" role="group" aria-label="Textens storlek" data-en-label="Text size">
       <button id="btnSmaller" class="kb" type="button" data-ic="smaller" data-en="Smaller"><span class="w">Mindre</span></button>
@@ -104,6 +105,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
 <script src="js/styrning.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/zip.js"></script>
+<script src="js/diktering.js"></script>
 <script src="js/skriv-logik.js"></script>
 <script>
 'use strict';
@@ -167,6 +169,9 @@ const wordsBtn = ktTal.button($('btnWords'), readPart, { onword, onend: () => { 
 $('btnRead').addEventListener('click', () => { if (wordsBtn) wordsBtn.reset(); }, true);
 $('btnWords').addEventListener('click', () => { if (readBtn) readBtn.reset(); }, true);
 ktTal.hotkey(() => $('btnRead').click());
+// dictation: speak, and the words go where the cursor is; Alt+M starts and stops
+ktDikt.button($('btnDict'), () => ta);
+document.addEventListener('keydown', (e) => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyM') { e.preventDefault(); $('btnDict').click(); } });
 
 /* ---- writing ---- */
 function countText() {

@@ -1,7 +1,8 @@
 /* Kontoret — Almanacka's rules, without the page (2026-12-11), so node can test them:
    dates and weeks, times typed the way people write them, meeting links, the
    check of an opened file, and the calendar file (.ics).
-   A booking: { id, date: '2026-12-11', time: '10:00', end: '11:00', text, pic, link } */
+   A booking: { id, date: '2026-12-11', time: '10:00', end: '11:00', text, pic, link }
+   pic is one of the app's pictures, or an own picture's id ('o-…'). */
 'use strict';
 const KtAlm = (() => {
   const pad2 = (n) => String(n).padStart(2, '0');
@@ -101,6 +102,50 @@ const KtAlm = (() => {
     }
     return out;
   }
+  /* ---- own pictures: { id: 'o-…', name, img: 'data:image/…;base64,…' } ----
+     A picture must be a picture (data:image/… in base64), never a link, and small:
+     the app makes them at most 256 px, so a bigger one is not one it wrote. */
+  const OWN_IMG = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/;
+  const OWN_MAX = 60, OWN_BYTES = 400000;
+  const isOwn = (id) => typeof id === 'string' && /^o-[a-z0-9]{1,24}$/.test(id);
+  function cleanOwn(list) {
+    const out = [], seen = new Set();
+    if (!Array.isArray(list)) return out;
+    for (const o of list) {
+      if (out.length >= OWN_MAX) break;
+      if (!o || typeof o !== 'object' || !isOwn(o.id) || seen.has(o.id)) continue;
+      if (typeof o.img !== 'string' || o.img.length > OWN_BYTES || !OWN_IMG.test(o.img)) continue;
+      seen.add(o.id);
+      out.push({ id: o.id, name: typeof o.name === 'string' ? o.name.replace(/\s+/g, ' ').trim().slice(0, 60) : '', img: o.img });
+    }
+    return out;
+  }
+  /** a picture's name from its file: "tandläkare.jpg" → "tandläkare"; a camera's own names give '' */
+  function nameOfFile(fileName) {
+    const n = String(fileName || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!n || /^(img|dsc|dscn|pxl|photo|image|bild|screenshot|skärmavbild|whatsapp image)\b/i.test(n) || !/\p{L}{2}/u.test(n) || /\d{5,}/.test(n)) return '';
+    return n;
+  }
+  /** the almanac as a file: the bookings, and the own pictures they use */
+  function fileOf(bookings, own) {
+    const used = new Set(bookings.map(b => b.pic));
+    return { kontoret: 'almanacka', v: 1, bookings, own: own.filter(o => used.has(o.id)) };
+  }
+  /** an opened file: its own pictures join the ones there are (a new id if it is taken by another picture) */
+  function mergeOwn(have, incoming, bookings) {
+    const own = have.slice(), ids = new Set(have.map(o => o.id));
+    const rename = {};
+    for (const o of incoming) {
+      const same = have.find(h => h.img === o.img);
+      if (same) { rename[o.id] = same.id; continue; }
+      let id = o.id;
+      while (ids.has(id)) id = 'o-' + Math.random().toString(36).slice(2, 10);
+      ids.add(id); rename[o.id] = id;
+      if (own.length < OWN_MAX) own.push({ ...o, id });
+    }
+    return { own, bookings: bookings.map(b => isOwn(b.pic) ? { ...b, pic: rename[b.pic] || b.pic } : b) };
+  }
+
   /* ---- the day view and the time picker ---- */
 
   /* the weekday colours many Swedish schools and homes use, Monday first:
@@ -195,6 +240,7 @@ const KtAlm = (() => {
   }
   return { pad2, isoDay, fromIso, mondayOf, isoWeek, DAY_SV, DAY_EN, MON_SV, MON_EN, parseHM, hourAfter, minutes,
     cleanLink, meetKind, meetSoon, timeText, spokenOf, daySpoken, byTime, cleanBookings, toICS,
+    isOwn, cleanOwn, nameOfFile, fileOf, mergeOwn,
     DAY_COLORS, dayIndex, hmOf, addMin, stepHM, durationText, statusOf, relDay, whenText, suggestStart };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtAlm;

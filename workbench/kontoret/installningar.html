@@ -40,6 +40,12 @@ select{width:100%}
 .keyBox button.learning{background:#FFE066;color:#111;border-color:#111}
 .note{font-size:14.5px;color:var(--dim);line-height:1.45}
 #modeOpts{display:flex;flex-direction:column;gap:14px}
+/* phones: the Close button as a picture only, so the heading stays on one row */
+@media (max-width:520px){
+  #btnClose{width:48px;min-width:48px;padding:0;justify-content:center}
+  #btnClose .w{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  body > header h1 .ic{display:none}
+}
 @media (max-width:760px){
   html,body{height:auto} body{height:auto;min-height:100dvh;overflow:auto}
   main{grid-template-columns:1fr}
@@ -55,6 +61,7 @@ select{width:100%}
   <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
   <h1><span class="ic" data-ic="gear"></span><span data-en="Settings">Inställningar</span></h1>
   <span class="grow"></span>
+  <button id="btnClose" type="button" class="kr" data-ic="close" data-en="Close" title="Stäng inställningarna och gå tillbaka" data-en-title="Close the settings and go back"><span class="w">Stäng</span></button>
   <div class="ktEnd">
     <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
   </div>
@@ -81,6 +88,7 @@ select{width:100%}
       </div>
       <button id="btnTry" type="button" class="kr" data-ic="play" data-en="Try the voice"><span class="w">Prova rösten</span></button>
       <p class="note" id="voiceNote" data-en="The voices are the ones on this device. On Windows, more voices are added under Settings → Time and language → Speech. Edge has natural voices too. Alt+P reads aloud or stops, in every part.">Rösterna är de som finns på den här enheten. I Windows lägger du till fler under Inställningar → Tid och språk → Tal. Edge har också naturliga röster. Alt+P läser upp eller stoppar, i alla delar.</p>
+      <p class="note" data-en="Dictation (the microphone button) works in Chrome, Edge and Safari and needs the internet: the browser sends the sound to Google, Microsoft or Apple to make it text. Say “full stop”, “comma”, “question mark” or “new line” for signs.">Diktering (mikrofonknappen) fungerar i Chrome, Edge och Safari och behöver internet: webbläsaren skickar ljudet till Google, Microsoft eller Apple för att göra det till text. Säg ”punkt”, ”kommatecken”, ”frågetecken” eller ”ny rad” för tecken.</p>
     </section>
     <section id="pLook" class="pane" role="tabpanel" aria-labelledby="tabLook" hidden>
       <h2><span class="ic" data-ic="contrast"></span><span data-en="Colours">Färger</span></h2>
@@ -139,6 +147,12 @@ select{width:100%}
 ktStart();
 const $ = (id) => document.getElementById(id);
 const S = () => ktSettings.get();
+// Close: back to the part you came from, or to the start page
+$('btnClose').onclick = () => {
+  let back = false;
+  try { const r = new URL(document.referrer); back = r.origin === location.origin && r.pathname.startsWith(location.pathname.replace(/[^/]*$/, '')) && !/installningar\.html$/.test(r.pathname); } catch (_) {}
+  if (back && history.length > 1) history.back(); else location.href = 'index.html';
+};
 const sec = (ms) => (ms / 1000).toFixed(ms % 1000 ? (ms % 100 ? 2 : 1) : 0).replace('.', ktSv() ? ',' : '.') + ' s';
 
 /* ---- reading aloud ---- */
