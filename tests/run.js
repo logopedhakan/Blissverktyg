@@ -1291,6 +1291,16 @@ const asyncChecks = (async () => {
     [true, true, false, true]);
 }
 
+/* ---------- 11a. Bildspel: pasted text ends with a space, the caret after it (2026-12-11) ---------- */
+{
+  const bp = read('bildspel.html');
+  const body = bp.slice(bp.indexOf('function pasteText(t)'), bp.indexOf('async function pasteClip()'));
+  const text0 = (old, t) => Function('t', 'old', 'const s = { text: old }; ' + body.match(/  s\.text = (.*);\n/)[0] + ' return s.text;')(t, old);
+  check('Bildspel: pasted text gets a space after it, so typing goes straight on',
+    [text0('', 'katt'), text0('hund ', 'katt'), text0('hund', 'en\nkatt'), /f\.setSelectionRange\(f\.value\.length, f\.value\.length\)/.test(body)],
+    ['katt ', 'hund katt ', 'hund\nen\nkatt ', true]);
+}
+
 /* ---------- 11b. tabs instead of long scrolls (2026-12-10): js/shared/flikar.js ---------- */
 {
   const fl = read('js/shared/flikar.js'), base = read('css/wb-base.css'), sw = read('sw.js');
