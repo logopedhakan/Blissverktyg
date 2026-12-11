@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontoret</title>
+<meta name="description" content="Kontoret: skriv, gör bildspel, håll ordning på veckan och gör gravyrkort. Lättläst, med uppläsning.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5A96">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/kt.css">
+<style>
+/* the start page: four big doors, a picture and a word on each */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:8px 18px 18px}
+.hello{font-size:20px;text-align:center;max-width:40ch}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,220px));gap:18px;width:100%;justify-content:center}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 14px;min-height:200px;text-align:center;
+  background:var(--panel);border:2px solid var(--rule);border-radius:20px;box-shadow:var(--shadow-1);color:var(--ink);text-decoration:none;
+  transition:transform var(--ease),border-color var(--ease),box-shadow var(--ease)}
+.card:hover,.card:focus-visible{border-color:var(--accent);box-shadow:var(--shadow-2);transform:translateY(-2px)}
+.card .ic svg{width:76px;height:76px;color:var(--accent)}
+.card h2{font-size:24px}
+.card p{font-size:15px;color:var(--dim);line-height:1.35}
+.more{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.more .kr{min-height:52px;padding:8px 18px}
+@media (max-width:980px){#cards{grid-template-columns:repeat(2,minmax(0,260px))}.card{min-height:170px}}
+@media (max-width:520px){
+  #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card{min-height:150px;padding:16px 8px;gap:6px}.card .ic svg{width:56px;height:56px}.card h2{font-size:20px}.card p{display:none}
+  .hello{font-size:17px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="ic" data-ic="kontoret"></span>Kontoret</h1>
+  <span class="grow"></span>
+  <div class="ktEnd">
+    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
+    <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
+  </div>
+</header>
+<main>
+  <p class="hello" data-en="What do you want to do?">Vad vill du göra?</p>
+  <nav id="cards" aria-label="Delarna" data-en-label="The parts">
+    <a class="card" href="skriv.html"><span class="ic" data-ic="write"></span><h2 data-en="Write">Skriv</h2><p data-en="Write a text and hear it read aloud">Skriv en text och lyssna på den</p></a>
+    <a class="card" href="bildspel.html"><span class="ic" data-ic="show"></span><h2 data-en="Slideshow">Bildspel</h2><p data-en="Pictures and text, one slide at a time">Bilder och text, en sida i taget</p></a>
+    <a class="card" href="almanacka.html"><span class="ic" data-ic="calendar"></span><h2 data-en="Calendar">Almanacka</h2><p data-en="What happens this week">Det som händer i veckan</p></a>
+    <a class="card" href="gravyr.html"><span class="ic" data-ic="tag"></span><h2 data-en="Engraving tag">Gravyr</h2><p data-en="Tags for a laser">Brickor och skyltar för laser</p></a>
+  </nav>
+  <div class="more">
+    <a class="btn kr" href="installningar.html" data-ic="gear" data-en="Settings"><span class="w">Inställningar</span></a>
+    <button id="installApp" type="button" class="kr" data-ic="install" data-en="Install as an app" hidden><span class="w">Installera som app</span></button>
+  </div>
+</main>
+<footer data-en="Kontoret · 2026 AnyCom AB · code and pictures CC BY 4.0 · typeface Atkinson Hyperlegible (SIL OFL 1.1)">Kontoret · 2026 AnyCom AB · kod och bilder CC BY 4.0 · typsnitt Atkinson Hyperlegible (SIL OFL 1.1)</footer>
+
+<script src="js/ikoner.js"></script>
+<script src="js/kt.js"></script>
+<script src="js/tal.js"></script>
+<script src="js/styrning.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+'use strict';
+ktStart();
+ktTal.hotkey(() => ktTal.speak(ktT('Vad vill du göra? Skriv, Bildspel, Almanacka eller Gravyr.', 'What do you want to do? Write, Slideshow, Calendar or Engraving tag.')));
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontoret — Inställningar</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5A96">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/kt.css">
+<style>
+/* the settings: they hold in every part of Kontoret, at once */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+main{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,720px);gap:18px;justify-content:center;padding:0 16px 12px}
+.tabs.vert{grid-auto-flow:row;grid-auto-columns:auto;align-content:start;align-self:start}
+.tabs.vert [role="tab"]{flex-direction:row;justify-content:flex-start;gap:10px;min-height:56px;padding:6px 14px;font-size:16px;text-align:left}
+.tabs.vert [role="tab"][aria-selected="true"]{box-shadow:var(--shadow-1),inset 4px 0 0 var(--accent)}
+#panels{min-height:0;overflow-y:auto;padding:2px}
+.pane{display:flex;flex-direction:column;gap:14px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r3);padding:18px}
+.pane h2{font-size:20px;display:flex;align-items:center;gap:8px}
+.lbl{display:flex;align-items:center;gap:6px;font-size:15.5px;font-weight:600}
+.lbl .ic svg{width:22px;height:22px}
+.lbl output{margin-left:auto;font-weight:700}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.choices button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;font-weight:600;min-height:76px}
+.choices button .ic svg{width:30px;height:30px}
+.choices button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);outline:2px solid var(--accent)}
+.choices button small{font-weight:400;font-size:13px;color:var(--dim);line-height:1.25}
+select{width:100%}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{flex:none;width:var(--target);padding:0;font-size:22px;font-weight:700}
+.stepper input{flex:1}
+.chk{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:var(--target)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.keyBox{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--rule);border-radius:var(--r2)}
+.keyBox kbd{font:700 20px/1.2 var(--font);padding:6px 10px;border:2px solid var(--line);border-radius:8px;text-align:center;background:var(--panel-2)}
+.keyBox button.learning{background:#FFE066;color:#111;border-color:#111}
+.note{font-size:14.5px;color:var(--dim);line-height:1.45}
+#modeOpts{display:flex;flex-direction:column;gap:14px}
+@media (max-width:760px){
+  html,body{height:auto} body{height:auto;min-height:100dvh;overflow:auto}
+  main{grid-template-columns:1fr}
+  .tabs.vert{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .tabs.vert [role="tab"]{flex-direction:column;justify-content:center;font-size:13px;padding:4px;text-align:center;gap:2px}
+  #panels{overflow:visible}
+  .keys{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
+  <h1><span class="ic" data-ic="gear"></span><span data-en="Settings">Inställningar</span></h1>
+  <span class="grow"></span>
+  <div class="ktEnd">
+    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
+  </div>
+</header>
+<main>
+  <div id="tabs" class="tabs vert" role="tablist" aria-orientation="vertical" aria-label="Inställningar" data-en-label="Settings">
+    <button id="tabSpeech" role="tab" aria-controls="pSpeech" aria-selected="true" data-ic="speak" data-en="Reading aloud"><span class="w">Uppläsning</span></button>
+    <button id="tabLook" role="tab" aria-controls="pLook" aria-selected="false" data-ic="contrast" data-en="Look and language"><span class="w">Utseende och språk</span></button>
+    <button id="tabSteer" role="tab" aria-controls="pSteer" aria-selected="false" data-ic="switch" data-en="Switches and eyes"><span class="w">Brytare och ögon</span></button>
+  </div>
+  <div id="panels">
+    <section id="pSpeech" class="pane" role="tabpanel" aria-labelledby="tabSpeech">
+      <h2><span class="ic" data-ic="speak"></span><span data-en="Reading aloud">Uppläsning</span></h2>
+      <label class="chk"><span class="lbl"><span class="ic" data-ic="hover"></span><span data-en="Read what the mouse points at">Läs upp det musen pekar på</span></span><input id="optHover" type="checkbox"></label>
+      <label class="lbl" for="voice"><span class="ic" data-ic="voice"></span><span data-en="Voice">Röst</span></label>
+      <select id="voice"></select>
+      <div>
+        <label class="lbl" for="rate"><span class="ic" data-ic="rate"></span><span data-en="Speed">Hastighet</span><output id="rateOut"></output></label>
+        <div class="stepper">
+          <button type="button" id="rateDown" aria-label="Långsammare" data-en-label="Slower">−</button>
+          <input id="rate" type="range" min="0.5" max="1.6" step="0.1">
+          <button type="button" id="rateUp" aria-label="Snabbare" data-en-label="Faster">+</button>
+        </div>
+      </div>
+      <button id="btnTry" type="button" class="kr" data-ic="play" data-en="Try the voice"><span class="w">Prova rösten</span></button>
+      <p class="note" id="voiceNote" data-en="The voices are the ones on this device. On Windows, more voices are added under Settings → Time and language → Speech. Edge has natural voices too. Alt+P reads aloud or stops, in every part.">Rösterna är de som finns på den här enheten. I Windows lägger du till fler under Inställningar → Tid och språk → Tal. Edge har också naturliga röster. Alt+P läser upp eller stoppar, i alla delar.</p>
+    </section>
+    <section id="pLook" class="pane" role="tabpanel" aria-labelledby="tabLook" hidden>
+      <h2><span class="ic" data-ic="contrast"></span><span data-en="Colours">Färger</span></h2>
+      <div class="choices" id="themes" role="group" aria-label="Färger" data-en-label="Colours">
+        <button type="button" data-theme-v="auto" data-ic="auto"><span class="w" data-en="As the computer">Som datorn</span></button>
+        <button type="button" data-theme-v="light" data-ic="sun"><span class="w" data-en="Light">Ljust</span></button>
+        <button type="button" data-theme-v="dark" data-ic="moon"><span class="w" data-en="Dark">Mörkt</span></button>
+        <button type="button" data-theme-v="contrast" data-ic="contrast"><span class="w" data-en="High contrast">Hög kontrast</span></button>
+      </div>
+      <label class="chk"><span class="lbl"><span class="ic" data-ic="calendar"></span><span data-en="Weekday colours in the calendar (Monday green, Tuesday blue …)">Veckodagsfärger i almanackan (måndag grön, tisdag blå …)</span></span><input id="optDayColors" type="checkbox"></label>
+      <h2><span class="ic" data-ic="language"></span><span data-en="Language">Språk</span></h2>
+      <div class="choices" id="langs" role="group" aria-label="Språk" data-en-label="Language">
+        <button type="button" data-lang="sv" lang="sv">Svenska</button>
+        <button type="button" data-lang="en" lang="en">English</button>
+      </div>
+    </section>
+    <section id="pSteer" class="pane" role="tabpanel" aria-labelledby="tabSteer" hidden>
+      <h2><span class="ic" data-ic="switch"></span><span data-en="How do you steer?">Hur styr du?</span></h2>
+      <div class="choices" id="modes" role="group" aria-label="Styrning" data-en-label="Steering">
+        <button type="button" data-mode="standard" data-ic="mouse"><span class="w" data-en="Mouse and keyboard">Mus och tangentbord</span></button>
+        <button type="button" data-mode="brytare2" data-ic="switch"><span class="w" data-en="Two switches">Två brytare</span><small data-en="Step and Confirm">Stega och Bekräfta</small></button>
+        <button type="button" data-mode="brytare1" data-ic="switch"><span class="w" data-en="One switch">En brytare</span><small data-en="It steps by itself">Stegar av sig själv</small></button>
+        <button type="button" data-mode="oga" data-ic="eye"><span class="w" data-en="Eye control">Ögonstyrning</span><small data-en="Rest the eyes on a button">Vila blicken på en knapp</small></button>
+      </div>
+      <div id="modeOpts">
+        <div class="keys" id="keysBox">
+          <div class="keyBox"><span class="lbl" data-en="Step">Stega</span><kbd id="stepKey"></kbd>
+            <button id="learnStep" type="button" class="kr" data-ic="keyboard" data-en="Choose key"><span class="w">Välj tangent</span></button></div>
+          <div class="keyBox"><span class="lbl" data-en="Confirm">Bekräfta</span><kbd id="okKey"></kbd>
+            <button id="learnOk" type="button" class="kr" data-ic="keyboard" data-en="Choose key"><span class="w">Välj tangent</span></button></div>
+        </div>
+        <div id="scanBox">
+          <label class="lbl" for="scanMs"><span class="ic" data-ic="clock"></span><span data-en="Time on each button">Tid på varje knapp</span><output id="scanOut"></output></label>
+          <div class="stepper"><button type="button" data-for="scanMs" data-d="-1" aria-label="Kortare" data-en-label="Shorter">−</button>
+            <input id="scanMs" type="range" min="500" max="6000" step="250"><button type="button" data-for="scanMs" data-d="1" aria-label="Längre" data-en-label="Longer">+</button></div>
+        </div>
+        <div id="dwellBox">
+          <label class="lbl" for="dwellMs"><span class="ic" data-ic="clock"></span><span data-en="Resting time">Vilotid</span><output id="dwellOut"></output></label>
+          <div class="stepper"><button type="button" data-for="dwellMs" data-d="-1" aria-label="Kortare" data-en-label="Shorter">−</button>
+            <input id="dwellMs" type="range" min="400" max="4000" step="100"><button type="button" data-for="dwellMs" data-d="1" aria-label="Längre" data-en-label="Longer">+</button></div>
+        </div>
+        <p class="note" id="modeNote"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="js/ikoner.js"></script>
+<script src="js/kt.js"></script>
+<script src="js/tal.js"></script>
+<script src="js/styrning.js"></script>
+<script src="js/flikar.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+'use strict';
+ktStart();
+const $ = (id) => document.getElementById(id);
+const S = () => ktSettings.get();
+const sec = (ms) => (ms / 1000).toFixed(ms % 1000 ? (ms % 100 ? 2 : 1) : 0).replace('.', ktSv() ? ',' : '.') + ' s';
+
+/* ---- reading aloud ---- */
+function fillVoices() {
+  const sel = $('voice'), want = S()[ktSv() ? 'voiceSv' : 'voiceEn'];
+  sel.innerHTML = `<option value="">${ktT('Automatisk (den bästa som finns)', 'Automatic (the best there is)')}</option>` +
+    ktTal.voices().map(v => `<option value="${ktEsc(v.name)}">${ktEsc(v.name.replace(/^Microsoft\s+/, '').replace(/\s+-\s+.*$/, ''))}${v.localService ? '' : ' (online)'}</option>`).join('');
+  sel.value = want;
+  if (sel.value !== want) sel.value = '';
+}
+if (ktTal.can) {
+  fillVoices();
+  speechSynthesis.addEventListener('voiceschanged', fillVoices);
+} else {
+  for (const id of ['voice', 'rate', 'rateUp', 'rateDown', 'btnTry', 'optHover']) $(id).disabled = true;
+  $('voiceNote').textContent = ktTal.problem(false);
+}
+$('voice').onchange = () => ktSettings.set({ [ktSv() ? 'voiceSv' : 'voiceEn']: $('voice').value });
+const setRate = (r) => ktSettings.set({ rate: Math.round(r * 10) / 10 });
+$('rate').oninput = () => setRate(+$('rate').value);
+$('rateDown').onclick = () => setRate(S().rate - 0.1);
+$('rateUp').onclick = () => setRate(S().rate + 0.1);
+$('btnTry').onclick = () => ktTal.speak(ktT('Hej! Så här låter jag när jag läser för dig.', 'Hello! This is how I sound when I read to you.'));
+$('optHover').onchange = () => ktHover.set($('optHover').checked);
+$('optDayColors').onchange = () => ktSettings.set({ dayColors: $('optDayColors').checked });
+
+/* ---- colours and language ---- */
+for (const b of document.querySelectorAll('[data-theme-v]')) b.onclick = () => ktSettings.set({ theme: b.dataset.themeV });
+for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { ktSetLang(b.dataset.lang); location.reload(); };
+
+/* ---- switches and eyes ---- */
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => {
+  ktSettings.set({ mode: b.dataset.mode });
+  const names = { standard: ktT('Mus och tangentbord', 'Mouse and keyboard'), brytare2: ktT('Två brytare', 'Two switches'), brytare1: ktT('En brytare', 'One switch'), oga: ktT('Ögonstyrning', 'Eye control') };
+  ktToast(names[b.dataset.mode]);
+};
+let learning = null;
+function learn(which, btn) {
+  if (learning) return;
+  learning = which; ktStyr.learning = true;
+  btn.classList.add('learning');
+  const w = btn.querySelector('.w'), old = w.textContent;
+  w.textContent = ktT('Tryck på brytaren nu…', 'Press the switch now…');
+  const done = (e) => {
+    if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    document.removeEventListener('keydown', done, true);
+    const k = e.key === 'Escape' ? null : ktKeyName(e);
+    if (k) {
+      const other = which === 'stepKey' ? 'okKey' : 'stepKey';
+      if (k === S()[other]) ktToast(ktT('Den tangenten används redan för den andra brytaren.', 'That key is already used for the other switch.'));
+      else ktSettings.set({ [which]: k });
+    }
+    learning = null; ktStyr.learning = false;
+    btn.classList.remove('learning'); w.textContent = old;
+  };
+  document.addEventListener('keydown', done, true);
+}
+$('learnStep').onclick = () => learn('stepKey', $('learnStep'));
+$('learnOk').onclick = () => learn('okKey', $('learnOk'));
+$('scanMs').oninput = () => ktSettings.set({ scanMs: +$('scanMs').value });
+$('dwellMs').oninput = () => ktSettings.set({ dwellMs: +$('dwellMs').value });
+for (const b of document.querySelectorAll('[data-for]')) b.onclick = () => {
+  const inp = $(b.dataset.for);
+  ktSettings.set({ [inp.id]: +inp.value + (+b.dataset.d) * (+inp.step) });
+};
+
+/* ---- the page shows the settings as they are ---- */
+function sync() {
+  const s = S();
+  $('optHover').checked = s.hover;
+  $('optDayColors').checked = s.dayColors;
+  $('rate').value = String(s.rate); $('rateOut').textContent = String(s.rate).replace('.', ktSv() ? ',' : '.');
+  for (const b of document.querySelectorAll('[data-theme-v]')) b.setAttribute('aria-pressed', String(b.dataset.themeV === s.theme));
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === ktLang()));
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === s.mode));
+  $('stepKey').textContent = ktKeyLabel(s.stepKey); $('okKey').textContent = ktKeyLabel(s.okKey);
+  $('scanMs').value = String(s.scanMs); $('scanOut').textContent = sec(s.scanMs);
+  $('dwellMs').value = String(s.dwellMs); $('dwellOut').textContent = sec(s.dwellMs);
+  $('keysBox').hidden = !/^brytare/.test(s.mode);
+  // one switch: the Confirm switch is the one; Step is not needed
+  $('keysBox').querySelector('.keyBox').hidden = s.mode === 'brytare1';
+  $('scanBox').hidden = s.mode !== 'brytare1';
+  $('dwellBox').hidden = s.mode !== 'oga';
+  $('modeNote').textContent = {
+    standard: ktT('Klicka, tryck eller använd Tab och Enter.', 'Click, tap or use Tab and Enter.'),
+    brytare2: ktT(`Stega flyttar till nästa knapp (${ktKeyLabel(s.stepKey)}), Bekräfta trycker på den (${ktKeyLabel(s.okKey)}). En gul och svart ram visar var du är.`, `Step moves to the next button (${ktKeyLabel(s.stepKey)}), Confirm presses it (${ktKeyLabel(s.okKey)}). A yellow and black frame shows where you are.`),
+    brytare1: ktT(`Knapparna markeras en i taget. Tryck på brytaren (${ktKeyLabel(s.okKey)}) när rätt knapp är markerad. Efter tre varv vilar den tills du trycker igen.`, `The buttons are marked one at a time. Press the switch (${ktKeyLabel(s.okKey)}) when the right one is marked. After three rounds it rests until you press again.`),
+    oga: ktT('Titta på en knapp och vila blicken där. En ring fylls, och när den är full trycks knappen.', 'Look at a button and rest your eyes there. A ring fills, and when it is full the button is pressed.'),
+  }[s.mode];
+}
+ktSettings.onChange(sync);
+sync();
+ktTabs($('tabs'), { key: 'kt-installningar-flik' });
+ktTal.hotkey(() => $('btnTry').click());
+</script>
+</body>
+</html>

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontoret — Bildspel</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5A96">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/kt.css">
+<style>
+/* Bildspel: pages with a picture and a text, shown one at a time. The slides
+   are drawn in HTML and scale with their width (container units), so the list,
+   the stage, the show and the print are one and the same picture. */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 310px;gap:12px;padding:0 14px 10px}
+/* the slide itself */
+/* the slide is the container; its inside (.sin) is laid out in the slide's own units (cqw) */
+.slide{position:relative;container-type:inline-size;aspect-ratio:16/9;width:100%;overflow:hidden;font-family:var(--font);line-height:1.25;border-radius:2px}
+.slide .sin{position:absolute;inset:0;display:flex;gap:2.5cqw;padding:3.5cqw}
+.f43 .slide,.slide.f43{aspect-ratio:4/3}
+.slide .im{flex:1 1 0;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.slide .im img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.slide .im.none{border:.3cqw dashed currentColor;opacity:.35;border-radius:1.5cqw}
+.slide .im.none svg{width:12cqw;height:12cqw}
+.slide .tx{flex:none;white-space:pre-wrap;overflow-wrap:break-word;text-align:center;font-weight:600;min-width:0}
+.slide.above .sin{flex-direction:column}
+.slide.above .tx{max-height:45%;overflow:hidden}
+.slide.left .sin{flex-direction:row;align-items:center}
+.slide.left .tx{flex:1 1 0;text-align:left;max-height:100%;overflow:hidden}
+.slide.text .sin{align-items:center;justify-content:center}
+.slide.text .tx{max-height:100%;overflow:hidden}
+.slide.pic .sin{padding:0}
+.slide.s .tx{font-size:3.4cqw}.slide.m .tx{font-size:4.6cqw}.slide.l .tx{font-size:6cqw}.slide.xl .tx{font-size:8cqw}
+.slide.text.s .tx{font-size:4.6cqw}.slide.text.m .tx{font-size:6.2cqw}.slide.text.l .tx{font-size:8cqw}.slide.text.xl .tx{font-size:10.5cqw}
+.slide .tx mark{background:#FFE066;color:#111;border-radius:.4cqw;box-shadow:0 0 0 .4cqw #FFE066}
+/* the list of slides */
+#list{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;padding:3px 6px 3px 3px}
+.thumb{display:flex;gap:6px;align-items:flex-start;padding:4px;border-radius:10px;border:2px solid transparent;background:transparent;min-height:0;text-align:left}
+.thumb .no{font-size:13px;font-weight:700;color:var(--dim);width:1.6em;text-align:right;flex:none}
+.thumb .slide{flex:1;min-width:0;box-shadow:var(--shadow-1);outline:1px solid var(--rule);pointer-events:none}
+.thumb[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.thumb[aria-current="true"] .no{color:var(--accent)}
+/* the middle: the page tools over the stage */
+#mid{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+#pageBar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--panel-2);border:1px solid var(--rule);border-radius:var(--r3);padding:14px;position:relative}
+#stage.drop{outline:3px dashed var(--accent);outline-offset:-8px}
+#stageBox{width:100%;box-shadow:var(--shadow-2)}
+#pos{font-size:14px;color:var(--dim);text-align:center}
+/* the panel at the right */
+#side{display:flex;flex-direction:column;gap:8px;min-height:0}
+#panels{flex:1;min-height:0;overflow-y:auto;padding:2px}
+.pane{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r2);padding:12px}
+.pane textarea{width:100%;min-height:120px;font-size:19px;resize:vertical}
+.lbl{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600}
+.lbl .ic svg{width:20px;height:20px}
+.btnRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.btnRow .kb{min-width:0}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.swatches button{min-height:48px;border:2px solid var(--line);padding:0}
+.swatches button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.choices button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:14px;font-weight:600}
+.choices button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);outline:2px solid var(--accent)}
+.lay{width:64px;height:38px;border:2px solid currentColor;border-radius:4px;display:flex;gap:3px;padding:3px}
+.lay i{background:currentColor;opacity:.35;border-radius:2px;flex:1}
+.lay b{background:currentColor;border-radius:1px;flex:none;height:5px;align-self:center;width:70%}
+.lay.above{flex-direction:column;align-items:center}.lay.above b{width:70%}
+.lay.left{align-items:center}.lay.left b{width:40%}
+.lay.text{align-items:center;justify-content:center}.lay.text b{width:75%;height:7px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;border-radius:var(--r2);background:var(--panel-2);border:1px solid var(--rule)}
+.seg button{min-width:0;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-color:transparent;background:transparent;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.chk{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14.5px;font-weight:600;min-height:var(--target)}
+/* the show: the whole window, big clear buttons under the slide */
+#showView{position:fixed;inset:0;z-index:80;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
+#showView[hidden]{display:none}
+#showBox{width:min(100%, calc((100vh - 110px) * 16 / 9))}
+#showView.f43 #showBox{width:min(100%, calc((100vh - 110px) * 4 / 3))}
+#showCtl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#showCtl button{background:#fff;color:#111;border:3px solid #fff;font-size:17px;min-height:60px;min-width:100px}
+#showCtl button:hover,#showCtl button:focus-visible{background:#FFE066;border-color:#FFE066}
+#showCtl .no{color:#fff;align-self:center;font-size:18px;font-weight:700;min-width:5ch;text-align:center}
+/* printing: one slide per page */
+#printOut{display:none}
+@media print{
+  @page{size:landscape;margin:8mm}
+  main,#showView{display:none !important}
+  #printOut{display:block}
+  #printOut .slide{break-after:page;width:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+/* narrower windows */
+@media (max-width:1100px){ main{grid-template-columns:140px minmax(0,1fr) 290px;gap:10px;padding:0 10px 8px} }
+/* phones: one column; the page scrolls */
+@media (max-width:760px){
+  html,body{height:auto} body{height:auto;min-height:100dvh;overflow:auto}
+  main{grid-template-columns:1fr}
+  #list{flex-direction:row;overflow-x:auto;overflow-y:hidden;order:2}
+  .thumb{flex:none;width:130px}
+  #mid{order:1}
+  #side{order:3}
+  #panels{overflow:visible}
+  body > header h1 .w{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
+  <h1><span class="ic" data-ic="show"></span><span class="w" data-en="Slideshow">Bildspel</span></h1>
+  <span class="grow"></span>
+  <button id="btnOpen" type="button" class="kb" data-ic="open" data-en="Open"><span class="w">Öppna</span></button>
+  <button id="btnSave" type="button" class="kb" data-ic="save" data-en="Save" title="Spara bildspelet som fil (Ctrl+S)" data-en-title="Save the slideshow as a file (Ctrl+S)"><span class="w">Spara</span></button>
+  <button id="btnPdf" type="button" class="kb" data-ic="print" data-en="Print/PDF" title="Skriv ut, eller spara som PDF" data-en-title="Print, or save as PDF"><span class="w">PDF</span></button>
+  <button id="btnPlay" type="button" class="kb primary" data-ic="play" data-en="Show" title="Visa bildspelet (F5)" data-en-title="Show the slideshow (F5)"><span class="w">Visa</span></button>
+  <div class="ktEnd">
+    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
+    <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
+  </div>
+</header>
+<main>
+  <nav id="list" aria-label="Sidorna" data-en-label="The slides"></nav>
+  <section id="mid" aria-label="Sidan" data-en-label="The slide">
+    <div id="pageBar" role="toolbar" aria-label="Sidan" data-en-label="The slide">
+      <button id="btnAdd" type="button" class="kb" data-ic="plus" data-en="New slide"><span class="w">Ny sida</span></button>
+      <button id="btnDup" type="button" class="kb" data-ic="copy" data-en="Copy"><span class="w">Kopiera</span></button>
+      <button id="btnUp" type="button" class="kb" data-ic="up" data-en="Earlier"><span class="w">Tidigare</span></button>
+      <button id="btnDown" type="button" class="kb" data-ic="down" data-en="Later"><span class="w">Senare</span></button>
+      <button id="btnDel" type="button" class="kb danger" data-ic="delete" data-en="Delete"><span class="w">Ta bort</span></button>
+    </div>
+    <div id="stage"><div id="stageBox"></div></div>
+    <div id="pos" aria-live="polite"></div>
+  </section>
+  <aside id="side" aria-label="Sidans innehåll och utseende" data-en-label="The slide's content and look">
+    <div id="tabs" class="tabs" role="tablist" aria-label="Delar" data-en-label="Parts">
+      <button id="tabContent" role="tab" aria-controls="pContent" aria-selected="true" data-ic="text" data-en="Content"><span class="w">Innehåll</span></button>
+      <button id="tabColor" role="tab" aria-controls="pColor" aria-selected="false" data-ic="colors" data-en="Colour"><span class="w">Färg</span></button>
+      <button id="tabLayout" role="tab" aria-controls="pLayout" aria-selected="false" data-ic="layout" data-en="Layout"><span class="w">Layout</span></button>
+      <button id="tabShow" role="tab" aria-controls="pShow" aria-selected="false" data-ic="show" data-en="Showing"><span class="w">Visning</span></button>
+    </div>
+    <div id="panels">
+      <div id="pContent" class="pane" role="tabpanel" aria-labelledby="tabContent">
+        <label class="lbl" for="txt"><span class="ic" data-ic="text"></span><span data-en="Text">Text</span></label>
+        <textarea id="txt" spellcheck="true" placeholder="Skriv sidans text…" data-en-ph="Write the slide's text…"></textarea>
+        <span class="lbl"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span>
+        <div class="btnRow">
+          <button id="btnImg" type="button" class="kb" data-ic="picture" data-en="Choose"><span class="w">Välj bild</span></button>
+          <button id="btnPaste" type="button" class="kb" data-ic="paste" data-en="Paste" title="Klistra in en bild eller en text (Ctrl+V)" data-en-title="Paste a picture or a text (Ctrl+V)"><span class="w">Klistra in</span></button>
+          <button id="btnImgOff" type="button" class="kb" data-ic="delete" data-en="No picture"><span class="w">Ingen bild</span></button>
+        </div>
+        <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read the slide aloud"><span class="w">Läs upp sidan</span></button>
+      </div>
+      <div id="pColor" class="pane" role="tabpanel" aria-labelledby="tabColor" hidden>
+        <span class="lbl" id="bgHead"><span class="ic" data-ic="colors"></span><span data-en="Background">Bakgrund</span></span>
+        <div class="swatches" id="swatches" role="group" aria-labelledby="bgHead"></div>
+        <button type="button" class="kr allBtn" data-ic="copy" data-en="Same for all slides"><span class="w">Samma på alla sidor</span></button>
+      </div>
+      <div id="pLayout" class="pane" role="tabpanel" aria-labelledby="tabLayout" hidden>
+        <span class="lbl" id="layHead"><span class="ic" data-ic="layout"></span><span data-en="Layout">Layout</span></span>
+        <div class="choices" id="layouts" role="group" aria-labelledby="layHead"></div>
+        <span class="lbl" id="sizeHead"><span class="ic" data-ic="bigger"></span><span data-en="Text size">Textens storlek</span></span>
+        <div class="seg" id="sizes" role="group" aria-labelledby="sizeHead"></div>
+        <span class="lbl" id="fmtHead"><span class="ic" data-ic="size"></span><span data-en="Slide shape">Sidans form</span></span>
+        <div class="seg" id="formats" role="group" aria-labelledby="fmtHead"></div>
+        <button type="button" class="kr allBtn" data-ic="copy" data-en="Same for all slides"><span class="w">Samma på alla sidor</span></button>
+      </div>
+      <div id="pShow" class="pane" role="tabpanel" aria-labelledby="tabShow" hidden>
+        <span class="lbl" id="autoHead"><span class="ic" data-ic="clock"></span><span data-en="Next slide by itself">Nästa sida av sig själv</span></span>
+        <div class="seg" id="autos" role="group" aria-labelledby="autoHead"></div>
+        <label class="chk"><span class="lbl"><span class="ic" data-ic="speak"></span><span data-en="Read every slide aloud">Läs upp varje sida</span></span><input id="optRead" type="checkbox"></label>
+        <button id="btnPlayHere" type="button" class="kr" data-ic="play" data-en="Show from this slide"><span class="w">Visa från den här sidan</span></button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div id="showView" hidden role="dialog" aria-modal="true" aria-label="Bildspelet visas" data-en-label="The slideshow is showing">
+  <div id="showBox"></div>
+  <div id="showCtl">
+    <button id="showPrev" type="button" class="kr" data-ic="left" data-en="Back"><span class="w">Förra</span></button>
+    <button id="showSpeak" type="button" class="kr" data-ic="speak" data-en="Read"><span class="w">Läs upp</span></button>
+    <span class="no" id="showNo"></span>
+    <button id="showNext" type="button" class="kr" data-ic="right" data-en="Next"><span class="w">Nästa</span></button>
+    <button id="showEnd" type="button" class="kr" data-ic="close" data-en="End"><span class="w">Avsluta</span></button>
+  </div>
+</div>
+<div id="printOut"></div>
+
+<script src="js/ikoner.js"></script>
+<script src="js/kt.js"></script>
+<script src="js/tal.js"></script>
+<script src="js/styrning.js"></script>
+<script src="js/flikar.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/bildspel-logik.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const B = KtBild;
+const sv = ktSv();
+
+/* ---- the choices built from the lists ---- */
+$('swatches').innerHTML = B.COLORS.map(c => `<button type="button" data-bg="${c.c}" style="background:${c.c}" aria-label="${sv ? c.sv : c.en}" title="${sv ? c.sv : c.en}"></button>`).join('');
+const LAY_NAME = { above: ['Bild över text', 'Picture over text'], left: ['Bild bredvid text', 'Picture beside text'], text: ['Bara text', 'Text only'], pic: ['Bara bild', 'Picture only'] };
+$('layouts').innerHTML = B.LAYOUTS.map(l => `<button type="button" data-layout="${l}"><span class="lay ${l}" aria-hidden="true">${l === 'text' ? '' : '<i></i>'}${l === 'pic' ? '' : '<b></b>'}</span><span>${LAY_NAME[l][sv ? 0 : 1]}</span></button>`).join('');
+const SIZE_NAME = { s: ['Liten', 'Small'], m: ['Mellan', 'Medium'], l: ['Stor', 'Large'], xl: ['Störst', 'Largest'] };
+$('sizes').innerHTML = B.SIZES.map(s => `<button type="button" data-size="${s}">${SIZE_NAME[s][sv ? 0 : 1]}</button>`).join('');
+$('formats').innerHTML = Object.keys(B.FORMATS).map(f => `<button type="button" data-format="${f}">${f.replace(':', ' : ')}</button>`).join('');
+$('autos').innerHTML = [0, 5, 10, 20].map(n => `<button type="button" data-auto="${n}">${n ? n + ' s' : ktT('Nej', 'No')}</button>`).join('');
+ktStart();
+
+/* ---- the show: kept in this browser (IndexedDB: pictures are big) ---- */
+let show = { v: 1, format: '16:9', auto: 0, read: false, slides: [B.newSlide()] };
+let cur = 0;
+function idb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open('kontoret', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('filer');
+    r.onerror = () => reject(r.error);
+    r.onsuccess = () => {
+      const tx = r.result.transaction('filer', mode);
+      const req = fn(tx.objectStore('filer'));
+      tx.oncomplete = () => resolve(req && req.result);
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+let saveT = null;
+function autosave() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => idb('readwrite', st => st.put(JSON.stringify(show), 'bildspel')).catch(() => {
+    ktToast(ktT('Bildspelet kunde inte sparas i webbläsaren. Spara det som fil.', 'The slideshow could not be kept in the browser. Save it as a file.'));
+  }), 400);
+}
+
+/* ---- drawing a slide ---- */
+function slideEl(s, i, { marks } = {}) {
+  const el = document.createElement('div');
+  el.className = `slide ${s.layout} ${s.size}` + (show.format === '4:3' ? ' f43' : '');
+  el.style.background = s.bg; el.style.color = B.inkFor(s.bg);
+  const inner = document.createElement('div');
+  inner.className = 'sin';
+  el.appendChild(inner);
+  if (s.layout !== 'text') {
+    const im = document.createElement('div');
+    im.className = 'im' + (s.img ? '' : ' none');
+    if (s.img) { const img = document.createElement('img'); img.src = s.img; img.alt = ''; im.appendChild(img); }
+    else im.innerHTML = ktIcon('picture', 48);
+    inner.appendChild(im);
+  }
+  if (s.layout !== 'pic' && (s.text || !marks)) {
+    const tx = document.createElement('div');
+    tx.className = 'tx';
+    tx.textContent = s.text;
+    inner.appendChild(tx);
+  }
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', ktT(`Sida ${i + 1}: `, `Slide ${i + 1}: `) + (B.spoken(s) || ktT('ingen text', 'no text')));
+  return el;
+}
+function renderList() {
+  const list = $('list'); list.innerHTML = '';
+  show.slides.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'thumb';
+    b.setAttribute('aria-current', String(i === cur));
+    b.setAttribute('aria-label', ktT(`Sida ${i + 1}`, `Slide ${i + 1}`) + (s.text ? ': ' + B.spoken(s).slice(0, 60) : ''));
+    b.innerHTML = `<span class="no" aria-hidden="true">${i + 1}</span>`;
+    const sl = slideEl(s, i, { marks: true }); sl.removeAttribute('role'); sl.removeAttribute('aria-label');
+    b.appendChild(sl);
+    b.onclick = () => go(i);
+    list.appendChild(b);
+  });
+  const at = list.children[cur];
+  if (at) at.scrollIntoView({ block: 'nearest' });
+}
+function renderStage() {
+  const box = $('stageBox'); box.innerHTML = '';
+  box.appendChild(slideEl(show.slides[cur], cur));
+  // the slide as big as the stage allows, in its own shape
+  const st = $('stage'), [fw, fh] = B.FORMATS[show.format];
+  const w = Math.min(st.clientWidth - 28, (st.clientHeight - 28) * fw / fh);
+  box.style.width = Math.max(120, w) + 'px';
+  $('pos').textContent = ktT(`Sida ${cur + 1} av ${show.slides.length}`, `Slide ${cur + 1} of ${show.slides.length}`);
+}
+function renderOptions() {
+  const s = show.slides[cur];
+  if (document.activeElement !== $('txt')) $('txt').value = s.text;
+  for (const b of document.querySelectorAll('[data-bg]')) b.setAttribute('aria-pressed', String(b.dataset.bg === s.bg));
+  for (const b of document.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed', String(b.dataset.layout === s.layout));
+  for (const b of document.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', String(b.dataset.size === s.size));
+  for (const b of document.querySelectorAll('[data-format]')) b.setAttribute('aria-pressed', String(b.dataset.format === show.format));
+  for (const b of document.querySelectorAll('[data-auto]')) b.setAttribute('aria-pressed', String(+b.dataset.auto === show.auto));
+  $('optRead').checked = show.read;
+  $('btnImgOff').disabled = !s.img;
+  $('btnUp').disabled = cur === 0; $('btnDown').disabled = cur === show.slides.length - 1;
+}
+function renderAll() { renderList(); renderStage(); renderOptions(); }
+function changed() { renderAll(); autosave(); }
+function go(i) { ktTal.stop(); cur = Math.max(0, Math.min(show.slides.length - 1, i)); renderAll(); }
+new ResizeObserver(() => renderStage()).observe($('stage'));
+
+/* ---- the slides ---- */
+$('btnAdd').onclick = () => { show.slides.splice(cur + 1, 0, B.newSlide(show.slides[cur])); cur++; changed(); $('txt').focus(); };
+$('btnDup').onclick = () => { show.slides.splice(cur + 1, 0, Object.assign({}, show.slides[cur])); cur++; changed(); };
+$('btnUp').onclick = () => { if (cur < 1) return; const s = show.slides.splice(cur, 1)[0]; show.slides.splice(--cur, 0, s); changed(); };
+$('btnDown').onclick = () => { if (cur >= show.slides.length - 1) return; const s = show.slides.splice(cur, 1)[0]; show.slides.splice(++cur, 0, s); changed(); };
+$('btnDel').onclick = () => {
+  const s = show.slides[cur];
+  if ((s.text || s.img) && !confirm(ktT(`Ta bort sida ${cur + 1}?`, `Delete slide ${cur + 1}?`))) return;
+  show.slides.splice(cur, 1);
+  if (!show.slides.length) show.slides.push(B.newSlide());
+  cur = Math.min(cur, show.slides.length - 1);
+  changed();
+};
+
+/* ---- text ---- */
+$('txt').addEventListener('input', () => { show.slides[cur].text = $('txt').value.slice(0, 2000); renderStage(); renderList(); autosave(); });
+
+/* ---- pictures: a file, dropped on the stage, or pasted. Big pictures are made at most 1600 px ---- */
+function readImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\/(png|jpeg|gif|webp)$/.test(file.type)) return reject(new Error('type'));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('read')); };
+    img.src = url;
+  });
+}
+async function setImage(file) {
+  try {
+    show.slides[cur].img = await readImage(file);
+    if (show.slides[cur].layout === 'text') show.slides[cur].layout = 'above';
+    changed();
+  } catch (_) { ktToast(ktT('Det gick inte att läsa bilden. Välj en bild (png, jpg, gif eller webp).', 'The picture could not be read. Choose a picture (png, jpg, gif or webp).')); }
+}
+$('btnImg').onclick = () => {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/gif,image/webp';
+  inp.onchange = () => { if (inp.files[0]) setImage(inp.files[0]); };
+  inp.click();
+};
+$('btnImgOff').onclick = () => { show.slides[cur].img = ''; changed(); };
+const stage = $('stage');
+stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('drop'); });
+stage.addEventListener('dragleave', () => stage.classList.remove('drop'));
+stage.addEventListener('drop', (e) => {
+  e.preventDefault(); stage.classList.remove('drop');
+  const f = [...(e.dataTransfer.files || [])].find(x => x.type.startsWith('image/'));
+  if (f) setImage(f);
+});
+function pasteText(t) {
+  t = String(t || '').trim();
+  if (!t) return false;
+  const s = show.slides[cur];
+  s.text = (s.text ? s.text + '\n' : '') + t.slice(0, 2000 - s.text.length);
+  changed();
+  return true;
+}
+// Ctrl+V outside a text field: a picture onto the slide, or the text into it
+document.addEventListener('paste', (e) => {
+  if (e.target.closest && e.target.closest('textarea,input')) return;
+  const items = [...(e.clipboardData ? e.clipboardData.items : [])];
+  const im = items.find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  if (im) { e.preventDefault(); setImage(im.getAsFile()); return; }
+  const t = e.clipboardData && e.clipboardData.getData('text/plain');
+  if (t) { e.preventDefault(); pasteText(t); }
+});
+$('btnPaste').onclick = async () => {
+  try {
+    if (navigator.clipboard && navigator.clipboard.read) {
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find(t => /^image\/(png|jpeg|gif|webp)$/.test(t));
+        if (type) { const blob = await item.getType(type); return setImage(new File([blob], 'bild', { type })); }
+        if (item.types.includes('text/plain')) { const t = await (await item.getType('text/plain')).text(); if (pasteText(t)) return; }
+      }
+    } else if (navigator.clipboard && navigator.clipboard.readText) {
+      if (pasteText(await navigator.clipboard.readText())) return;
+    }
+    ktToast(ktT('Det finns ingen bild eller text att klistra in. Kopiera först, och försök igen.', 'There is no picture or text to paste. Copy first, and try again.'));
+  } catch (_) {
+    ktToast(ktT('Webbläsaren lät inte Kontoret läsa urklipp. Tryck Ctrl+V i stället.', 'The browser did not let Kontoret read the clipboard. Press Ctrl+V instead.'), 4500);
+  }
+};
+
+/* ---- the look ---- */
+let lastLook = 'bg';
+for (const b of document.querySelectorAll('[data-bg]')) b.onclick = () => { show.slides[cur].bg = b.dataset.bg; lastLook = 'bg'; changed(); };
+for (const b of document.querySelectorAll('[data-layout]')) b.onclick = () => { show.slides[cur].layout = b.dataset.layout; lastLook = 'layout'; changed(); };
+for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => { show.slides[cur].size = b.dataset.size; lastLook = 'layout'; changed(); };
+for (const b of document.querySelectorAll('[data-format]')) b.onclick = () => { show.format = b.dataset.format; changed(); };
+for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => { show.auto = +b.dataset.auto; changed(); };
+$('optRead').onchange = () => { show.read = $('optRead').checked; autosave(); };
+// "Same for all slides": the colour on the Colour tab, the layout and size on the Layout tab
+for (const b of document.querySelectorAll('.allBtn')) b.onclick = () => {
+  const s = show.slides[cur], colour = b.closest('#pColor');
+  for (const o of show.slides) { if (colour) o.bg = s.bg; else { o.layout = s.layout; o.size = s.size; } }
+  changed();
+  ktToast(colour ? ktT('Alla sidor har nu samma bakgrund', 'Every slide now has the same background') : ktT('Alla sidor har nu samma layout', 'Every slide now has the same layout'));
+};
+
+/* ---- reading aloud: the slide's text, the word being read marked ---- */
+function markIn(box, s) {
+  const tx = box.querySelector('.tx');
+  if (!tx) return () => {};
+  return (a, e) => { tx.innerHTML = ktEsc(s.text.slice(0, a)) + '<mark>' + ktEsc(s.text.slice(a, e)) + '</mark>' + ktEsc(s.text.slice(e)); };
+}
+function unmark(box, s) { const tx = box.querySelector('.tx'); if (tx) tx.textContent = s.text; }
+ktTal.button($('btnSpeak'), () => show.slides[cur].text, {
+  onword: (a, e) => markIn($('stageBox'), show.slides[cur])(a, e),
+  onend: () => unmark($('stageBox'), show.slides[cur]),
+});
+
+/* ---- the show ---- */
+let showAt = 0, autoT = null;
+function showRender() {
+  const s = show.slides[showAt];
+  const box = $('showBox'); box.innerHTML = '';
+  box.appendChild(slideEl(s, showAt, { marks: true }));
+  $('showView').classList.toggle('f43', show.format === '4:3');
+  $('showNo').textContent = `${showAt + 1} / ${show.slides.length}`;
+  $('showPrev').disabled = showAt === 0;
+  clearTimeout(autoT);
+  const next = () => { if (showAt < show.slides.length - 1) { showAt++; showRender(); } };
+  if (show.read && s.text.trim()) {
+    ktTal.speak(s.text, { onword: markIn(box, s), onend: () => { unmark(box, s); if (show.auto) autoT = setTimeout(next, 1500); } });
+  } else {
+    ktTal.stop();
+    if (show.auto) autoT = setTimeout(next, show.auto * 1000);
+  }
+}
+function startShow(from) {
+  showAt = from; $('showView').hidden = false;
+  if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  showRender();
+  $('showNext').focus();
+  // switches and the eyes step only between the show's own buttons
+  ktStyr.scope = () => [...document.querySelectorAll('#showCtl button:not([disabled])')];
+}
+function endShow() {
+  clearTimeout(autoT); ktTal.stop();
+  $('showView').hidden = true; ktStyr.scope = null;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  go(showAt);
+}
+$('btnPlay').onclick = () => startShow(0);
+$('btnPlayHere').onclick = () => startShow(cur);
+$('showPrev').onclick = () => { if (showAt > 0) { showAt--; showRender(); } };
+$('showNext').onclick = () => { if (showAt < show.slides.length - 1) { showAt++; showRender(); } else endShow(); };
+$('showEnd').onclick = endShow;
+$('showSpeak').onclick = () => {
+  const s = show.slides[showAt], box = $('showBox');
+  if (ktTal.speaking()) { ktTal.stop(); unmark(box, s); return; }
+  const r = ktTal.speak(s.text, { onword: markIn(box, s), onend: () => unmark(box, s) });
+  if (r === false || r === 'empty') ktToast(ktTal.problem(r));
+};
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !$('showView').hidden) endShow(); });
+document.addEventListener('keydown', (e) => {
+  if ($('showView').hidden) {
+    if (e.key === 'F5') { e.preventDefault(); startShow(e.shiftKey ? cur : 0); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('btnSave').click(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('btnOpen').click(); }
+    return;
+  }
+  const k = e.key;
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(k) && !(k === 'Enter' && e.target.closest('#showCtl'))) { e.preventDefault(); $('showNext').click(); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); $('showPrev').click(); }
+  else if (k === 'Escape') { e.preventDefault(); endShow(); }
+  else if (k.toLowerCase() === 'l') { e.preventDefault(); $('showSpeak').click(); }
+});
+ktTal.hotkey(() => ($('showView').hidden ? $('btnSpeak') : $('showSpeak')).click());
+
+/* ---- files: .ktbild (JSON; the pictures travel inside the file) ---- */
+$('btnSave').onclick = () => {
+  const first = show.slides.find(s => s.text.trim());
+  ktDownload(new Blob([JSON.stringify(Object.assign({ kontoret: 'bildspel' }, show))], { type: 'application/json' }),
+    ktFileName(first && first.text, ktT('bildspel', 'slideshow')) + '.ktbild');
+};
+$('btnOpen').onclick = async () => {
+  const f = await ktPickFile('.ktbild,.json,application/json');
+  if (!f) return;
+  let o = null;
+  try { o = B.cleanShow(JSON.parse(f.text)); } catch (_) {}
+  if (!o) { ktToast(ktT('Filen är inte ett bildspel.', 'The file is not a slideshow.')); return; }
+  show = o; cur = 0; changed();
+  ktToast(ktT('Bildspelet är öppnat', 'The slideshow is open'));
+};
+$('btnPdf').onclick = () => {
+  const out = $('printOut'); out.innerHTML = '';
+  show.slides.forEach((s, i) => out.appendChild(slideEl(s, i, { marks: true })));
+  // the pictures must be loaded before the print dialog opens
+  Promise.all([...out.querySelectorAll('img')].map(im => im.decode().catch(() => {}))).then(() => window.print());
+};
+
+/* ---- start: the last show from this browser, and text sent from Skriv ---- */
+ktTabs($('tabs'), { key: 'kt-bildspel-flik' });
+(async () => {
+  try { const t = await idb('readonly', st => st.get('bildspel')); const o = t && B.cleanShow(JSON.parse(t)); if (o) show = o; } catch (_) {}
+  const fromSkriv = ktReceive('bildspel');
+  if (fromSkriv) {
+    const add = B.slidesFromText(fromSkriv, show.slides[cur]);
+    const empty = show.slides.length === 1 && !show.slides[0].text && !show.slides[0].img;
+    if (empty) show.slides = add; else show.slides.push(...add);
+    cur = empty ? 0 : show.slides.length - add.length;
+    history.replaceState(null, '', location.pathname);
+    ktToast(add.length === 1 ? ktT('Texten från Skriv är en ny sida', 'The text from Write is a new slide') : ktT(`Texten från Skriv blev ${add.length} sidor`, `The text from Write became ${add.length} slides`));
+    autosave();
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>

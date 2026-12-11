@@ -1,0 +1,60 @@
+/* Kontoret — Bildspel's rules, without the page (2026-12-11), so node can test them.
+   A show: { v: 1, format: '16:9' | '4:3', auto: 0 (seconds, 0 = by hand), read: false,
+             slides: [{ text, img: 'data:image/…' | '', bg: '#RRGGBB', layout, size }] } */
+'use strict';
+const KtBild = (() => {
+  // calm backgrounds, light and dark; the text colour follows by itself (inkFor)
+  const COLORS = [
+    { c: '#FFFFFF', sv: 'Vit', en: 'White' }, { c: '#FFF8E1', sv: 'Gräddvit', en: 'Cream' },
+    { c: '#FFF59D', sv: 'Gul', en: 'Yellow' }, { c: '#E3F0FF', sv: 'Ljusblå', en: 'Light blue' },
+    { c: '#E6F4EA', sv: 'Ljusgrön', en: 'Light green' }, { c: '#FCE4EC', sv: 'Rosa', en: 'Pink' },
+    { c: '#EDE7F6', sv: 'Lila', en: 'Lilac' }, { c: '#ECEFF1', sv: 'Grå', en: 'Grey' },
+    { c: '#12324F', sv: 'Mörkblå', en: 'Dark blue' }, { c: '#111111', sv: 'Svart', en: 'Black' },
+  ];
+  const LAYOUTS = ['above', 'left', 'text', 'pic'];
+  const SIZES = ['s', 'm', 'l', 'xl'];
+  const FORMATS = { '16:9': [16, 9], '4:3': [4, 3] };
+  const HEX = /^#[0-9A-Fa-f]{6}$/;
+  const IMG = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/;
+  function newSlide(from) {
+    return { text: '', img: '', bg: from ? from.bg : '#FFFFFF', layout: from ? from.layout : 'above', size: from ? from.size : 'm' };
+  }
+  /** the text colour that reads best on a background: near black or white */
+  function inkFor(bg) {
+    const m = HEX.test(bg) ? bg : '#FFFFFF';
+    const ch = [1, 3, 5].map(i => parseInt(m.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+    return L > 0.18 ? '#111111' : '#FFFFFF';
+  }
+  /* A show file can come from anyone: keep only what the app itself could have
+     written. A picture must be a picture (data:image/… in base64), never a link. */
+  function cleanShow(o) {
+    const show = { v: 1, format: '16:9', auto: 0, read: false, slides: [] };
+    if (!o || typeof o !== 'object') return null;
+    if (o.format in FORMATS) show.format = o.format;
+    if ([0, 5, 10, 20].includes(+o.auto)) show.auto = +o.auto;
+    show.read = o.read === true;
+    if (!Array.isArray(o.slides)) return null;
+    for (const s of o.slides.slice(0, 300)) {
+      if (!s || typeof s !== 'object') continue;
+      show.slides.push({
+        text: typeof s.text === 'string' ? s.text.slice(0, 2000) : '',
+        img: typeof s.img === 'string' && s.img.length < 15e6 && IMG.test(s.img) ? s.img : '',
+        bg: HEX.test(s.bg) ? s.bg.toUpperCase() : '#FFFFFF',
+        layout: LAYOUTS.includes(s.layout) ? s.layout : 'above',
+        size: SIZES.includes(s.size) ? s.size : 'm',
+      });
+    }
+    if (!show.slides.length) show.slides.push(newSlide());
+    return show;
+  }
+  /** a text from Skriv as slides: every paragraph (an empty line between) a slide of its own */
+  function slidesFromText(text, from) {
+    return String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+      .map(p => Object.assign(newSlide(from), { text: p, layout: from && from.layout !== 'pic' ? from.layout : 'text' }));
+  }
+  /** what a slide says when it is read aloud */
+  const spoken = (s) => String(s.text || '').replace(/\s+/g, ' ').trim();
+  return { COLORS, LAYOUTS, SIZES, FORMATS, newSlide, inkFor, cleanShow, slidesFromText, spoken };
+})();
+if (typeof module === 'object' && module.exports) module.exports = KtBild;
