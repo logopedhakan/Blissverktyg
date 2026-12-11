@@ -127,11 +127,11 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;gap:14px;padding:
 #controls h3{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
 #controls h3 .bi svg{height:20px}
 /* the panel in four tabs (2026-12-10): Innehåll · Färger · Layout · Bildspel — one at a time */
-#panelTabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;
+#panelTabs{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;
   background:var(--panel-2);border:1px solid var(--rule);border-radius:var(--r3)}
 #panelTabs .ptab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;
-  padding:5px 4px;border:1px solid transparent;border-radius:var(--r2);background:transparent;box-shadow:none;
-  font-size:13px;font-weight:600;color:var(--dim);min-width:0}
+  padding:5px 2px;border:1px solid transparent;border-radius:var(--r2);background:transparent;box-shadow:none;
+  font-size:12.5px;font-weight:600;color:var(--dim);min-width:0}
 #panelTabs .ptab .lbl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #panelTabs .ptab .bi svg{height:22px}
 #panelTabs .ptab:hover{background:var(--panel);color:var(--ink)}
@@ -159,6 +159,21 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;gap:14px;padding:
 #imgRow #btnImg{flex:1;min-width:0;justify-content:flex-start}
 #imgRow #btnImg .lbl,#dirRow #btnDir .lbl{overflow:hidden;text-overflow:ellipsis}
 /* the text box, word chips and chooser: css/wb-blisstext.css */
+/* the chooser under the slide (2026-12-11): the names to the left of their choices, so it is
+   low; the slide above shrinks to make room, and a long chooser scrolls on its own */
+#stageWrap ~ #chooser{flex:none;max-height:62%;overflow-y:auto;display:grid;grid-template-columns:auto minmax(0,1fr);
+  align-items:center;gap:6px 12px;padding:10px 12px;border:2px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-1)}
+#stageWrap ~ #chooser[hidden]{display:none}
+#stageWrap ~ #chooser > .top{grid-column:1/-1}
+#stageWrap ~ #chooser > .top .word{font-size:17px}
+#stageWrap ~ #chooser > .lbl{font-size:13px;font-weight:600;color:var(--ink)}
+#stageWrap ~ #chooser > input{min-height:var(--target)}
+#stageWrap ~ #chooser .row button{min-height:var(--target);font-size:13.5px;padding:5px 10px}
+#stageWrap ~ #chooser .row .cand{min-height:64px}
+#chooser .top .done{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:6px 14px;min-height:var(--target);flex:none}
+#chooser .top .grow{flex:1}
+/* while a word is open, the slide is all the stage shows: no "add a picture" over it, no hint under it */
+.col:has(> #chooser:not([hidden])) #stageCta,.col:has(> #chooser:not([hidden])) > #hint{display:none}
 #dirRow{display:flex;gap:6px}
 #stageBar #btnPaste{font-size:16px;min-height:50px;padding:8px 20px}
 #stageBar #btnPaste .bi svg{height:26px}
@@ -219,7 +234,16 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 /* choices as big buttons with pictures, as in Memory (2026-11-26): where the text goes, the
    format and the symbol size. The chosen one is filled with the accent. */
 .choices{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
-#sizeBtns.choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+.choices.sizes{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* a size that shows nothing on the slides (text size with symbols only, and the other way) */
+.choices.sizes.off{opacity:.45}
+#textSizeBtns .pic{display:flex;align-items:flex-end;justify-content:center;height:30px}
+#textSizeBtns .aa,.viewPic .aa{font-weight:700;line-height:1;font-family:Helvetica, Arial, sans-serif}
+/* symbol, text or both: what each shows, in small */
+.viewPic{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:34px}
+.viewPic svg{height:18px;width:auto;display:block}
+.viewPic .aa{font-size:13px}
+.viewPic:not(:has(svg)) .aa{font-size:20px}
 #fitBtns.choices{grid-template-columns:repeat(2,minmax(0,1fr))}
 .choice{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0;min-height:70px;padding:7px 3px 6px;
   border-width:2px;border-radius:var(--r2);font-size:12.5px;font-weight:700;line-height:1.15;text-align:center;
@@ -333,6 +357,9 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       </div>
       <div id="dropNote" aria-hidden="true"><span class="bi" data-bliss="16172"></span><span data-en="Drop the picture here">Släpp bilden här</span></div>
     </div>
+    <!-- 2026-12-11: a word's choices (symbol, form, text) open here, under the slide — wide and in
+         sight at once, the slide shrinking to make room — instead of below the words in the panel -->
+    <div id="chooser" role="region" aria-label="Ordet" data-en-aria="The word" hidden></div>
     <!-- 2026-11-19: read aloud under the slide it reads -->
     <div id="stageBar">
       <button id="btnSpeak" class="tb"><span class="bi" data-bliss="16728"></span><span class="lbl" data-en="Read aloud">Läs upp</span></button>
@@ -349,6 +376,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <button id="tabContent" class="ptab" role="tab" aria-selected="true" aria-controls="secContent"><span class="bi" data-bliss="16172,18285"></span><span class="lbl" data-en="Content">Innehåll</span></button>
       <button id="tabLook" class="ptab" role="tab" aria-selected="false" aria-controls="secLook" tabindex="-1"><span class="bi" data-bliss="13377"></span><span class="lbl" data-en="Colours">Färger</span></button>
       <button id="tabLayout" class="ptab" role="tab" aria-selected="false" aria-controls="secLayout" tabindex="-1"><span class="bi" data-bliss="16224"></span><span class="lbl" data-en="Layout">Layout</span></button>
+      <button id="tabView" class="ptab" role="tab" aria-selected="false" aria-controls="secView" tabindex="-1"><span class="bi" data-bliss="16967"></span><span class="lbl" data-en="Display">Visning</span></button>
       <button id="tabShow" class="ptab" role="tab" aria-selected="false" aria-controls="secShow" tabindex="-1"><span class="bi" data-bliss="12360"></span><span class="lbl" data-en="Slideshow">Bildspel</span></button>
     </div>
     <div id="controls">
@@ -368,7 +396,6 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <textarea id="txt" placeholder="Skriv texten här…" data-en-ph="Write the text here…" spellcheck="false"
                 aria-label="Blisstext" data-en-aria="Bliss text"></textarea>
       <div id="chips"></div>
-      <div id="chooser" hidden></div>
       <button id="btnList" class="tb"><span class="bi" data-bliss="std:open"></span><span class="lbl" data-en="Own word list…">Egen ordlista…</span></button>
      </div>
       <!-- 2026-11-19: each slide has its own look; a new slide starts with the look of the one before -->
@@ -393,20 +420,24 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
           <span id="posHead" class="optHead" data-en="Text position">Textens plats</span>
           <div id="posBtns" class="choices" role="group" aria-labelledby="posHead"></div>
           <label><span data-en="Picture height">Bildens höjd</span> <input id="optImg" type="range" min="30" max="85" step="1"></label>
-          <label><span data-en="Spacing">Avstånd</span> <input id="optGap" type="range" min="1" max="24" step="1"></label>
+          <label><span data-en="Symbol spacing">Symbolavstånd</span> <input id="optGap" type="range" min="1" max="24" step="1"></label>
           <!-- 2026-12-09: how big the Bliss text is — the show's symbol size, or as big as fits the room
                (it replaced "Textens bredd", which could only make the text narrower) -->
-          <span id="fitHead" class="optHead" data-en="Text size">Textens storlek</span>
+          <span id="fitHead" class="optHead" data-en="Size on the slide">Storlek på sidan</span>
           <div id="fitBtns" class="choices" role="group" aria-labelledby="fitHead"></div>
         </div>
       </div>
-      <div id="secShow" class="tabPanel" role="tabpanel" aria-labelledby="tabShow" hidden>
+      <!-- 2026-12-11: what the slides show and how big — the symbols, the text, their sizes, the lines -->
+      <div id="secView" class="tabPanel" role="tabpanel" aria-labelledby="tabView" hidden>
         <div class="scopeRow"><span class="scope" data-en="The whole slideshow">Hela bildspelet</span></div>
         <div class="secBody">
-          <span id="formatHead" class="optHead" data-en="Format">Format</span>
-          <div id="formatBtns" class="choices" role="group" aria-labelledby="formatHead"></div>
-          <label><span data-en="Bliss symbols">Blissymboler</span> <input id="optSymbols" type="checkbox" checked></label>
-          <label><span data-en="Words below">Ord under</span> <input id="optLabels" type="checkbox" checked></label>
+          <!-- 2026-12-11: what the slides show — the symbols, the text, or both (the two boxes behind it are kept) -->
+          <span id="viewHead" class="optHead" data-en="Show">Visa</span>
+          <div id="viewBtns" class="choices" role="group" aria-labelledby="viewHead"></div>
+          <div hidden>
+            <label><span data-en="Bliss symbols">Blissymboler</span> <input id="optSymbols" type="checkbox" checked></label>
+            <label><span data-en="Words below">Ord under</span> <input id="optLabels" type="checkbox" checked></label>
+          </div>
           <label><span data-en="Symbol size">Symbolstorlek</span>
             <select id="optSize">
               <option value="160" data-en="Very large">Mycket stora</option>
@@ -414,7 +445,22 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
               <option value="90" data-en="Medium">Mellan</option>
               <option value="65" data-en="Small">Små</option>
             </select></label>
-          <label><span data-en="Line width">Linjebredd</span> <input id="optPen" type="range" min="15" max="100" step="5"></label>
+          <!-- 2026-12-11: the words' own size, apart from the symbols' -->
+          <label><span data-en="Text size">Textstorlek</span>
+            <select id="optTextSize">
+              <option value="1.75" data-en="Very large">Mycket stor</option>
+              <option value="1.35" data-en="Large">Stor</option>
+              <option value="1" data-en="Medium">Mellan</option>
+              <option value="0.75" data-en="Small">Liten</option>
+            </select></label>
+          <label><span data-en="Line thickness">Linjetjocklek</span> <input id="optPen" type="range" min="15" max="100" step="5"></label>
+        </div>
+      </div>
+      <div id="secShow" class="tabPanel" role="tabpanel" aria-labelledby="tabShow" hidden>
+        <div class="scopeRow"><span class="scope" data-en="The whole slideshow">Hela bildspelet</span></div>
+        <div class="secBody">
+          <span id="formatHead" class="optHead" data-en="Format">Format</span>
+          <div id="formatBtns" class="choices" role="group" aria-labelledby="formatHead"></div>
           <label><span data-en="Read aloud when showing">Läs upp vid visning</span> <input id="optSpeak" type="checkbox"></label>
           <!-- with eye control, resting the eyes on the picture to read it is a click: then turn this off
                and use the on-screen Back / Next / End (kept in this browser, 'wb-bildspel-ui') -->
@@ -573,6 +619,10 @@ function boxOf(w) {
    size is semantic. Only text that cannot fit its area is shrunk, and the
    editor says so. */
 const FS = 300, LINE_GAP = 140;
+/* the words' size (show.textSize, 2026-12-11) is its own: under the symbols it stays the same
+   whatever the symbol size, and plain text (no symbols) is drawn at the middle symbol size times it */
+const textK = () => [0.75, 1, 1.35, 1.75].includes(+show.textSize) ? +show.textSize : 1;
+const labelFS = () => FS * textK() * 120 / show.size;
 /* the slides' format (2026-11-26): the whole show has one, as a PowerPoint file does.
    The short side is always 900 slide units, so the symbols keep their size on a
    wide screen whatever the format; the long side follows the shape. */
@@ -602,23 +652,24 @@ function lineOf(words, labels, gap) {
     maxX = dx + b.vx + b.vw;
   });
   if (!parts.length) return null;
-  const textY = Math.max(maxY, 1600) + 400, LH = FS * 1.15;
+  const fs = labelFS();
+  const textY = Math.max(maxY, 1600) + 400, LH = fs * 1.15;
   // 2026-11-19: a word under its symbol keeps to its own room — up to halfway to the
   // next symbol on each side. With tight spacing a longer word is broken over lines
   // (BT.labelLines) instead of running into the word next to it.
   let lo = 0, hi = maxX, rows = 1, texts = '';
   if (labels) labs.forEach((L, k) => {
     const left = k ? (labs[k - 1].r + L.l) / 2 : -Infinity, right = k < labs.length - 1 ? (L.r + labs[k + 1].l) / 2 : Infinity;
-    const lines = BT.labelLines(L.t, 2 * Math.min(L.x - left, right - L.x), FS);
-    const half = Math.max(...lines.map(t => BT.textWidth(t, FS))) / 2;
+    const lines = BT.labelLines(L.t, 2 * Math.min(L.x - left, right - L.x), fs);
+    const half = Math.max(...lines.map(t => BT.textWidth(t, fs))) / 2;
     lo = Math.min(lo, L.x - half); hi = Math.max(hi, L.x + half); rows = Math.max(rows, lines.length);
     lines.forEach((t, j) => {
-      texts += `<text x="${L.x.toFixed(1)}" y="${(textY + j * LH).toFixed(1)}" text-anchor="middle" font-size="${FS}" font-family="Helvetica, Arial, sans-serif" stroke="none" class="bsl">${escXml(t)}</text>`;
+      texts += `<text x="${L.x.toFixed(1)}" y="${(textY + j * LH).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="Helvetica, Arial, sans-serif" stroke="none" class="bsl">${escXml(t)}</text>`;
     });
   });
   // a word wider than the line's symbols widens the line, so the slide makes room for it
   return { body: `<g transform="translate(${(-lo).toFixed(1)} 0)">${parts.join('')}${texts}</g>`, w: hi - lo,
-           top: Math.min(minY, 300), bottom: labels ? textY + (rows - 1) * LH + FS * 0.3 : maxY };
+           top: Math.min(minY, 300), bottom: labels ? textY + (rows - 1) * LH + fs * 0.3 : maxY };
 }
 /* show.symbols off (Håkan, 2026-10-29): the slide shows the words as plain
    text — each word as it would read under its symbol (a chosen form included),
@@ -674,7 +725,7 @@ function layoutOf(s) {
     img = { x, y: top, w, h: ih }; txt = { x, y: top + ih + gap, w, h: bot - top - ih - gap };
   } else if (s.img) img = { x, y: top, w, h: bot - top };
   else if (hasText) txt = { x, y: top, w, h: bot - top };
-  const scale = show.size / 1000;
+  const scale = show.symbols ? show.size / 1000 : 120 / 1000 * textK();
   let blk = txt ? blockOf(s, txt.w / scale) : null;
   let vb = null, shrunk = false;
   const place = (vw, vh) => ({ x: -(vw - blk.W) / 2, y: over === 'bottom' ? -(vh - blk.H) : over === 'top' ? 0 : -(vh - blk.H) / 2, w: vw, h: vh });
@@ -759,7 +810,7 @@ function inkFor(bg) {
 const LOOK_DEFAULT = { bg: '#ffffff', textBg: null, imgPct: 62, gap: 8, textPos: 'under', textFit: 'show' };
 const lookOf = (s) => ({ bg: s.bg, textBg: s.textBg ?? null, imgPct: s.imgPct, gap: s.gap, textPos: s.textPos || 'under', textFit: s.textFit === 'fill' ? 'fill' : 'show' });
 const newSlide = (from) => Object.assign({ text: '', words: [], img: null, imgW: 0, imgH: 0 }, LOOK_DEFAULT, from ? lookOf(from) : {});
-let show = { v: 1, title: '', symbols: true, labels: true, size: 120, gap: 8, pen: 35, imgPct: 62, speakAuto: false, bg: '#ffffff', textBg: null, format: '16:9', slides: [newSlide()], custom: [] };
+let show = { v: 1, title: '', symbols: true, labels: true, size: 120, textSize: 1, gap: 8, pen: 35, imgPct: 62, speakAuto: false, bg: '#ffffff', textBg: null, format: '16:9', slides: [newSlide()], custom: [] };
 let cur = 0;          // current slide
 let open = -1;        // word whose chooser is open
 
@@ -821,8 +872,23 @@ function renderImgRow() {
 }
 /* the word chips and the chooser are the shared ones (js/shared/blisstext.js) */
 function renderChips() {
-  BT.renderChips($('chips'), show.slides[cur], open, (i) => { open = open === i ? -1 : i; renderChips(); renderChooser(); }, removeWord);
+  BT.renderChips($('chips'), show.slides[cur], open, (i) => openWord(open === i ? -1 : i), removeWord);
 }
+/* a word opens its choices under the slide (2026-12-11): the focus goes there, so a key
+   or a switch goes on into them; Esc or "Klar" closes them and goes back to the word */
+function openWord(i) {
+  open = i; renderChips(); renderChooser();
+  if (i < 0) return;
+  const ch = $('chooser');
+  ch.scrollIntoView({ block: 'nearest' });              // one column (a phone): the page scrolls to it
+  (ch.querySelector('.sel') || ch.querySelector('.cand, .row button') || ch.querySelector('button'))?.focus({ preventScroll: true });
+}
+function closeWord() {
+  const i = open;
+  openWord(-1);
+  $('chips').querySelectorAll('.chip')[i]?.focus();
+}
+$('chooser').addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeWord(); } });
 /* a click on a word's symbol opens the chooser; "Ta bort ordet" there (or Delete on the
    word) takes it out of the text (2026-12-10). The next word gets the focus. */
 function removeWord(i) {
@@ -839,16 +905,29 @@ function renderChooser() {
     label: () => { renderStage(); autosave(); },
     labelDone: renderChips,
   });
+  // "Klar" closes the choices; the word stays as chosen
+  const top = $('chooser').querySelector('.top');
+  if (top && !$('chooser').hidden) {
+    const done = document.createElement('button');
+    done.type = 'button'; done.className = 'done';
+    done.textContent = tr('Done', 'Klar'); done.title = tr('Close the choices (Esc)', 'Stäng valen (Esc)');
+    done.onclick = closeWord;
+    top.querySelector('.word').after(Object.assign(document.createElement('span'), { className: 'grow' }));
+    top.appendChild(done);
+  }
 }
 function renderOptions() {
   $('showTitle').value = show.title || '';
   $('optSymbols').checked = show.symbols;
   $('optLabels').checked = show.labels;
-  // words under the symbols only mean something while there are symbols
-  $('optLabels').disabled = !show.symbols;
-  $('optLabels').closest('label').style.opacity = show.symbols ? '' : '.5';
   $('optSize').value = String(show.size);
+  $('optTextSize').value = String(textK());
   if ($('sizeBtns')) syncSizeBtns();
+  // symbol, text or both; a size that shows nothing on the slides is greyed out
+  const view = viewOf();
+  for (const b of $('viewBtns').children) b.setAttribute('aria-pressed', String(b.dataset.v === view));
+  $('sizeBtns').classList.toggle('off', view === 'text');
+  $('textSizeBtns').classList.toggle('off', view === 'symbol');
   syncFormat();
   const sl = show.slides[cur] || show;            // the slide's own look
   $('optImg').value = String(sl.imgPct || show.imgPct);
@@ -1213,17 +1292,16 @@ for (const [id, step] of [['optImg', 5], ['optGap', 1], ['optPen', 1]]) {
   inp.replaceWith(wrap);
   wrap.append(mk(-1), inp, mk(1));
 }
-{
-  const sel = $('optSize'), box = document.createElement('div');
-  box.id = 'sizeBtns'; box.className = 'choices'; box.setAttribute('role', 'group');
+/* a size select becomes a row of four buttons, each showing how big it makes things:
+   the symbol size the same Bliss symbol (160 → 27 px … 65 → 11 px), the text size "Aa" */
+function sizeButtons(sel, id, pic) {
+  const box = document.createElement('div');
+  box.id = id; box.className = 'choices sizes'; box.setAttribute('role', 'group');
   box.setAttribute('aria-label', sel.closest('label').querySelector('span').textContent);
-  // each size shows the same Bliss symbol, as big as that size makes it (160 → 27 px … 65 → 11 px)
-  let sym = '';
-  try { sym = wbIcons.svg('12857'); } catch (_) {}
   for (const o of sel.options) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'choice'; b.dataset.v = o.value;
-    b.innerHTML = `<span class="pic" aria-hidden="true">${sym.replace('<svg', `<svg style="height:${Math.round(o.value / 6)}px"`)}</span><span class="lbl"></span>`;
+    b.innerHTML = `<span class="pic" aria-hidden="true">${pic(+o.value)}</span><span class="lbl"></span>`;
     lblOf(b).textContent = o.textContent;
     b.onclick = () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); syncSizeBtns(); };
     box.appendChild(b);
@@ -1232,6 +1310,12 @@ for (const [id, step] of [['optImg', 5], ['optGap', 1], ['optPen', 1]]) {
   lab.after(box);
   lab.replaceWith(Object.assign(document.createElement('span'), { className: 'optHead', textContent: lab.querySelector('span').textContent }));
   sel.hidden = true; box.after(sel);
+}
+{
+  let sym = '';
+  try { sym = wbIcons.svg('12857'); } catch (_) {}
+  sizeButtons($('optSize'), 'sizeBtns', (v) => sym.replace('<svg', `<svg style="height:${Math.round(v / 6)}px"`));
+  sizeButtons($('optTextSize'), 'textSizeBtns', (v) => `<span class="aa" style="font-size:${Math.round(13 * v)}px">Aa</span>`);
 }
 {
   const box = $('formatBtns');
@@ -1251,11 +1335,12 @@ function syncFormat() {
 }
 function syncSizeBtns() {
   for (const b of $('sizeBtns').children) b.setAttribute('aria-pressed', String(b.dataset.v === $('optSize').value));
+  for (const b of $('textSizeBtns').children) b.setAttribute('aria-pressed', String(+b.dataset.v === +$('optTextSize').value));
 }
 
 /* ---- the panel's tabs (2026-12-10): Innehåll · Färger · Layout · Bildspel. The chosen tab
    is remembered; ← → Home End move between them (the ARIA tabs pattern). ---- */
-const PANEL_TABS = ['tabContent', 'tabLook', 'tabLayout', 'tabShow'];
+const PANEL_TABS = ['tabContent', 'tabLook', 'tabLayout', 'tabView', 'tabShow'];
 let keepUi = () => {};
 function showTab(id, focus) {
   if (!PANEL_TABS.includes(id)) id = 'tabContent';
@@ -1299,6 +1384,24 @@ $('showTitle').addEventListener('input', () => { show.title = $('showTitle').val
 $('optSymbols').addEventListener('change', () => { show.symbols = $('optSymbols').checked; renderOptions(); renderSlides(); renderStage(); autosave(); });
 $('optLabels').addEventListener('change', () => { show.labels = $('optLabels').checked; renderSlides(); renderStage(); autosave(); });
 $('optSize').addEventListener('change', () => { show.size = +$('optSize').value; renderSlides(); renderStage(); autosave(); });
+$('optTextSize').addEventListener('change', () => { show.textSize = +$('optTextSize').value; renderSlides(); renderStage(); autosave(); });
+/* what the slides show (2026-12-11): the symbols, the text, or both — the same as the two
+   boxes "Blissymboler" and "Ord under" together */
+const viewOf = () => !show.symbols ? 'text' : show.labels ? 'both' : 'symbol';
+for (const [v, sv, en] of [['symbol', 'Symbol', 'Symbol'], ['text', 'Text', 'Text'], ['both', 'Båda', 'Both']]) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'choice'; b.dataset.v = v;
+  let sym = '';
+  try { sym = v === 'text' ? '' : wbIcons.svg('12857'); } catch (_) {}
+  b.innerHTML = `<span class="viewPic" aria-hidden="true">${sym}${v === 'symbol' ? '' : '<span class="aa">Aa</span>'}</span><span class="lbl">${tr(en, sv)}</span>`;
+  b.title = { symbol: tr('Only the symbols', 'Bara symbolerna'), text: tr('Only the text', 'Bara texten'), both: tr('The symbols with the words under them', 'Symbolerna med orden under') }[v];
+  b.onclick = () => {
+    show.symbols = v !== 'text';
+    if (v !== 'text') show.labels = v === 'both';
+    renderOptions(); renderSlides(); renderStage(); autosave();
+  };
+  $('viewBtns').appendChild(b);
+}
 function setLook(patch) {
   Object.assign(show.slides[cur], patch);
   Object.assign(show, patch);                    // the show-wide value older versions of the app read
@@ -1465,11 +1568,14 @@ function cleanShow(o) {
 }
 function load(obj) {
   if (!obj || !Array.isArray(obj.slides) || !obj.slides.length) throw new Error('bad');
-  show = Object.assign({ v: 1, title: '', symbols: true, labels: true, size: 120, gap: 8, pen: 35, imgPct: 62, speakAuto: false, bg: '#ffffff', textBg: null, format: '16:9', custom: [] }, obj);
+  show = Object.assign({ v: 1, title: '', symbols: true, labels: true, size: 120, textSize: 1, gap: 8, pen: 35, imgPct: 62, speakAuto: false, bg: '#ffffff', textBg: null, format: '16:9', custom: [] }, obj);
   // a show saved before slides had their own look: every slide gets the show's look
   show.slides = show.slides.map(s => Object.assign(newSlide(lookOf(show)), s && typeof s === 'object' ? s : {}));
   cleanShow(show);
   if (![160, 120, 90, 65].includes(show.size)) show.size = 120;
+  // the text size (2026-12-11): a show saved before it keeps how its plain text looked
+  if (![0.75, 1, 1.35, 1.75].includes(+show.textSize))
+    show.textSize = show.symbols ? 1 : [0.75, 1, 1.35].reduce((a, k) => Math.abs(k * 120 - show.size) < Math.abs(a * 120 - show.size) ? k : a, 1.35);
   if (show.custom.length) useCustom(show.custom);
   for (const s of show.slides) parseSlide(s);
   renderOptions(); go(0);
@@ -1930,8 +2036,8 @@ wbIcons.put({
   '#optGap': '25996',
   '#fitHead': '18285,23214',
   '#posHead': '18285,16224',
-  '#optSymbols': '12857',
-  '#optLabels': '18272,17969',
+  '#viewHead': '16967',
+  '.optHead:has(+ #textSizeBtns)': '29846,23214',
   // Symbol size: the select becomes a row of buttons with a heading of its own (above)
   '.optHead:has(+ #sizeBtns)': '12857,23214',
   '#formatHead': '15962,16940',
