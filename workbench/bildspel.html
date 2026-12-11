@@ -1156,9 +1156,13 @@ function clipText(t) {
 }
 function pasteText(t) {
   const s = show.slides[cur];
-  s.text = s.text && s.text.trim() ? s.text.replace(/\s+$/, '') + (/\n/.test(t) ? '\n' : ' ') + t : t;
-  $('txt').value = s.text;
-  $('txt').dispatchEvent(new Event('input'));          // parsed, drawn and saved as if typed
+  // a space after the pasted text, so the next word can be typed straight on (2026-12-11)
+  s.text = (s.text && s.text.trim() ? s.text.replace(/\s+$/, '') + (/\n/.test(t) ? '\n' : ' ') + t : t) + ' ';
+  const f = $('txt');
+  f.value = s.text;
+  f.dispatchEvent(new Event('input'));                 // parsed, drawn and saved as if typed
+  // the writing goes on where the paste ended, when the text field is in view
+  if (!f.checkVisibility || f.checkVisibility()) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
 }
 async function pasteClip() {
   if (!navigator.clipboard || !navigator.clipboard.read)
