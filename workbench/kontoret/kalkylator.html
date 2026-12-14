@@ -25,7 +25,7 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
 #grid{--c1:minmax(0,.9fr);--c2:minmax(0,.9fr);flex:1;min-width:0;display:grid;gap:6px;
   grid-template-columns:var(--c1) var(--c2) repeat(3,minmax(0,1fr)) minmax(150px,1.35fr);
-  grid-template-rows:minmax(0,1.3fr) repeat(5,minmax(0,1fr))}
+  grid-template-rows:minmax(0,var(--dh,1.3fr)) repeat(5,minmax(0,1fr))}
 #grid.noCol1{--c1:0px}
 #grid.noCol2{--c2:0px}
 #grid.noCol1.noCol2{gap:6px 0}
@@ -33,21 +33,22 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
 /* the number */
 #display{grid-column:1 / 6;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:2px;min-width:0;padding:8px 20px 10px;
   background:var(--panel);border:2px solid var(--rule);border-radius:var(--r3);overflow:hidden}
-#prevLine{font-size:calc(clamp(16px,2.6vh,24px) * var(--ks,1));color:var(--dim);min-height:1.3em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#prevLine{font-size:calc(clamp(16px,2.6vh,24px) * min(var(--ks,1),1.36));color:var(--dim);min-height:1.3em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 #curLine{font-size:76px;font-weight:800;line-height:1.1;max-width:100%;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
 #display.err #curLine{color:var(--sel)}
-/* the keys */
+/* the keys: the biggest signs never higher than their key (12vh; brackets are tall, 9.5vh) */
 .key{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;border-radius:var(--r2);
-  font-size:calc(clamp(26px,5.4vh,48px) * var(--ks,1));font-weight:700;line-height:1}
+  font-size:min(calc(clamp(26px,5.4vh,48px) * var(--ks,1)),12vh);font-weight:700;line-height:1}
+#keyDot{padding-bottom:.22em}                /* the comma hangs below the line */
 .key.num{border:3px solid var(--ok)}
-.key.op{font-size:calc(clamp(30px,6.4vh,58px) * var(--ks,1));font-weight:800;background:var(--panel-2)}
-.key.fn{font-size:calc(clamp(26px,5.4vh,48px) * var(--ks,1));font-weight:800;background:var(--panel-2)}
+.key.op{font-size:min(calc(clamp(30px,6.4vh,58px) * var(--ks,1)),12vh);font-weight:800;background:var(--panel-2)}
+.key.fn{font-size:min(calc(clamp(26px,5.4vh,48px) * var(--ks,1)),9.5vh);font-weight:800;background:var(--panel-2)}
 .key.zero{grid-column:span 2}
-.key.eq{grid-column:1 / 6;background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:calc(clamp(34px,7vh,64px) * var(--ks,1));font-weight:800}
+.key.eq{grid-column:1 / 6;background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:min(calc(clamp(34px,7vh,64px) * var(--ks,1)),12vh);font-weight:800}
 .key.eq:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink));color:var(--on-accent)}
 /* what you do with the number */
 .side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:0;padding:4px;border-radius:var(--r2);
-  font-size:clamp(14px,2.3vh,19px);font-weight:700;line-height:1.1;text-align:center}
+  font-size:calc(clamp(14px,2.3vh,19px) * var(--ts,1));font-weight:700;line-height:1.1;text-align:center}
 .side .ic svg{width:clamp(22px,4vh,32px);height:clamp(22px,4vh,32px)}
 .side.blue{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .side.red{background:var(--sel);border-color:var(--sel);color:var(--panel)}
@@ -84,7 +85,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
   #grid{gap:4px;grid-template-columns:var(--c1) var(--c2) repeat(3,minmax(0,1fr)) minmax(64px,1.1fr)}
   #display{padding:6px 10px 8px}
   .side{font-size:12px;padding:2px}
-  .key.num{border-width:2px}
+  .key.num{border-width:2px;font-size:min(calc(clamp(26px,5.4vh,48px) * var(--ks,1)),12vh,17vw)}
   body > header h1 .w{display:none}
   #btnHist .w,#btnOps .w,.sizeBtns .w{display:none}
   /* the narrow sign columns: the biggest digits never wider than their key */
@@ -207,13 +208,18 @@ if (!sv) $('keyDot').textContent = '.';
 
 /* ---- what is kept: hidden signs, read the answer at once, the history ---- */
 const KEY = 'kt-kalkylator';
+/* the size of the digits: nine steps, the third as it was from the start. In the
+   bigger steps the number gets more of the height (dh) and the words on the side
+   buttons grow too (ts) */
+const SIZES = [{ ks: 0.72 }, { ks: 0.86 }, { ks: 1 }, { ks: 1.18 }, { ks: 1.36 },
+  { ks: 1.6, dh: 1.5, ts: 1.1 }, { ks: 1.85, dh: 1.75, ts: 1.2 }, { ks: 2.1, dh: 2, ts: 1.35 }, { ks: 2.4, dh: 2.3, ts: 1.5 }];
 let store = { ops: {}, say: false, hist: [], size: 2 };
 try {
   const s = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (s && typeof s === 'object') {
     if (s.ops && typeof s.ops === 'object') for (const o of K.OPS) if (s.ops[o.key] === false) store.ops[o.key] = false;
     store.say = s.say === true;
-    if (Number.isInteger(s.size) && s.size >= 0 && s.size <= 4) store.size = s.size;
+    if (Number.isInteger(s.size) && s.size >= 0 && s.size < SIZES.length) store.size = s.size;
     if (Array.isArray(s.hist)) store.hist = s.hist.filter(h => h && typeof h.expr === 'string' && typeof h.result === 'string' && /^[0-9.+\-×÷^()√e]{1,200}$/.test(h.expr + h.result)).slice(0, 50);
   }
 } catch (_) {}
@@ -223,11 +229,10 @@ const on = (f) => store.ops[f] !== false;
 /* ---- the number ---- */
 let st = { ...K.EMPTY };
 let undo = [];
-/* the size of the digits: five steps, the middle one as it was */
-const SIZES = [0.72, 0.86, 1, 1.18, 1.36];
-const ks = () => SIZES[store.size];
+const ks = () => SIZES[store.size].ks;
 function applySize() {
-  $('grid').style.setProperty('--ks', ks());
+  const s = SIZES[store.size], g = $('grid').style;
+  g.setProperty('--ks', s.ks); g.setProperty('--dh', (s.dh || 1.3) + 'fr'); g.setProperty('--ts', s.ts || 1);
   $('btnSmaller').disabled = store.size === 0;
   $('btnBigger').disabled = store.size === SIZES.length - 1;
   fit();
