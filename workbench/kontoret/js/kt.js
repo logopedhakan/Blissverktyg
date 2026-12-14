@@ -128,6 +128,16 @@ function ktPickFile(accept) {
 }
 const ktEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/* ---- how thick the letters are (Skriv, Bildspel): nine steps, thin to thick. First the typeface's
+   own weights (200–800), then a line around the letters as well (em) ---- */
+const KT_WEIGHTS = [[200, 0], [300, 0], [400, 0], [500, 0], [600, 0], [700, 0], [800, 0], [800, 0.03], [800, 0.06]]
+  .map(([weight, line]) => ({ weight, line }));
+function ktWeight(el, step) {
+  const w = KT_WEIGHTS[step - 1];
+  el.style.fontWeight = w.weight;
+  el.style.webkitTextStrokeWidth = w.line ? w.line + 'em' : '';
+}
+
 /* ---- big things kept in this browser (IndexedDB): the slideshow, the file Skriv saves into ---- */
 function ktIdb(mode, fn) {
   return new Promise((resolve, reject) => {
@@ -162,4 +172,4 @@ function ktStart() {
   ktTranslate();
   ktIcons.fill();
 }
-if (typeof module === 'object' && module.exports) module.exports = { ktFileName, KT_DEFAULTS, ktSettings };
+if (typeof module === 'object' && module.exports) module.exports = { KT_WEIGHTS, ktFileName, KT_DEFAULTS, ktSettings };

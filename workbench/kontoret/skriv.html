@@ -28,7 +28,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
 #page{flex:1;min-height:0;position:relative;border:1px solid var(--line);border-radius:var(--r3);background:var(--panel);box-shadow:var(--shadow-1)}
 #page:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #mirror,#txt{position:absolute;inset:0;margin:0;padding:18px 22px;border:0;border-radius:var(--r3);
-  font-family:var(--font);font-size:var(--fs,26px);line-height:var(--lh,1.6);letter-spacing:.01em;
+  font-family:var(--font-text);font-size:var(--fs,26px);line-height:var(--lh,1.6);letter-spacing:.01em;
   white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;overflow-y:auto;scrollbar-gutter:stable}
 #mirror{color:transparent;overflow:hidden;pointer-events:none}
 #mirror mark{background:var(--mark);color:transparent;border-radius:4px;box-shadow:0 0 0 2px var(--mark)}
@@ -39,7 +39,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
 #printOut{display:none}
 @media print{
   main,body > header{display:none !important}
-  #printOut{display:block;font-family:var(--font);color:#000}
+  #printOut{display:block;font-family:var(--font-text);color:#000}
   #printOut p{margin:0 0 .8em;white-space:pre-wrap;overflow-wrap:break-word}
 }
 /* narrow windows (a phone): the pictures stay, the rows wrap, the page scrolls */
@@ -83,10 +83,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
       <button id="btnWords" class="kb" type="button" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
       <button id="btnDict" class="kb" type="button" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden där markören står (Alt+M)" data-en-title="Speak, and the words are written where the cursor is (Alt+M)"><span class="w">Diktera</span></button>
     </div>
-    <div class="grp" role="group" aria-label="Textens storlek" data-en-label="Text size">
+    <div class="grp" role="group" aria-label="Textens utseende" data-en-label="The look of the text">
       <button id="btnSmaller" class="kb" type="button" data-ic="smaller" data-en="Smaller"><span class="w">Mindre</span></button>
       <button id="btnBigger" class="kb" type="button" data-ic="bigger" data-en="Bigger"><span class="w">Större</span></button>
       <button id="btnLines" class="kb" type="button" data-ic="lines" data-en="Spacing" title="Avstånd mellan raderna" data-en-title="Space between the lines"><span class="w">Radavstånd</span></button>
+      <button id="btnThinner" class="kb" type="button" data-ic="thinner" data-en="Thinner" title="Tunnare bokstäver" data-en-title="Thinner letters"><span class="w">Tunnare</span></button>
+      <button id="btnThicker" class="kb" type="button" data-ic="thicker" data-en="Thicker" title="Tjockare bokstäver" data-en-title="Thicker letters"><span class="w">Tjockare</span></button>
     </div>
     <span class="sp"></span>
     <span id="count" aria-live="off"></span>
@@ -116,10 +118,11 @@ const ta = $('txt'), mirror = $('mirror');
 const KEY = 'kt-skriv';
 const SIZES = [18, 22, 26, 32, 40, 48, 60, 72, 88, 108, 132];
 const LINES = [1.4, 1.7, 2.1];
-let doc = { text: '', size: 26, lh: 1.7 };
+let doc = { text: '', size: 26, lh: 1.7, weight: 3 };      // weight: a step in KT_WEIGHTS, 3 = the usual
 try { Object.assign(doc, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
 if (!SIZES.includes(doc.size)) doc.size = 26;
 if (!LINES.includes(doc.lh)) doc.lh = 1.7;
+if (!KT_WEIGHTS[doc.weight - 1]) doc.weight = 3;
 if (typeof doc.text !== 'string') doc.text = '';
 let saveT = null;
 function persist() {
@@ -129,6 +132,10 @@ function persist() {
 function applyLook() {
   document.body.style.setProperty('--fs', doc.size + 'px');
   document.body.style.setProperty('--lh', String(doc.lh));
+  // the copy under the text too: the mark must sit on the word being read
+  ktWeight(ta, doc.weight); ktWeight(mirror, doc.weight);
+  $('btnThinner').disabled = doc.weight === 1;
+  $('btnThicker').disabled = doc.weight === KT_WEIGHTS.length;
   $('btnSmaller').disabled = doc.size === SIZES[0];
   $('btnBigger').disabled = doc.size === SIZES[SIZES.length - 1];
 }
@@ -188,6 +195,10 @@ $('btnBigger').onclick = () => { doc.size = SIZES[Math.min(SIZES.length - 1, SIZ
 $('btnLines').onclick = () => {
   doc.lh = LINES[(LINES.indexOf(doc.lh) + 1) % LINES.length]; applyLook(); persist();
   ktToast(ktT(['Tätt', 'Mellan', 'Luftigt'][LINES.indexOf(doc.lh)] + ' radavstånd', ['Tight', 'Medium', 'Airy'][LINES.indexOf(doc.lh)] + ' line spacing'));
+};
+for (const [id, d] of [['btnThinner', -1], ['btnThicker', 1]]) $(id).onclick = () => {
+  doc.weight = Math.max(1, Math.min(KT_WEIGHTS.length, doc.weight + d)); applyLook(); persist();
+  ktToast(ktT(`Tjocklek ${doc.weight} av ${KT_WEIGHTS.length}`, `Thickness ${doc.weight} of ${KT_WEIGHTS.length}`));
 };
 // Ctrl + and Ctrl − make the text bigger or smaller (not the whole page)
 document.addEventListener('keydown', (e) => {
@@ -285,13 +296,15 @@ $('btnPdf').onclick = () => {
   const out = $('printOut');
   out.style.fontSize = Math.round(doc.size * 0.75) + 'pt';
   out.style.lineHeight = String(doc.lh);
+  ktWeight(out, doc.weight);
   out.innerHTML = KtSkriv.paragraphs(ta.value).map(p => `<p>${ktEsc(p)}</p>`).join('');
   document.title = name();
   window.print();
   document.title = ktT('Kontoret — Skriv', 'Kontoret — Write');
 };
 $('btnWord').onclick = () => {
-  const bytes = KtSkriv.docx(ta.value, { sizePx: doc.size, lineHeight: doc.lh });
+  const bytes = KtSkriv.docx(ta.value, // Word has only plain and bold
+    { sizePx: doc.size, lineHeight: doc.lh, bold: KT_WEIGHTS[doc.weight - 1].weight >= 600 });
   ktDownload(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name() + '.docx');
 };
 $('btnCopy').onclick = async () => {
