@@ -102,6 +102,12 @@ historik, räknesätt som kan döljas, svaret läses upp). Den har inga Blissymb
 eller BCI-data, utan egna enkla bilder (CC BY 4.0). Den har uppläsning, läs vid
 muspekare, och styrning med en eller två brytare eller med ögonen.
 
+**Diktering** finns där man skriver: i Skriv (Alt+M), Bildspel, Gravyr och i
+almanackans bokning. Den använder webbläsarens taligenkänning (Chrome, Edge,
+Safari; inte Firefox) och behöver internet, eftersom webbläsaren skickar ljudet
+till Google, Microsoft eller Apple. Säg ”punkt”, ”kommatecken”, ”frågetecken”,
+”utropstecken”, ”kolon”, ”ny rad” eller ”nytt stycke” för tecken.
+
 Kontoret har en egen service worker (bara mappen `kontoret/`), egna
 webbläsarnycklar (`kt-…`) och kan installeras som en egen app. Den publiceras på
 `…/Blissverktyg/kontoret/`. Testerna kör med Node:

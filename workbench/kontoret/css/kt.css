@@ -125,6 +125,21 @@ dialog h2{font-size:20px;margin-bottom:14px;display:flex;align-items:center;gap:
 #ktToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;max-width:min(560px,92vw);background:var(--ink);color:var(--bg);
   padding:10px 18px;border-radius:12px;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 #ktToast.show{opacity:.96}
+/* a close button at the end of a dialog's heading */
+dialog h2 .dlgX{margin-left:auto;flex:none}
+
+/* ---- dictation (js/diktering.js) ---- */
+button.listening,.grp button.listening{background:var(--sel);border-color:var(--sel);color:var(--panel)}
+button.listening:hover,.grp button.listening:hover{background:var(--sel);color:var(--panel);filter:brightness(1.08)}
+#ktDikt{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;
+  width:max-content;max-width:min(720px,94vw);padding:7px 8px 7px 14px;background:var(--panel);color:var(--ink);
+  border:3px solid var(--sel);border-radius:var(--r3);box-shadow:var(--shadow-2);font-size:16px}
+#ktDikt[hidden]{display:none}
+#ktDikt .dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--sel);animation:ktPulse 1.2s ease-in-out infinite}
+#ktDikt .lbl{flex:none}
+#ktDikt .int{flex:1;min-width:0;color:var(--dim);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40ch}
+#ktDikt button{flex:none}
+@keyframes ktPulse{50%{opacity:.3}}
 
 /* the tip under a picture-only button (data-tip), after a short rest */
 [data-tip]{position:relative}
