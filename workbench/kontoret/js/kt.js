@@ -128,6 +128,21 @@ function ktPickFile(accept) {
 }
 const ktEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/* ---- big things kept in this browser (IndexedDB): the slideshow, the file Skriv saves into ---- */
+function ktIdb(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open('kontoret', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('filer');
+    r.onerror = () => reject(r.error);
+    r.onsuccess = () => {
+      const tx = r.result.transaction('filer', mode);
+      const req = fn(tx.objectStore('filer'));
+      tx.oncomplete = () => resolve(req && req.result);
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+
 /* ---- text sent from one part to another (Skriv → Bildspel, Skriv → Gravyr) ----
    Kept for a moment in this browser; the receiving part takes it once. */
 function ktSend(to, text) {

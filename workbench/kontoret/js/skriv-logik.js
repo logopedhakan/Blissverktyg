@@ -31,6 +31,14 @@ const KtSkriv = (() => {
       { name: 'word/document.xml', data: documentXML(text, opts) },
     ]);
   }
-  return { paragraphs, documentXML, docx };
+  /** the text of an opened file: UTF-8, UTF-16 (with its mark) or, when it is neither, an older
+      Windows file. "Spara" writes back into the file, so å, ä and ö must be read right. */
+  function decode(buf) {
+    const b = new Uint8Array(buf);
+    if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+    if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (_) { return new TextDecoder('windows-1252').decode(b); }
+  }
+  return { paragraphs, documentXML, docx, decode };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtSkriv;

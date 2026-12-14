@@ -180,6 +180,10 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   const s = new TextDecoder().decode(z);
   check('docx: the parts Word needs', ['[Content_Types].xml', '_rels/.rels', 'word/document.xml'].every(n => s.includes(n)), true);
   check('crc32 of "123456789"', ktCrc32(new TextEncoder().encode('123456789')).toString(16), 'cbf43926');
+  const D = (...b) => KtSkriv.decode(new Uint8Array(b).buffer);
+  check('opened file: UTF-8 with and without its mark, UTF-16, older Windows', [D(0xEF, 0xBB, 0xBF, 0xC3, 0xA5), D(0xC3, 0xA5), D(0xFF, 0xFE, 0xE5, 0), D(0xE5, 0xE4, 0xF6)], ['å', 'å', 'å', 'åäö']);
+  const skriv = read('skriv.html'), bar = skriv.slice(skriv.indexOf('<header>'), skriv.indexOf('</header>'));
+  check('Skriv: the document buttons sit in the top bar', ['btnNew', 'btnOpen', 'btnSave', 'btnSaveAs', 'btnPdf', 'btnWord', 'btnCopy'].filter(id => !bar.includes(`id="${id}"`)), []);
   check('file name from the first line', [ktFileName('  Brev till: Lisa?\nmer', 'x'), ktFileName('   ', 'text')], ['Brev till Lisa', 'text']);
 }
 

@@ -80,6 +80,7 @@ const KT_ICON = (() => {
     newdoc: p(page, 'M14 2.5v5h5', 'M12 11.5v7M8.5 15h7'),
     open: p('M3 18.5V6.5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1V11') + '<path d="M3 18.5 6 11h16l-3 7.5z" fill="currentColor" fill-opacity=".18"/>',
     save: p('M5 3.5h11.5L20.5 7.5v11.5a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z', 'M7.5 3.5v5h8v-5', 'M7 20.5v-6.5h10v6.5'),
+    saveas: p('M11.5 20.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5h11.5L20.5 7.5V10', 'M7.5 3.5v5h8v-5', 'M7 20.5v-6.5h5', 'M13.5 21.5l.8-3.3 5.2-5.2 2.5 2.5-5.2 5.2z'),
     print: p('M7 9V3.5h10V9') + '<rect x="3.5" y="9" width="17" height="8" rx="1.5"/>' + p('M7 14h10v6.5H7z'),
     pdf: p(page, 'M14 2.5v5h5') + word('PDF'),
     word: p(page, 'M14 2.5v5h5') + word('W'),
