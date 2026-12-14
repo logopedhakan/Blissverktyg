@@ -1,6 +1,8 @@
 /* Kontoret — Bildspel's rules, without the page (2026-12-11), so node can test them.
+   Needs js/kt.js.
    A show: { v: 1, format: '16:9' | '4:3', auto: 0 (seconds, 0 = by hand), read: false,
-             slides: [{ text, img: 'data:image/…' | '', bg: '#RRGGBB', layout, size }] } */
+             slides: [{ text, img: 'data:image/…' | '', bg: '#RRGGBB', layout, size,
+                       weight: 1–9 (how thick the letters are; 5 is the usual) }] } */
 'use strict';
 const KtBild = (() => {
   // calm backgrounds, light and dark; the text colour follows by itself (inkFor)
@@ -13,11 +15,14 @@ const KtBild = (() => {
   ];
   const LAYOUTS = ['above', 'left', 'text', 'pic'];
   const SIZES = ['s', 'm', 'l', 'xl'];
+  const WEIGHTS = KT_WEIGHTS;                        // how thick the letters are, thin to thick (js/kt.js)
+  const WEIGHT_STD = 5;
+  const cleanWeight = (w) => (Number.isInteger(w) && w >= 1 && w <= WEIGHTS.length ? w : WEIGHT_STD);
   const FORMATS = { '16:9': [16, 9], '4:3': [4, 3] };
   const HEX = /^#[0-9A-Fa-f]{6}$/;
   const IMG = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+=*$/;
   function newSlide(from) {
-    return { text: '', img: '', bg: from ? from.bg : '#FFFFFF', layout: from ? from.layout : 'above', size: from ? from.size : 'm' };
+    return { text: '', img: '', bg: from ? from.bg : '#FFFFFF', layout: from ? from.layout : 'above', size: from ? from.size : 'm', weight: from ? cleanWeight(from.weight) : WEIGHT_STD };
   }
   /** the text colour that reads best on a background: near black or white */
   function inkFor(bg) {
@@ -43,6 +48,7 @@ const KtBild = (() => {
         bg: HEX.test(s.bg) ? s.bg.toUpperCase() : '#FFFFFF',
         layout: LAYOUTS.includes(s.layout) ? s.layout : 'above',
         size: SIZES.includes(s.size) ? s.size : 'm',
+        weight: cleanWeight(s.weight),
       });
     }
     if (!show.slides.length) show.slides.push(newSlide());
@@ -55,6 +61,6 @@ const KtBild = (() => {
   }
   /** what a slide says when it is read aloud */
   const spoken = (s) => String(s.text || '').replace(/\s+/g, ' ').trim();
-  return { COLORS, LAYOUTS, SIZES, FORMATS, newSlide, inkFor, cleanShow, slidesFromText, spoken };
+  return { COLORS, LAYOUTS, SIZES, WEIGHTS, WEIGHT_STD, FORMATS, newSlide, inkFor, cleanShow, slidesFromText, spoken };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtBild;

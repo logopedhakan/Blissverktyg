@@ -113,6 +113,8 @@ const KT_ICON = (() => {
     bigger: p('M2.5 19 7.5 5h1l5 14M4.5 14h7', 'M18 6v6M15 9h6'),
     smaller: p('M2.5 19 7.5 5h1l5 14M4.5 14h7', 'M15 9h6'),
     font: p('M2.5 19 7.5 5h1l5 14M4.5 14h7', 'M20.8 12v7') + '<circle cx="17.5" cy="15.5" r="3.3"/>',
+    thinner: '<path d="M4.5 20 12 4l7.5 16M7.5 14h9" stroke-width="1.1"/>',
+    thicker: '<path d="M4.5 19.5 12 5l7.5 14.5M8 14.5h8" stroke-width="4.4"/>',
     lines: p('M10 6h10M10 12h10M10 18h10', 'M5 4v16M3 6.5 5 4l2 2.5M3 17.5 5 20l2-2.5'),
     fullscreen: p('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),
     position: p('M12 3v18M8 6.5 12 3l4 3.5M8 17.5l4 3.5 4-3.5', 'M5 12h14'),

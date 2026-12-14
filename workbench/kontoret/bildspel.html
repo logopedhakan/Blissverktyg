@@ -19,7 +19,7 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 310px;gap:12px;padding:0 14px 10px}
 /* the slide itself */
 /* the slide is the container; its inside (.sin) is laid out in the slide's own units (cqw) */
-.slide{position:relative;container-type:inline-size;aspect-ratio:16/9;width:100%;overflow:hidden;font-family:var(--font);line-height:1.25;border-radius:2px}
+.slide{position:relative;container-type:inline-size;aspect-ratio:16/9;width:100%;overflow:hidden;font-family:var(--font-text);line-height:1.25;border-radius:2px}
 .slide .sin{position:absolute;inset:0;display:flex;gap:2.5cqw;padding:3.5cqw}
 .f43 .slide,.slide.f43{aspect-ratio:4/3}
 .slide .im{flex:1 1 0;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
@@ -74,6 +74,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .lay.above{flex-direction:column;align-items:center}.lay.above b{width:70%}
 .lay.left{align-items:center}.lay.left b{width:40%}
 .lay.text{align-items:center;justify-content:center}.lay.text b{width:75%;height:7px}
+/* thinner – which step – thicker */
+.stepper{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+.stepper .kb{min-width:0}
+.stepper output{min-width:3.6em;text-align:center;font-size:14.5px;font-weight:700}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;border-radius:var(--r2);background:var(--panel-2);border:1px solid var(--rule)}
 .seg button{min-width:0;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-color:transparent;background:transparent;font-weight:600}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
@@ -169,6 +173,12 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
         <div class="choices" id="layouts" role="group" aria-labelledby="layHead"></div>
         <span class="lbl" id="sizeHead"><span class="ic" data-ic="bigger"></span><span data-en="Text size">Textens storlek</span></span>
         <div class="seg" id="sizes" role="group" aria-labelledby="sizeHead"></div>
+        <span class="lbl" id="weightHead"><span class="ic" data-ic="thicker"></span><span data-en="Thickness of the letters">Bokstävernas tjocklek</span></span>
+        <div class="stepper" role="group" aria-labelledby="weightHead">
+          <button id="btnThinner" type="button" class="kb" data-ic="thinner" data-en="Thinner"><span class="w">Tunnare</span></button>
+          <output id="weightNo" aria-live="polite"></output>
+          <button id="btnThicker" type="button" class="kb" data-ic="thicker" data-en="Thicker"><span class="w">Tjockare</span></button>
+        </div>
         <span class="lbl" id="fmtHead"><span class="ic" data-ic="size"></span><span data-en="Slide shape">Sidans form</span></span>
         <div class="seg" id="formats" role="group" aria-labelledby="fmtHead"></div>
         <button type="button" class="kr allBtn" data-ic="copy" data-en="Same for all slides"><span class="w">Samma på alla sidor</span></button>
@@ -250,6 +260,7 @@ function slideEl(s, i, { marks } = {}) {
     const tx = document.createElement('div');
     tx.className = 'tx';
     tx.textContent = s.text;
+    ktWeight(tx, s.weight);
     inner.appendChild(tx);
   }
   el.setAttribute('role', 'img');
@@ -289,6 +300,8 @@ function renderOptions() {
   for (const b of document.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', String(b.dataset.size === s.size));
   for (const b of document.querySelectorAll('[data-format]')) b.setAttribute('aria-pressed', String(b.dataset.format === show.format));
   for (const b of document.querySelectorAll('[data-auto]')) b.setAttribute('aria-pressed', String(+b.dataset.auto === show.auto));
+  $('weightNo').textContent = ktT(`${s.weight} av ${B.WEIGHTS.length}`, `${s.weight} of ${B.WEIGHTS.length}`);
+  $('btnThinner').disabled = s.weight <= 1; $('btnThicker').disabled = s.weight >= B.WEIGHTS.length;
   $('optRead').checked = show.read;
   $('btnImgOff').disabled = !s.img;
   $('btnUp').disabled = cur === 0; $('btnDown').disabled = cur === show.slides.length - 1;
@@ -394,13 +407,17 @@ let lastLook = 'bg';
 for (const b of document.querySelectorAll('[data-bg]')) b.onclick = () => { show.slides[cur].bg = b.dataset.bg; lastLook = 'bg'; changed(); };
 for (const b of document.querySelectorAll('[data-layout]')) b.onclick = () => { show.slides[cur].layout = b.dataset.layout; lastLook = 'layout'; changed(); };
 for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => { show.slides[cur].size = b.dataset.size; lastLook = 'layout'; changed(); };
+for (const [id, d] of [['btnThinner', -1], ['btnThicker', 1]]) $(id).onclick = () => {
+  const s = show.slides[cur];
+  s.weight = Math.max(1, Math.min(B.WEIGHTS.length, s.weight + d)); changed();
+};
 for (const b of document.querySelectorAll('[data-format]')) b.onclick = () => { show.format = b.dataset.format; changed(); };
 for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => { show.auto = +b.dataset.auto; changed(); };
 $('optRead').onchange = () => { show.read = $('optRead').checked; autosave(); };
-// "Same for all slides": the colour on the Colour tab, the layout and size on the Layout tab
+// "Same for all slides": the colour on the Colour tab, the layout, size and thickness on the Layout tab
 for (const b of document.querySelectorAll('.allBtn')) b.onclick = () => {
   const s = show.slides[cur], colour = b.closest('#pColor');
-  for (const o of show.slides) { if (colour) o.bg = s.bg; else { o.layout = s.layout; o.size = s.size; } }
+  for (const o of show.slides) { if (colour) o.bg = s.bg; else { o.layout = s.layout; o.size = s.size; o.weight = s.weight; } }
   changed();
   ktToast(colour ? ktT('Alla sidor har nu samma bakgrund', 'Every slide now has the same background') : ktT('Alla sidor har nu samma layout', 'Every slide now has the same layout'));
 };

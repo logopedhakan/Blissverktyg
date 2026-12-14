@@ -25,6 +25,7 @@ global.ktZip = ktZip;                                   // skriv-logik.js uses i
 const KtSkriv = require(path.join(KT, 'js/skriv-logik.js'));
 const KtAlm = require(path.join(KT, 'js/almanacka-logik.js'));
 const KtGravyr = require(path.join(KT, 'js/gravyr-logik.js'));
+global.KT_WEIGHTS = require(path.join(KT, 'js/kt.js')).KT_WEIGHTS;      // bildspel-logik.js uses it as the page does
 const KtBild = require(path.join(KT, 'js/bildspel-logik.js'));
 const KtKalk = require(path.join(KT, 'js/kalkylator-logik.js'));
 const { ktDiktText } = require(path.join(KT, 'js/diktering.js'));
@@ -151,13 +152,15 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
 {
   const ok = 'data:image/png;base64,iVBORw0KGgo=';
   const show = KtBild.cleanShow({ format: '4:3', auto: 7, slides: [
-    { text: 'Hej', img: ok, bg: '#12324f', layout: 'left', size: 'xl' },
-    { text: 5, img: 'https://example.com/x.png', bg: 'red', layout: 'sideways', size: 'huge' },
+    { text: 'Hej', img: ok, bg: '#12324f', layout: 'left', size: 'xl', weight: 8 },
+    { text: 5, img: 'https://example.com/x.png', bg: 'red', layout: 'sideways', size: 'huge', weight: 99 },
     { img: 'data:image/svg+xml;base64,PHN2Zz4=' },
   ] });
   check('show: format kept, a bad auto time dropped', [show.format, show.auto], ['4:3', 0]);
-  check('show: a good slide kept', show.slides[0], { text: 'Hej', img: ok, bg: '#12324F', layout: 'left', size: 'xl' });
-  check('show: a web link is not a picture, bad values get defaults', show.slides[1], { text: '', img: '', bg: '#FFFFFF', layout: 'above', size: 'm' });
+  check('show: a good slide kept', show.slides[0], { text: 'Hej', img: ok, bg: '#12324F', layout: 'left', size: 'xl', weight: 8 });
+  check('show: a web link is not a picture, bad values get defaults', show.slides[1], { text: '', img: '', bg: '#FFFFFF', layout: 'above', size: 'm', weight: 5 });
+  check('show: an older file gets the usual thickness, a new slide the one before it', [show.slides[2].weight, KtBild.newSlide(show.slides[0]).weight, KtBild.newSlide().weight], [5, 8, 5]);
+  check('show: the usual thickness looks as before, and every step is thicker', [KtBild.WEIGHTS[4], KtBild.WEIGHTS.every((w, i, a) => !i || w.weight > a[i - 1].weight || w.line > a[i - 1].line)], [{ weight: 600, line: 0 }, true]);
   check('show: an SVG picture is refused (it can carry script)', show.slides[2].img, '');
   check('show: not a show', [KtBild.cleanShow(null), KtBild.cleanShow({ slides: 'x' })], [null, null]);
   check('show: an empty show gets one slide', KtBild.cleanShow({ slides: [] }).slides.length, 1);
@@ -172,6 +175,7 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   const xml = KtSkriv.documentXML('Hej <du> & jag\nny rad\n\nStycke två', { sizePx: 24, lineHeight: 1.5 });
   check('word: escaped, a line break, two paragraphs, 18 pt', [/Hej &lt;du&gt; &amp; jag/.test(xml), /<w:br\/>/.test(xml), (xml.match(/<w:p>/g) || []).length, /<w:sz w:val="36"\/>/.test(xml)],
     [true, true, 2, true]);
+  check('word: thick letters are bold', [KtSkriv.documentXML('Hej', { bold: true }), KtSkriv.documentXML('Hej')].map(x => x.includes('<w:b/>')), [true, false]);
   const z = KtSkriv.docx('Hej');
   const u32 = (o) => z[o] | (z[o + 1] << 8) | (z[o + 2] << 16) | (z[o + 3] << 24) >>> 0;
   check('docx: a zip file (PK..)', [z[0], z[1], z[2], z[3]], [0x50, 0x4b, 0x03, 0x04]);

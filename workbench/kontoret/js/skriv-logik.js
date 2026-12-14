@@ -8,10 +8,10 @@ const KtSkriv = (() => {
     return String(text || '').replace(/\r\n?/g, '\n').split(/\n{2,}/).map(p => p.replace(/^\n+|\n+$/g, '')).filter(p => p.trim());
   }
   /** the document.xml of a Word file: every paragraph in the chosen size (px on screen → pt in Word) */
-  function documentXML(text, { sizePx = 24, lineHeight = 1.5, font = 'Atkinson Hyperlegible Next' } = {}) {
+  function documentXML(text, { sizePx = 24, lineHeight = 1.5, font = 'Atkinson Hyperlegible Next', bold = false } = {}) {
     const pt = Math.round(sizePx * 0.75 * 2);          // half-points
     const line = Math.round(240 * lineHeight);          // 240 = single spacing
-    const run = (t) => `<w:r><w:rPr><w:rFonts w:ascii="${xml(font)}" w:hAnsi="${xml(font)}" w:cs="${xml(font)}"/><w:sz w:val="${pt}"/><w:szCs w:val="${pt}"/></w:rPr><w:t xml:space="preserve">${xml(t)}</w:t></w:r>`;
+    const run = (t) => `<w:r><w:rPr><w:rFonts w:ascii="${xml(font)}" w:hAnsi="${xml(font)}" w:cs="${xml(font)}"/>${bold ? '<w:b/>' : ''}<w:sz w:val="${pt}"/><w:szCs w:val="${pt}"/></w:rPr><w:t xml:space="preserve">${xml(t)}</w:t></w:r>`;
     const body = paragraphs(text).map(p => `<w:p><w:pPr><w:spacing w:after="${Math.round(pt * 6)}" w:line="${line}" w:lineRule="auto"/></w:pPr>` +
       p.split('\n').map((l, i) => (i ? '<w:r><w:br/></w:r>' : '') + run(l)).join('') + '</w:p>').join('');
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
