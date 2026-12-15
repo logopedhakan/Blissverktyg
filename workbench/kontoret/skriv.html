@@ -6,15 +6,27 @@
 <meta name="robots" content="noindex">
 <title>Kontoret har flyttat</title>
 <link rel="canonical" href="https://johbom.github.io/kontoret/skriv.html">
-<meta http-equiv="refresh" content="0; url=https://johbom.github.io/kontoret/skriv.html">
-<script>/* Kontoret moved to its own repository (2026-12-11): go there, keeping ?query and #hash */
-location.replace('https://johbom.github.io/kontoret/skriv.html' + location.search + location.hash);</script>
-<style>body{font:20px/1.5 system-ui,sans-serif;max-width:36em;margin:3em auto;padding:0 1em}a{font-weight:700}</style>
+<noscript><meta http-equiv="refresh" content="0; url=https://johbom.github.io/kontoret/skriv.html"></noscript>
+<style>
+body{font:20px/1.5 system-ui,sans-serif;max-width:36em;margin:2.5em auto;padding:0 1em;color:#1b1b1b;background:#fbfaf7}
+a{font-weight:700;color:#1F5A96}
+ul{padding-left:1.2em}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+button{font:inherit;font-size:18px;font-weight:700;min-height:52px;padding:8px 18px;border-radius:12px;border:2px solid #1F5A96;background:#fff;color:#1F5A96;cursor:pointer}
+button.primary{background:#1F5A96;color:#fff}
+button.link{min-height:44px;padding:4px 8px;font-size:inherit;border-width:1px}
+button:focus-visible,a:focus-visible{outline:4px solid #FFB000;outline-offset:2px}
+.small{font-size:16px;color:#555}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
 </head>
 <body>
 <h1>Kontoret har flyttat</h1>
-<p>Kontoret finns nu på <a href="https://johbom.github.io/kontoret/skriv.html">johbom.github.io/kontoret</a>. Det du har sparat på den gamla adressen följer inte med av sig själv.</p>
-<p>Har du installerat Kontoret som en app? Installera den igen från den nya adressen.</p>
-<p lang="en">Kontoret has moved to <a href="https://johbom.github.io/kontoret/skriv.html">johbom.github.io/kontoret</a>. What you saved at the old address does not come along by itself.</p>
+<p>Kontoret finns nu på <a href="https://johbom.github.io/kontoret/skriv.html">johbom.github.io/kontoret</a>.</p>
+<div id="flytt" hidden></div>
+<p class="moved">Om du har sparat något här får du välja att ta med det. Annars kommer du strax vidare.</p>
+<p class="moved">Har du installerat Kontoret som en app? Installera den igen från den nya adressen.</p>
+<p class="moved" lang="en">Kontoret has moved to <a href="https://johbom.github.io/kontoret/skriv.html">johbom.github.io/kontoret</a>.</p>
+<script src="flytt.js"></script>
 </body>
 </html>

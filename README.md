@@ -98,7 +98,8 @@ Kontoret, den lättlästa appen utan Bliss (Skriv, Bildspel, Almanacka, Gravyr o
 Kalkylator), finns nu i ett eget repo: https://github.com/johbom/kontoret,
 publicerat på https://johbom.github.io/kontoret/. Den gamla adressen
 `…/Blissverktyg/kontoret/` skickar vidare dit. Det som är sparat i webbläsaren
-följer inte med av sig själv, eftersom det är en annan webbplats.
+följer inte med av sig själv, eftersom det är en annan webbplats; har man sparat
+något frågar den gamla adressen först om det ska tas med (`workbench/kontoret/flytt.js`).
 
 ## Skrivreglerna kommer från Bliss-glosor
 
