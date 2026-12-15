@@ -95,10 +95,10 @@ Bliss-glosors 41 godkända meningar (`tests/fixtures/meningar.json`).
 ## Kontoret har flyttat
 
 Kontoret, den lättlästa appen utan Bliss (Skriv, Bildspel, Almanacka, Gravyr och
-Kalkylator), finns nu i ett eget repo: https://github.com/logopedhakan/kontoret,
-publicerat på https://logopedhakan.github.io/kontoret/. Den gamla adressen
-`…/Blissverktyg/kontoret/` skickar vidare dit, och det som är sparat följer med
-(samma webbplats).
+Kalkylator), finns nu i ett eget repo: https://github.com/johbom/kontoret,
+publicerat på https://johbom.github.io/kontoret/. Den gamla adressen
+`…/Blissverktyg/kontoret/` skickar vidare dit. Det som är sparat i webbläsaren
+följer inte med av sig själv, eftersom det är en annan webbplats.
 
 ## Skrivreglerna kommer från Bliss-glosor
 
