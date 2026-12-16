@@ -224,7 +224,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <span class="hint" data-en="While it is on, the answers you choose become the answer key, not the row.">Medan den är på blir svaren du väljer facit, inte raden.</span>
       <label><span data-en="Or paste the answer key">Eller klistra in facit</span>
         <textarea id="facitText" placeholder="1 X 2 2 1 X …" data-en-ph="1 X 2 2 1 X …"></textarea></label>
-      <span class="hint" data-en="One answer per question, in order. “-” for a question without one. 1X2 and ABCD can be written together: 1X221.">Ett svar per fråga, i ordning. ”-” för en fråga utan facit. 1X2 och ABCD kan skrivas ihop: 1X221.</span>
+      <span class="hint" data-en="One answer per question, in order. “-” for a question without one. 1X2 and ABCD can be written together: 1X221. A question with a template of its own: abcd:C, 1-5:4.">Ett svar per fråga, i ordning. ”-” för en fråga utan facit. 1X2 och ABCD kan skrivas ihop: 1X221. En fråga med egen mall: abcd:C, 1-5:4.</span>
       <button id="btnUseFacit"><span data-en="Use as answer key">Använd som facit</span></button>
       <button id="btnGrade" class="primary"><span data-en="Check the row">Rätta raden</span></button>
       <button id="btnClearFacit"><span data-en="Clear the answer key">Rensa facit</span></button>
@@ -413,16 +413,30 @@ function parseFacit(R, text) {
   if (!t) return { keys: [], bad: [], extra: 0 };
   let toks = /[\s,;]/.test(t) ? t.split(/[\s,;]+/) : [...t];
   toks = toks.filter(s => s && !/^\d+[.:)]$/.test(s)).map(s => s.replace(/^\d+[.:)](?=\S)/, ''));
-  const keys = [], bad = [];
+  /* a question with a template of its own: the template, a colon, the answer — abcd:C, 1-5:4,
+     jn:ja ("-" after the colon: that template, no key). fmts[i] is that template, else null. */
+  const keys = [], fmts = [], bad = [];
   toks.slice(0, R.count).forEach((s, i) => {
+    let fmt = null;
+    const m = s.match(/^(.+?):(.+)$/);
+    if (m && tplByName(m[1])) { fmt = tplByName(m[1]); s = m[2]; }
+    fmts.push(fmt);
     if (/^[-_?.]$/.test(s)) { keys.push(null); return; }
     const low = s.toLowerCase();
-    const o = optsOf(R, i).find(x => [x.v, x.sv, x.en].some(y => String(y).toLowerCase() === low));
+    const o = (fmt ? optsFor(fmt, R.own) : optsOf(R, i)).find(x => [x.v, x.sv, x.en].some(y => String(y).toLowerCase() === low));
     if (o) keys.push(o.v); else { keys.push(null); bad.push(i + 1); }
   });
-  return { keys, bad, extra: Math.max(0, toks.length - R.count) };
+  return { keys, fmts, bad, extra: Math.max(0, toks.length - R.count) };
 }
-function useFacit(R, keys) { keys.forEach((k, i) => { if (R.q[i]) { R.q[i].k = k; unpin(R.q[i]); } }); }
+// the key into the row; a question given its own template gets it (fmts from parseFacit)
+function useFacit(R, keys, fmts) {
+  keys.forEach((k, i) => {
+    const q = R.q[i];
+    if (!q) return;
+    if (fmts && fmts[i]) { q.fmt = fmts[i] === R.tpl ? null : fmts[i]; q.pin = false; }
+    q.k = k; unpin(q);
+  });
+}
 // a stored row, checked: anything odd becomes a fresh row
 function loadRow(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.q)) return null;
@@ -477,7 +491,7 @@ function parsePosted(title, body) {
   const p = parseFacit(newRow(MAXQ, tpl), key);
   if (!p.keys.length) return null;
   const R = newRow(p.keys.length, tpl);
-  useFacit(R, p.keys);
+  useFacit(R, p.keys, p.fmts);
   R.title = String(title || '').replace(/^\s*facitrad\s*:\s*/i, '').trim().slice(0, 120);
   R.hideKey = true;
   return { R, bad: p.bad };
@@ -486,15 +500,17 @@ function parsePosted(title, body) {
    filled in (the fields by their ids). Only a row with one template that the form has, and
    a key, can be posted. */
 const POST_BASE = 'https://github.com/logopedhakan/Blissverktyg/issues/new';
+// the key as text: written together when every answer is one sign, else spaced; a question
+// with a template of its own as template:answer (abcd:C)
 function keyText(R) {
-  const ks = R.q.slice(0, R.count).map(q => q.k), one = optsFor(R.tpl, R.own).every(o => String(o.v).length === 1);
-  return ks.map(k => k == null ? '-' : k).join(one ? '' : ' ');
+  const qs = R.q.slice(0, R.count), mixed = qs.some(q => q.fmt);
+  const one = !mixed && optsFor(R.tpl, R.own).every(o => String(o.v).length === 1);
+  return qs.map((q, i) => { const k = shown(R, i, true), v = k == null ? '-' : k; return q.fmt ? `${q.fmt}:${v}` : v; }).join(one ? '' : ' ');
 }
 function postLink(R, title) {
   const t = String(title || '').trim().slice(0, 100);
   if (!t) return { error: 'title' };
-  if (R.tpl === 'egen') return { error: 'own' };
-  if (R.q.slice(0, R.count).some(q => q.fmt)) return { error: 'mixed' };
+  if (R.tpl === 'egen' || R.q.slice(0, R.count).some(q => q.fmt === 'egen')) return { error: 'own' };
   if (!R.q.slice(0, R.count).some((q, i) => shown(R, i, true) != null)) return { error: 'key' };
   const enc = encodeURIComponent;
   return { url: `${POST_BASE}?template=facitrad.yml&title=${enc('Facitrad: ' + t)}&mall=${enc(tplOf(R.tpl).sv)}&facit=${enc(keyText(R))}` };
@@ -865,7 +881,7 @@ $('btnUseFacit').onclick = () => {
   if (!p.keys.length) { say(tr('Write the answer key first, one answer per question.', 'Skriv facit först, ett svar per fråga.'), 'bad'); return; }
   const changed = p.keys.filter((k, i) => R.q[i].k != null && R.q[i].k !== k).length;
   if (changed && !confirm(tr(`This changes the key of ${changed} questions. Go on?`, `Det ändrar facit för ${changed} frågor. Fortsätta?`))) return;
-  useFacit(R, p.keys);
+  useFacit(R, p.keys, p.fmts);
   R.hideKey = false;
   render();
   let t = tr(`An answer key for ${p.keys.filter(k => k != null).length} questions.`, `Facit för ${p.keys.filter(k => k != null).length} frågor.`);
@@ -887,7 +903,6 @@ $('btnPost').onclick = () => {
   const why = {
     title: tr('Give the row a title first.', 'Ge raden en titel först.'),
     own: tr('A row with own answers cannot be posted. Choose one of the other templates.', 'En rad med egna svar kan inte postas. Välj en av de andra mallarna.'),
-    mixed: tr('Every question must have the same template to post the row.', 'Alla frågor måste ha samma mall för att raden ska kunna postas.'),
     key: tr('Enter the answer key first.', 'Skriv in facit först.'),
   };
   if (p.error) { say(why[p.error], 'bad'); if (p.error === 'title') $('postTitle').focus(); return; }
