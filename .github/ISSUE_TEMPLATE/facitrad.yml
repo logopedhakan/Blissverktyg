@@ -1,0 +1,38 @@
+# A posted answer-key row for Svara (workbench/svara.html, 2026-12-16).
+# Rows by the repository's own people with the label "facitrad" are offered in
+# Svara under Facit → Facitrader. Close the issue to take the row away.
+name: Facitrad till Svara
+description: Posta en facitrad som användarna kan välja i Svara
+title: "Facitrad: "
+labels: ["facitrad"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Titeln blir facitradens namn i Svara (till exempel "Facitrad: Musikquiz vecka 51").
+        Raden syns i Svara så fort ärendet är skapat. Stäng ärendet för att ta bort raden.
+  - type: dropdown
+    id: mall
+    attributes:
+      label: Mall
+      description: Svarsmallen för alla frågor.
+      options:
+        - 1 X 2
+        - A B C
+        - A B C D
+        - 1–5
+        - 1–10
+        - Ja · Nej
+        - Ja · Nej · Vet inte
+        - Sant · Falskt
+        - Glad · Mitt emellan · Ledsen
+    validations:
+      required: true
+  - type: textarea
+    id: facit
+    attributes:
+      label: Facit
+      description: Ett svar per fråga, i ordning. 1X2 och ABCD kan skrivas ihop (1X21X2), annars mellanslag eller ett svar per rad. "-" för en fråga utan facit.
+      placeholder: 1X21X21X21X2X
+    validations:
+      required: true

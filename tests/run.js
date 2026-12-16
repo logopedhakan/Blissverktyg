@@ -866,6 +866,29 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [JSON.stringify(ctx.loadRow(JSON.parse(JSON.stringify(K)))) === JSON.stringify(K), ctx.loadRow({ q: 'x' }),
      JSON.stringify(ctx.loadRow({ tpl: 'abc', count: 2, cur: 9, q: [{ a: 'Z', fmt: '<b>' }, { a: 'B' }] }).q.slice(0, 2))],
     [true, null, '[{"fmt":null,"a":"Z","k":null,"pin":false},{"fmt":null,"a":"B","k":null,"pin":false}]']);
+  // posted answer-key rows: GitHub issues made with the form, or plain
+  const P1 = ctx.parsePosted('Facitrad: Vecka 51', '### Mall\n\nA B C D\n\n### Facit\n\nABDCA-B');
+  check('svara: a posted row from the issue form — its name, template, questions and key, the key hidden',
+    [P1.R.title, P1.R.tpl, P1.R.count, P1.R.q.map(q => q.k || '-').join(''), P1.R.hideKey, P1.R.q.every(q => q.a === null)],
+    ['Vecka 51', 'abcd', 7, 'ABDCA-B', true, true]);
+  check('svara: a plain posted row — "Mall:" on a line, or the template every answer fits; an empty one is none',
+    [ctx.parsePosted('Tipset', '1X21X2').R.tpl, ctx.parsePosted('x', 'Mall: 1-5\n3 4 5 1').R.q.map(q => q.k).join(''), ctx.parsePosted('x', 'ABCA').R.tpl,
+     ctx.parsePosted('x', '### Mall\n\n1 X 2\n\n### Facit\n\n_No response_'), ctx.parsePosted('x', 'hej då'), ctx.parsePosted('x', 'Mall: Ja · Nej\nja nej nej').R.tpl,
+     ctx.parsePosted('x', '### Mall\n\nJa · Nej\n\n### Facit\n\nja\nnej\nja').R.count],
+    ['1x2', '3451', 'abc', null, null, 'jn', 3]);
+  const issues = [{ number: 3, title: 'Facitrad: Quiz', body: '1X2', author_association: 'OWNER', created_at: '2026-12-16T10:00:00Z' },
+    { number: 4, title: 'Facitrad: Fusk', body: '111', author_association: 'NONE' },
+    { number: 5, title: 'PR', body: '1X2', author_association: 'OWNER', pull_request: {} },
+    { number: 6, title: 'Trasig', body: 'nej tack', author_association: 'COLLABORATOR' }];
+  const rows = ctx.postedRows(issues);
+  check('svara: only rows posted by the repository\'s own people, not pull requests or rows that cannot be read',
+    [rows.map(r => r.n), rows[0].title, rows[0].date, rows[0].R.src, ctx.postedRows(null).length], [[3], 'Quiz', '2026-12-16', 3, 0]);
+  const L = ctx.loadRow(JSON.parse(JSON.stringify(rows[0].R)));
+  ctx.clearRow(L);
+  check('svara: a posted row is kept with its name; a new row clears it',
+    [ctx.loadRow(JSON.parse(JSON.stringify(rows[0].R))).title, ctx.loadRow(JSON.parse(JSON.stringify(rows[0].R))).hideKey, L.title, L.src, L.hideKey], ['Quiz', true, '', 0, false]);
+  check('svara: rows are posted with an issue form that gives them the label',
+    [/labels: \["facitrad"\]/.test(read('../.github/ISSUE_TEMPLATE/facitrad.yml')), /issues\?labels=facitrad&state=open/.test(page)], [true, true]);
   check('svara: on the start page, offline, steered by switches like the other parts',
     [/href="svara\.html"/.test(read('start.html')), /'svara\.html'/.test(read('sw.js')), /\|svara\|/.test(read('start.html')),
      /wbSwitch\.scope = /.test(page), /\{ tool: 'svara'/.test(read('js/shared/styrning.js'))], [true, true, true, true, true]);
