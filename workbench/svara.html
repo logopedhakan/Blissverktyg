@@ -214,10 +214,10 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <button id="btnKeys"><span data-en="? Help">? Hjälp</span></button>
     </div>
     <div id="pKey" role="tabpanel" aria-labelledby="tabKey" hidden>
-      <span class="optHead" id="postedHead" data-en="Posted answer-key rows">Facitrader</span>
+      <span class="optHead" id="postedHead" data-en="The posted answer-key row">Facitraden</span>
       <div id="postedList" role="group" aria-labelledby="postedHead"></div>
       <span class="hint" id="postedNote" aria-live="polite"></span>
-      <button id="btnPosted"><span data-en="Fetch the rows again">Hämta facitraderna igen</span></button>
+      <button id="btnPosted"><span data-en="Fetch it again">Hämta facitraden igen</span></button>
       <span class="optHead" data-en="Your own answer key">Eget facit</span>
       <button id="btnFacit" aria-pressed="false"><span data-en="Enter the answer key">Skriv in facit</span></button>
       <span class="hint" id="facitHidden" hidden data-en="The key of this row is hidden until the row is checked.">Facit för den här raden är dolt tills raden rättas.</span>
@@ -228,6 +228,11 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <button id="btnUseFacit"><span data-en="Use as answer key">Använd som facit</span></button>
       <button id="btnGrade" class="primary"><span data-en="Check the row">Rätta raden</span></button>
       <button id="btnClearFacit"><span data-en="Clear the answer key">Rensa facit</span></button>
+      <span class="optHead" id="postHead" data-en="Post as the answer-key row">Posta som facitrad</span>
+      <label><span data-en="Title">Titel</span>
+        <input id="postTitle" type="text" maxlength="100" placeholder="Musikquiz vecka 51" data-en-ph="Music quiz week 51"></label>
+      <button id="btnPost"><span data-en="Post as the answer-key row…">Posta som facitrad…</span></button>
+      <span class="hint" data-en="Opens GitHub with the row filled in: press Create there. It replaces the row posted before.">Öppnar GitHub med raden ifylld: tryck på Create där. Den ersätter raden som postades förut.</span>
     </div>
   </aside>
 </main>
@@ -476,6 +481,23 @@ function parsePosted(title, body) {
   R.hideKey = true;
   return { R, bad: p.bad };
 }
+/* The link that posts this row's key (2026-12-16): GitHub's new-issue page with the form
+   filled in (the fields by their ids). Only a row with one template that the form has, and
+   a key, can be posted. */
+const POST_BASE = 'https://github.com/logopedhakan/Blissverktyg/issues/new';
+function keyText(R) {
+  const ks = R.q.slice(0, R.count).map(q => q.k), one = optsFor(R.tpl, R.own).every(o => String(o.v).length === 1);
+  return ks.map(k => k == null ? '-' : k).join(one ? '' : ' ');
+}
+function postLink(R, title) {
+  const t = String(title || '').trim().slice(0, 100);
+  if (!t) return { error: 'title' };
+  if (R.tpl === 'egen') return { error: 'own' };
+  if (R.q.slice(0, R.count).some(q => q.fmt)) return { error: 'mixed' };
+  if (!R.q.slice(0, R.count).some((q, i) => shown(R, i, true) != null)) return { error: 'key' };
+  const enc = encodeURIComponent;
+  return { url: `${POST_BASE}?template=facitrad.yml&title=${enc('Facitrad: ' + t)}&mall=${enc(tplOf(R.tpl).sv)}&facit=${enc(keyText(R))}` };
+}
 // only rows posted by the repository's own people are offered
 const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 function postedRows(issues) {
@@ -487,7 +509,8 @@ function postedRows(issues) {
     p.R.src = i.number;
     out.push({ n: i.number, title: p.R.title || ('#' + i.number), date: String(i.created_at || '').slice(0, 10), R: p.R });
   }
-  return out;
+  // one row at a time: the newest replaces the ones before (.github/workflows/facitrad.yml closes them)
+  return out.sort((x, y) => y.n - x.n).slice(0, 1);
 }
 /* ---- end of the answer row ---- */
 
@@ -599,6 +622,7 @@ function renderPanel() {
   $('btnFacit').setAttribute('aria-pressed', String(facitMode));
   const hid = R.hideKey && !R.graded;
   $('btnFacit').disabled = hid;
+  $('btnPost').disabled = hid;
   $('facitHidden').hidden = !hid;
   $('rowTitle').hidden = !R.title;
   $('rowTitle').innerHTML = R.title ? icon(SYM.key) + `<span>${esc(R.title)}</span>` : '';
@@ -758,7 +782,7 @@ function renderPosted(note) {
     box.append(b);
   }
   renderPanel();
-  $('postedNote').textContent = note || (posted && posted.length ? '' : tr('No rows posted yet.', 'Inga facitrader postade ännu.'));
+  $('postedNote').textContent = note || (posted && posted.length ? '' : tr('No row posted yet.', 'Ingen facitrad postad ännu.'));
 }
 function usePosted(it) {
   if (R.q.some(q => q.a != null || q.k != null) &&
@@ -857,6 +881,19 @@ $('btnClearFacit').onclick = () => {
 };
 $('btnGrade').onclick = () => openSummary(true);
 $('btnPosted').onclick = () => loadPosted();
+$('btnPost').onclick = () => {
+  const p = postLink(R, $('postTitle').value);
+  const why = {
+    title: tr('Give the row a title first.', 'Ge raden en titel först.'),
+    own: tr('A row with own answers cannot be posted. Choose one of the other templates.', 'En rad med egna svar kan inte postas. Välj en av de andra mallarna.'),
+    mixed: tr('Every question must have the same template to post the row.', 'Alla frågor måste ha samma mall för att raden ska kunna postas.'),
+    key: tr('Enter the answer key first.', 'Skriv in facit först.'),
+  };
+  if (p.error) { say(why[p.error], 'bad'); if (p.error === 'title') $('postTitle').focus(); return; }
+  window.open(p.url, '_blank', 'noopener');
+  say(tr('GitHub is opened with the row. Press Create there; the row is then shown to everyone instead of the one before.',
+         'GitHub öppnas med raden. Tryck på Create där; sedan visas raden för alla i stället för den förra.'), 'good');
+};
 
 /* ---- the row ---- */
 $('btnPrev').onclick = () => go(R.cur - 1);
@@ -955,6 +992,7 @@ wbIcons.put({
   '#btnKeys': '14704',
   '#btnFacit': SYM.key,
   '#btnPosted': '15714,15220',
+  '#btnPost': '13416,12393',
   '#btnUseFacit': SYM.key,
   '#btnGrade': SYM.right,
   '#btnClearFacit': '15474,13416',

@@ -28,8 +28,10 @@ winbliss-web-beta/
 │  ├─ memory.html           Memory — hitta paren: samma symbol, eller symbol och ord; 1–4 spelare
 │  ├─ svara.html            Svara — quiz, frågeformulär, utvärderingar: stora svarsknappar (1 X 2,
 │  │                        A B C D, 1–5, Ja/Nej …) per frågenummer, sammanställning och rättning mot facit
-│  │                        Facitrader postas som GitHub-ärenden (mallen "Facitrad till Svara", etiketten
-│  │                        facitrad) och väljs under Facit → Facitrader; facit visas först när raden rättas
+│  │                        Facitraden postas som GitHub-ärende (formuläret "Facitrad till Svara", etiketten
+│  │                        facitrad) — från Svara med Posta som facitrad — och väljs under Facit → Facitraden;
+│  │                        facit visas först när raden rättas. En rad åt gången: en ny stänger den förra
+│  │                        (.github/workflows/facitrad.yml)
 │  ├─ installningar.html    Styrning och kortkommandon — gäller alla delar (js/shared/styrning.js)
 │  ├─ former.html           Formfamiljer
 │  ├─ gravyr.html           Gravyrkort för laser

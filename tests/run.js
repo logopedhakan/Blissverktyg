@@ -887,6 +887,28 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   ctx.clearRow(L);
   check('svara: a posted row is kept with its name; a new row clears it',
     [ctx.loadRow(JSON.parse(JSON.stringify(rows[0].R))).title, ctx.loadRow(JSON.parse(JSON.stringify(rows[0].R))).hideKey, L.title, L.src, L.hideKey], ['Quiz', true, '', 0, false]);
+  check('svara: one row at a time — the newest posted row is the one offered',
+    ctx.postedRows([{ number: 7, title: 'A', body: '1X2', author_association: 'OWNER' }, { number: 9, title: 'B', body: 'AB', author_association: 'OWNER' },
+                    { number: 8, title: 'C', body: '12', author_association: 'OWNER' }]).map(r => r.n), [9]);
+  // posting from Svara: the form filled in, and read back as the same row
+  const PR = ctx.newRow(5, '1x2'); ctx.useFacit(PR, ['1', 'X', null, '2', '1']);
+  const link = ctx.postLink(PR, ' Musikquiz v51 ');
+  const q = new URL(link.url).searchParams;
+  const back = ctx.parsePosted(q.get('title'), `### Mall\n\n${q.get('mall')}\n\n### Facit\n\n${q.get('facit')}`);
+  check('svara: a row posted from Svara opens the filled-in form, and reads back as the same row',
+    [link.url.startsWith('https://github.com/logopedhakan/Blissverktyg/issues/new?template=facitrad.yml&'), q.get('title'), q.get('mall'), q.get('facit'),
+     back.R.title, back.R.tpl, back.R.q.map(x => x.k).join(',')],
+    [true, 'Facitrad: Musikquiz v51', '1 X 2', '1X-21', 'Musikquiz v51', '1x2', '1,X,,2,1']);
+  const P5 = ctx.newRow(2, '1-10'); ctx.useFacit(P5, ['10', '3']);
+  const PO = ctx.newRow(2, 'egen'); PO.own = 'Bra, Dåligt'; ctx.useFacit(PO, ['Bra', null]);
+  const PM = ctx.newRow(2, '1x2'); ctx.useFacit(PM, ['1', null]); ctx.setFormat(PM, 1, 'abc');
+  check('svara: a key with longer answers is spaced; no title, own answers, mixed templates or no key cannot be posted',
+    [new URL(ctx.postLink(P5, 'x').url).searchParams.get('facit'), ctx.postLink(PR, ' ').error, ctx.postLink(PO, 'x').error, ctx.postLink(PM, 'x').error,
+     ctx.postLink(ctx.newRow(3, 'abc'), 'x').error], ['10 3', 'title', 'own', 'mixed', 'key']);
+  const wf = read('../.github/workflows/facitrad.yml');
+  check('svara: a new row closes the rows posted before, only when the repository\'s own people post it',
+    [/types: \[opened, labeled, reopened\]/.test(wf), /issues: write/.test(wf), /\["OWNER","MEMBER","COLLABORATOR"\]/.test(wf), /gh issue close "\$n"/.test(wf), /\[ "\$n" = "\$NEW" \] && continue/.test(wf)],
+    [true, true, true, true, true]);
   check('svara: rows are posted with an issue form that gives them the label',
     [/labels: \["facitrad"\]/.test(read('../.github/ISSUE_TEMPLATE/facitrad.yml')), /issues\?labels=facitrad&state=open/.test(page)], [true, true]);
   check('svara: on the start page, offline, steered by switches like the other parts',
