@@ -106,6 +106,8 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
 #qBliss .qw svg{display:block;max-width:100%;height:auto}
 #qBliss .plain{font-size:clamp(18px,3vmin,28px);font-weight:700}
 #btnQSpeak{min-height:var(--target,44px)}
+#pPost{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel-2)}
+#pPost[hidden]{display:none}
 #postStatus{font-size:13.5px;display:flex;flex-direction:column;gap:2px}
 #postStatus .ok{color:var(--ok);font-weight:700} #postStatus .no{color:var(--dim)}
 #rowTitle{font-size:clamp(17px,2.6vmin,22px);font-weight:800;display:flex;align-items:center;gap:8px}
@@ -215,7 +217,6 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     <div class="wbTabs" role="tablist" aria-label="Panelen" data-en-aria="The panel">
       <button role="tab" id="tabRow" aria-controls="pRow"><span class="bi" data-tab="16445"></span><span class="lbl" data-en="Questions">Frågor</span></button>
       <button role="tab" id="tabKey" aria-controls="pKey"><span class="bi" data-tab="13416,12393"></span><span class="lbl" data-en="Answer key">Facit</span></button>
-      <button role="tab" id="tabPost" aria-controls="pPost"><span class="bi" data-tab="29845"></span><span class="lbl" data-en="Post">Posta</span></button>
     </div>
     <div id="pRow" role="tabpanel" aria-labelledby="tabRow">
       <span class="optHead" id="tplHead" data-en="Answers for every question">Svarsmall för alla frågor</span>
@@ -257,8 +258,9 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <button id="btnUseFacit"><span data-en="Use as answer key">Använd som facit</span></button>
       <button id="btnGrade" class="primary"><span data-en="Check the row">Rätta raden</span></button>
       <button id="btnClearFacit"><span data-en="Clear the answer key">Rensa facit</span></button>
-    </div>
-    <div id="pPost" role="tabpanel" aria-labelledby="tabPost" hidden>
+      <!-- posting a row for everyone is rare: folded away under the key (2026-12-16) -->
+      <button id="btnOpenPost" class="quiet" aria-expanded="false" aria-controls="pPost"><span data-en="Post a row for everyone…">Posta en rad till alla…</span></button>
+    <div id="pPost" role="region" aria-label="Posta en rad" data-en-aria="Post a row" hidden>
       <span class="hint" data-en="Make a row for everyone: questions in text (shown in Bliss), the templates, and if you like an answer key. Posting it replaces the row posted before.">Gör en rad till alla: frågor i text (visas i Bliss), mallarna och, om du vill, ett facit. När du postar den ersätter den raden som postades förut.</span>
       <label><span data-en="1. Title">1. Titel</span>
         <input id="postTitle" type="text" maxlength="100" placeholder="Musikquiz vecka 51" data-en-ph="Music quiz week 51"></label>
@@ -270,6 +272,8 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <div id="postStatus" aria-live="polite"></div>
       <button id="btnPost" class="primary"><span data-en="4. Post the row…">4. Posta raden…</span></button>
       <span class="hint" data-en="Opens GitHub with the row filled in: press Create there.">Öppnar GitHub med raden ifylld: tryck på Create där.</span>
+      <button id="btnClosePost" class="quiet"><span data-en="Close">Stäng</span></button>
+    </div>
     </div>
   </aside>
 </main>
@@ -953,16 +957,25 @@ function usePosted(it) {
 }
 
 /* ---- the panel ---- */
+// "tabPost" was a tab of its own before: it opens the key tab now (read before wbTabs stores its first tab)
+try { if (localStorage.getItem('wb-svara-tab') === 'tabPost') localStorage.setItem('wb-svara-tab', 'tabKey'); } catch (_) {}
 const tabs = wbTabs(document.querySelector('#side .wbTabs'), { key: 'wb-svara-tab', onShow: (id) => {
   if (id === 'tabKey' && !posted) loadPosted();
-  // the questions of the row, one per line, to edit all at once
-  if (id === 'tabPost' && document.activeElement !== $('allQ')) {
-    const qs = R.q.slice(0, R.count).map(q => q.t);
-    while (qs.length && !qs[qs.length - 1]) qs.pop();
-    $('allQ').value = qs.join('\n');
-  }
 } });
-try { tabs.show(localStorage.getItem('wb-svara-tab') || 'tabRow'); } catch (_) { tabs.show('tabRow'); }
+function openPost(open) {
+  $('pPost').hidden = !open;
+  $('btnOpenPost').setAttribute('aria-expanded', String(open));
+  if (!open) { $('btnOpenPost').focus(); return; }
+  // the questions of the row, one per line, to edit all at once
+  const qs = R.q.slice(0, R.count).map(q => q.t);
+  while (qs.length && !qs[qs.length - 1]) qs.pop();
+  $('allQ').value = qs.join('\n');
+  renderPostStatus();
+  $('pPost').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  $('postTitle').focus({ preventScroll: true });
+}
+$('btnOpenPost').onclick = () => openPost($('pPost').hidden);
+$('btnClosePost').onclick = () => openPost(false);
 for (const t of TPL) {
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.v = t.id; b.textContent = LNG === 'sv' ? t.sv : t.en;
@@ -1203,6 +1216,7 @@ wbIcons.put({
   '#btnFacit': SYM.key,
   '#btnPosted': '15714,15220',
   '#btnPost': '29845',
+  '#btnOpenPost': '29845',
   '#btnAllQ': '16445',
   '#btnQSpeak': '16728',
   '#optShowQ': '16445',
