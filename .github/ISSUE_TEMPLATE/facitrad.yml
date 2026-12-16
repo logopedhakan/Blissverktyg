@@ -47,3 +47,11 @@ body:
         Vilket år kom låten?
     validations:
       required: false
+  - type: input
+    id: mottagare
+    attributes:
+      label: Mottagare
+      description: Frivilligt. En e-postadress som svaren skickas till (de som svarar får en knapp för det). Adressen syns för alla.
+      placeholder: utvardering@skolan.se
+    validations:
+      required: false
