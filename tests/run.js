@@ -932,6 +932,30 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: a new row closes the rows posted before, only when the repository\'s own people post it',
     [/types: \[opened, labeled, reopened\]/.test(wf), /issues: write/.test(wf), /\["OWNER","MEMBER","COLLABORATOR"\]/.test(wf), /gh issue close "\$n"/.test(wf), /\[ "\$n" = "\$NEW" \] && continue/.test(wf)],
     [true, true, true, true, true]);
+  // an evaluation sent to an address, and the answers counted up
+  const EV = ctx.newRow(3, 'glad');
+  ctx.setQuestions(EV, 'Tycker du om att måla?\nÄr maten god?\nVill du åka buss?');
+  EV.to = 'utvardering@skolan.se';
+  const evq = new URL(ctx.postLink(EV, 'Höst').url).searchParams;
+  const EB = ctx.parsePosted(evq.get('title'), `### Mall\n\n${evq.get('mall')}\n\n### Facit\n\n_No response_\n\n### Frågor\n\n${evq.get('fragor')}\n\n### Mottagare\n\n${evq.get('mottagare')}`).R;
+  const bad = ctx.newRow(1, '1x2'); ctx.setQuestions(bad, 'Q'); bad.to = 'inte en adress';
+  check('svara: an evaluation posted with an address is read back with it; a bad address cannot be posted or be read',
+    [evq.get('mottagare'), EB.to, EB.hideKey, ctx.postLink(bad, 'x').error,
+     ctx.loadRow(Object.assign(ctx.newRow(1, '1x2'), { to: 'a@b.se?bcc=x@y.se' })).to, ctx.loadRow(Object.assign(ctx.newRow(1, '1x2'), { to: 'a@b.se?body=x' })).to, ctx.loadRow(Object.assign(ctx.newRow(1, '1x2'), { to: 'a@b.se' })).to],
+    ['utvardering@skolan.se', 'utvardering@skolan.se', false, 'to', '', '', 'a@b.se']);
+  const ml = ctx.mailLink(EB, '1. Tycker du om att måla? — Glad', 'Höst');
+  check('svara: Send opens a mail to the row\'s address with the answers; no address, no mail',
+    [ml.startsWith('mailto:utvardering@skolan.se?subject=H%C3%B6st&body='), decodeURIComponent(ml.split('body=')[1]), ctx.mailLink(ctx.newRow(1, '1x2'), 'x')],
+    [true, '1. Tycker du om att måla? — Glad', '']);
+  const T = ctx.tallyAnswers(['Höst — 2026-12-16', 'Besvarade: 3 av 3',
+    '1. Tycker du om att måla? — Glad', '2. Är maten god? — Mitt emellan', '3. Vill du åka buss? — –',
+    '', 'Höst — 2026-12-16', '1. Tycker du om att måla? — Glad', '2. Är maten god? — Ledsen', '3. Vill du åka buss? — Glad',
+    '> 1. Tycker du om att måla? — Ledsen', '2. Är maten god? — Glad ✓', '3. Vill du åka buss? — Glad ✗ (facit: Ledsen)'].join('\r\n'));
+  check('svara: answers pasted together are counted per question, the most common first',
+    [T.answers, T.qs.length, T.qs[0].t, JSON.stringify(T.qs[0].counts), T.qs[2].none, JSON.stringify(T.qs[2].counts),
+     ctx.tallyText(T, 'Höst').split('\n')[0], ctx.tallyText(T, '').split('\n')[3], ctx.tallyAnswers('ingenting här').qs.length],
+    [3, 3, 'Tycker du om att måla?', '[{"a":"Glad","n":2},{"a":"Ledsen","n":1}]', 1, '[{"a":"Glad","n":2}]',
+     'Höst — 3 svar', '3. Vill du åka buss? — Glad 2 · inget svar 1', 0]);
   check('svara: the questions and own answers are drawn in Bliss by the word machinery of Skriv',
     [/<script src="js\/shared\/blisstext\.js"><\/script>/.test(page), /BT\.parse\(st, null\)/.test(page), /fmtOf\(R, i\) === 'egen' \? ownBliss\(label\(o\)\)/.test(page),
      /<div id="qBliss" role="img"><\/div>/.test(page)], [true, true, true, true]);

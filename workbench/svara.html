@@ -134,11 +134,11 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 #btnFacit[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
 .hint{font-size:11.5px;color:var(--dim)}
 /* the summary */
-#sumDlg{border:1px solid var(--rule);border-radius:18px;padding:18px 22px;background:var(--panel);color:var(--ink);
+:is(#sumDlg,#tallyDlg){border:1px solid var(--rule);border-radius:18px;padding:18px 22px;background:var(--panel);color:var(--ink);
   width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 32px);margin:auto;overflow:auto}
-#sumDlg::backdrop{background:rgba(0,0,0,.35)}
-#sumDlg h2{display:flex;align-items:center;gap:10px;font-size:24px}
-#sumDlg h2 .sym svg{height:34px;width:auto;display:block}
+:is(#sumDlg,#tallyDlg)::backdrop{background:rgba(0,0,0,.35)}
+:is(#sumDlg,#tallyDlg) h2{display:flex;align-items:center;gap:10px;font-size:24px}
+:is(#sumDlg,#tallyDlg) h2 .sym svg{height:34px;width:auto;display:block}
 #sumStats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .stat{display:flex;flex-direction:column;align-items:center;padding:8px 16px;border-radius:12px;background:var(--panel-2);min-width:120px}
 .stat b{font-size:30px;line-height:1.1}
@@ -163,6 +163,13 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 .sumBtns button{min-height:var(--target,44px);display:inline-flex;align-items:center;gap:7px}
 .sumBtns button[hidden]{display:none}
 #printOut{display:none}
+#tallyList{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto}
+#tallyList li{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:12px;background:var(--panel-2)}
+#tallyList .q{font-weight:700}
+#tallyList .bars{display:flex;flex-wrap:wrap;gap:6px}
+#tallyList .bar{padding:3px 10px;border-radius:999px;border:2px solid var(--line);font-size:15px}
+#tallyList .bar b{margin-left:4px}
+#tallyList .bar.top{border-color:var(--accent)}
 footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 @media (max-width:760px){
   main{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start;overflow-y:auto}
@@ -291,12 +298,21 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <label><span data-en="The questions, one per line (optional)">Frågorna, en per rad (frivilligt)</span>
         <textarea id="allQ" placeholder="Vem sjunger Dancing Queen?&#10;Vilket år var det?" data-en-ph="Who sings Dancing Queen?&#10;Which year was it?"></textarea></label>
       <button id="btnAllQ"><span data-en="Use the questions">Använd frågorna</span></button>
+      <label><span data-en="Send the answers to (mail, optional)">Skicka svaren till (e-post, frivilligt)</span>
+        <input id="postTo" type="email" maxlength="120" autocomplete="off" placeholder="utvardering@skolan.se" data-en-ph="evaluation@school.org"></label>
+      <span class="hint" data-en="Those who answer get a button that sends you the answers. The address is shown to everyone: use one that may be public.">De som svarar får en knapp som skickar svaren till dig. Adressen syns för alla: använd en som får vara offentlig.</span>
       <span class="hint" data-en="Answers and number of questions: under Questions. The key: above — leave it empty for an evaluation.">Svarsalternativ och antal: under Frågor. Facit: ovanför — lämna tomt för en utvärdering.</span>
       <div id="postStatus" aria-live="polite"></div>
       <button id="btnPost" class="primary"><span data-en="Post the row…">Posta raden…</span></button>
       <span class="hint" data-en="Opens GitHub with everything filled in: press Create there.">Öppnar GitHub med allt ifyllt: tryck på Create där.</span>
       <button id="btnClosePost" class="quiet"><span data-en="Close">Stäng</span></button>
     </div>
+      <details id="tallySec" class="sec">
+        <summary data-en="Count up the answers received">Räkna ihop mottagna svar</summary>
+        <label><span data-en="Paste the answers (from mail, messages …), all at once">Klistra in svaren (från mejl, meddelanden …), alla på en gång</span>
+          <textarea id="tallyIn" rows="5"></textarea></label>
+        <button id="btnTally" class="primary"><span data-en="Count up">Räkna ihop</span></button>
+      </details>
     </div>
   </aside>
 </main>
@@ -310,10 +326,21 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
   <div class="sumBtns">
     <button id="btnSumGrade"><span data-en="Check against the key">Rätta mot facit</span></button>
     <button id="btnSumSpeak"><span data-en="Read aloud">Läs upp</span></button>
+    <button id="btnSumSend" class="primary" hidden></button>
     <button id="btnSumShare"><span data-en="Share the answers">Dela svaren</span></button>
     <button id="btnSumCopy"><span data-en="Copy">Kopiera</span></button>
     <button id="btnSumPrint"><span data-en="Print">Skriv ut</span></button>
     <button id="btnSumClose" class="primary"><span data-en="Close">Stäng</span></button>
+  </div>
+</dialog>
+<dialog id="tallyDlg" aria-labelledby="tallyTitle">
+  <h2 id="tallyTitle"></h2>
+  <div id="tallyStats"></div>
+  <ol id="tallyList"></ol>
+  <div class="sumBtns">
+    <button id="btnTallyCopy"><span data-en="Copy">Kopiera</span></button>
+    <button id="btnTallyPrint"><span data-en="Print">Skriv ut</span></button>
+    <button id="btnTallyClose" class="primary"><span data-en="Close">Stäng</span></button>
   </div>
 </dialog>
 <div id="printOut"></div>
@@ -396,7 +423,8 @@ const blankQ = () => ({ fmt: null, a: null, k: null, pin: false, t: '' });
 function newRow(count, tpl) {
   const n = Math.max(1, Math.min(MAXQ, Math.round(+count) || 1));
   // title, src, hideKey: a posted answer-key row — its name, its issue number, the key kept out of sight until checked
-  return { tpl: tplOf(tpl).id, own: '', count: n, q: Array.from({ length: n }, blankQ), cur: 0, graded: false, title: '', src: 0, hideKey: false };
+  // to: where the answers are sent (a posted evaluation's mail address), '' for none
+  return { tpl: tplOf(tpl).id, own: '', count: n, q: Array.from({ length: n }, blankQ), cur: 0, graded: false, title: '', src: 0, hideKey: false, to: '' };
 }
 const fmtOf = (R, i) => (R.q[i] && R.q[i].fmt) || R.tpl;
 const optsOf = (R, i) => optsFor(fmtOf(R, i), R.own);
@@ -461,7 +489,7 @@ function choose(R, i, v, facit) {
 function unpin(q) { if (q.pin && q.a == null && q.k == null) { q.fmt = null; q.pin = false; } }
 function clearAnswer(R, i, facit) { const q = R.q[i]; if (q) { q[facit ? 'k' : 'a'] = null; unpin(q); } }
 // a new row: no answers and no key
-function clearRow(R) { for (const q of R.q) { q.a = null; q.k = null; q.t = ''; unpin(q); } R.graded = false; R.cur = 0; R.title = ''; R.src = 0; R.hideKey = false; }
+function clearRow(R) { for (const q of R.q) { q.a = null; q.k = null; q.t = ''; unpin(q); } R.graded = false; R.cur = 0; R.title = ''; R.src = 0; R.hideKey = false; R.to = ''; }
 // the questions in text, one per line, from question 1 on; more lines than questions add questions
 function setQuestions(R, text) {
   const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.trim().slice(0, 300));
@@ -522,6 +550,8 @@ function useFacit(R, keys, fmts) {
   });
 }
 // a stored row, checked: anything odd becomes a fresh row
+// a plain mail address (no name, no list, nothing that adds to the mail link): the only thing a row may send to
+const validMail = (s) => typeof s === 'string' && s.length <= 120 && /^[\w.+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(s);
 function loadRow(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.q)) return null;
   const R = newRow(o.count, o.tpl);
@@ -538,6 +568,7 @@ function loadRow(o) {
   R.title = typeof o.title === 'string' ? o.title.slice(0, 120) : '';
   R.src = Number.isInteger(o.src) && o.src > 0 ? o.src : 0;
   R.hideKey = !!o.hideKey;
+  R.to = validMail(o.to) ? o.to : '';
   return R;
 }
 /* ---- posted answer-key rows (2026-12-16) ----
@@ -584,6 +615,8 @@ function parsePosted(title, body) {
   qs.forEach((t, i) => { R.q[i].t = t === '-' ? '' : t.slice(0, 300); });
   R.title = String(title || '').replace(/^\s*facitrad\s*:\s*/i, '').trim().slice(0, 120);
   R.hideKey = p.keys.some(k => k != null);
+  const to = none(sec('Mottagare')).trim();
+  R.to = validMail(to) ? to : '';
   return { R, bad: p.bad };
 }
 /* The link that posts this row's key (2026-12-16): GitHub's new-issue page with the form
@@ -603,11 +636,47 @@ function postLink(R, title) {
   if (R.tpl === 'egen' || R.q.slice(0, R.count).some(q => q.fmt === 'egen')) return { error: 'own' };
   const qs = R.q.slice(0, R.count), hasKey = qs.some((q, i) => shown(R, i, true) != null), hasQ = qs.some(q => q.t);
   if (!hasKey && !hasQ) return { error: 'empty' };
+  if (R.to && !validMail(R.to)) return { error: 'to' };
   const enc = encodeURIComponent;
   // the questions: one per line, an empty question as "-" so the numbers stay right
   const lines = hasQ ? qs.map(q => q.t || '-') : [];
   return { url: `${POST_BASE}?template=facitrad.yml&title=${enc('Facitrad: ' + t)}&mall=${enc(tplOf(R.tpl).sv)}` +
-    (hasKey ? `&facit=${enc(keyText(R))}` : '') + (hasQ ? `&fragor=${enc(lines.join('\n'))}` : '') };
+    (hasKey ? `&facit=${enc(keyText(R))}` : '') + (hasQ ? `&fragor=${enc(lines.join('\n'))}` : '') +
+    (R.to ? `&mottagare=${enc(R.to)}` : '') };
+}
+/* Send the answers (2026-12-16): a mail to the row's address, the subject and the text filled
+   in — one press, no choosing in a share list (easier with a switch or the eyes). */
+function mailLink(R, text, title) {
+  if (!validMail(R.to)) return '';
+  const enc = encodeURIComponent;
+  return `mailto:${R.to}?subject=${enc(title || R.title || 'Svara')}&body=${enc(text)}`;
+}
+/* Count up the answers received (2026-12-16): the texts from Share, Copy or a mail, pasted
+   together. A line "3. The question — Answer" is question 3's answer (✓ / ✗ and the key after
+   it are left out; "–" is no answer). How many answered: the most times a question is met. */
+function tallyAnswers(text) {
+  const qs = new Map();
+  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
+    const m = raw.match(/^\s*>?\s*(\d{1,3})\.\s+(.*)$/);
+    if (!m) continue;
+    const rest = m[2].replace(/\s+✓\s*$/, '').replace(/\s+✗.*$/, '').trim();
+    const cut = rest.lastIndexOf(' — ');
+    const t = cut >= 0 ? rest.slice(0, cut).trim() : '', a = (cut >= 0 ? rest.slice(cut + 3) : rest).trim();
+    const no = +m[1];
+    if (!qs.has(no)) qs.set(no, { n: no, t: '', none: 0, seen: 0, counts: new Map() });
+    const q = qs.get(no);
+    if (!q.t && t) q.t = t;
+    q.seen++;
+    if (!a || a === '–' || a === '-') q.none++; else q.counts.set(a, (q.counts.get(a) || 0) + 1);
+  }
+  const all = [...qs.values()].sort((x, y) => x.n - y.n);
+  return { answers: all.reduce((m, q) => Math.max(m, q.seen), 0),
+    qs: all.map(q => ({ n: q.n, t: q.t, none: q.none, counts: [...q.counts].map(([a, n]) => ({ a, n })).sort((x, y) => y.n - x.n) })) };
+}
+function tallyText(T, title, words = { answers: 'svar', none: 'inget svar' }) {
+  const lines = [(title ? title + ' — ' : '') + `${T.answers} ${words.answers}`];
+  for (const q of T.qs) lines.push(`${q.n}. ${q.t ? q.t + ' — ' : ''}` + q.counts.map(c => `${c.a} ${c.n}`).join(' · ') + (q.none ? ` · ${words.none} ${q.none}` : ''));
+  return lines.join('\n');
 }
 // only rows posted by the repository's own people are offered
 const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
@@ -901,8 +970,11 @@ function openSummary(grade) {
     t.counts.map(c => `<span class="bar">${esc(label(optsFor(t.fmt, R.own).find(o => o.v === c.v)))} <b>${c.n}</b></span>`).join('') +
     '</div></div>').join('');
   $('btnSumGrade').hidden = checked || !S.keyed;
+  $('btnSumSend').hidden = !R.to;
+  if (R.to) $('btnSumSend').innerHTML = icon('29845') + `<span>${esc(tr('Send to ', 'Skicka till ') + R.to)}</span>`;
   if (!$('sumDlg').open) $('sumDlg').showModal();
-  $('btnSumClose').focus();
+  // an evaluation with an address: sending is what comes next
+  (R.to ? $('btnSumSend') : $('btnSumClose')).focus();
 }
 function summaryText() {
   const S = summary(R), checked = R.graded && S.keyed > 0, lines = [];
@@ -1001,7 +1073,8 @@ function usePosted(it) {
   render();
   const keyed = R.q.some(q => q.k != null);
   say(tr(`${it.title}: ${R.count} questions, answered with ${tplName(R.tpl)}.`, `${it.title}: ${R.count} frågor som besvaras med ${tplName(R.tpl)}.`) + ' ' +
-      (keyed ? tr('The key is shown when the row is checked.', 'Facit visas när raden rättas.') : tr('No key: an evaluation.', 'Inget facit: en utvärdering.')), 'good');
+      (keyed ? tr('The key is shown when the row is checked.', 'Facit visas när raden rättas.') : tr('No key: an evaluation.', 'Inget facit: en utvärdering.')) +
+      (R.to ? ' ' + tr(`When you are done: Summary, then Send to ${R.to}.`, `När du är klar: Sammanställning, sedan Skicka till ${R.to}.`) : ''), 'good');
   speak(it.title + '. ' + qSay(0));
   const first = $('answers').children[0];
   if (first) first.focus();
@@ -1021,6 +1094,7 @@ function openPost(open) {
   const qs = R.q.slice(0, R.count).map(q => q.t);
   while (qs.length && !qs[qs.length - 1]) qs.pop();
   $('allQ').value = qs.join('\n');
+  $('postTo').value = R.to || '';
   renderPostStatus();
   $('pPost').scrollIntoView({ block: 'start', behavior: 'smooth' });
   $('postTitle').focus({ preventScroll: true });
@@ -1135,7 +1209,8 @@ function renderPostStatus() {
   $('postStatus').innerHTML =
     line(!!$('postTitle').value.trim(), $('postTitle').value.trim() ? tr('Title', 'Titel') + ': ' + $('postTitle').value.trim() : tr('No title yet', 'Ingen titel ännu')) +
     line(withT > 0, tr(`${R.count} questions, ${withT} in text`, `${R.count} frågor, ${withT} i text`)) +
-    line(keyed > 0, keyed ? tr(`A key for ${keyed} questions`, `Facit för ${keyed} frågor`) : tr('No key: an evaluation', 'Inget facit: en utvärdering'));
+    line(keyed > 0, keyed ? tr(`A key for ${keyed} questions`, `Facit för ${keyed} frågor`) : tr('No key: an evaluation', 'Inget facit: en utvärdering')) +
+    line(!!R.to, R.to ? tr(`The answers are sent to ${R.to}`, `Svaren skickas till ${R.to}`) : tr('No address: the answers are shared as people choose', 'Ingen adress: svaren delas som var och en vill'));
 }
 $('postTitle').addEventListener('input', renderPostStatus);
 $('btnNewPosted').onclick = () => { if (posted && posted[0]) usePosted(posted[0]); };
@@ -1150,6 +1225,7 @@ $('btnPost').onclick = () => {
     title: tr('Give the row a title first.', 'Ge raden en titel först.'),
     own: tr('A row with own answers cannot be posted. Choose one of the other templates.', 'En rad med egna svar kan inte postas. Välj en av de andra mallarna.'),
     empty: tr('Write the questions or enter the answer key first.', 'Skriv frågorna eller facit först.'),
+    to: tr('The mail address is not right. Write it as name@place.se, or leave it empty.', 'E-postadressen stämmer inte. Skriv den som namn@plats.se, eller lämna den tom.'),
   };
   if (p.error) { say(why[p.error], 'bad'); if (p.error === 'title') $('postTitle').focus(); return; }
   window.open(p.url, '_blank', 'noopener');
@@ -1180,6 +1256,47 @@ function copyRow(doneText) {
   else say(tr('Could not copy.', 'Det gick inte att kopiera.'), 'bad');
 }
 $('btnSumCopy').onclick = () => copyRow();
+$('btnSumSend').onclick = () => {
+  const url = mailLink(R, summaryText(), R.title || tr('Answers', 'Svar'));
+  if (!url) return;
+  location.href = url;
+  say(tr(`The mail program is opened with the answers to ${R.to}: press Send there.`, `E-postprogrammet öppnas med svaren till ${R.to}: tryck Skicka där.`), 'good');
+};
+$('postTo').addEventListener('input', () => { R.to = $('postTo').value.trim(); renderPostStatus(); save(); });
+/* count up the answers received: a list per question, the most common answer first */
+let lastTally = null;
+const tallyLabel = (a) => {                   // a smiley answer shows its smiley
+  for (const t of TPL) for (const o of t.o || []) if (o.e && (o.sv === a || o.en === a)) return o.e + ' ' + a;
+  return a;
+};
+$('btnTally').onclick = () => {
+  const T = tallyAnswers($('tallyIn').value);
+  if (!T.qs.length) { say(tr('No answers found. Paste the text the answers came as (lines like “3. … — Happy”).', 'Inga svar hittades. Klistra in texten svaren kom som (rader som ”3. … — Glad”).'), 'bad'); return; }
+  lastTally = T;
+  const title = R.title || '';
+  $('tallyTitle').innerHTML = icon(SYM.summary) + `<span>${esc(tr('The answers, counted up', 'Svaren, ihopräknade'))}${title ? ' — ' + esc(title) : ''}</span>`;
+  $('tallyStats').textContent = tr(`${T.answers} answers`, `${T.answers} svar`);
+  $('tallyList').innerHTML = T.qs.map(q => `<li><span class="q">${q.n}.${q.t ? ' ' + esc(q.t) : ''}</span><span class="bars">` +
+    q.counts.map((c, k) => `<span class="bar${k === 0 ? ' top' : ''}">${esc(tallyLabel(c.a))}<b>${c.n}</b></span>`).join('') +
+    (q.none ? `<span class="bar">${esc(tr('no answer', 'inget svar'))}<b>${q.none}</b></span>` : '') + '</span></li>').join('');
+  $('tallyDlg').showModal();
+  $('btnTallyClose').focus();
+};
+const tallyWords = () => ({ answers: tr('answers', 'svar'), none: tr('no answer', 'inget svar') });
+$('btnTallyCopy').onclick = () => {
+  if (!lastTally) return;
+  const t = tallyText(lastTally, R.title, tallyWords());
+  const done = () => say(tr('Copied.', 'Kopierat.'), 'good');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => say(tr('Could not copy.', 'Det gick inte att kopiera.'), 'bad'));
+};
+$('btnTallyPrint').onclick = () => {
+  if (!lastTally) return;
+  $('printOut').innerHTML = `<h1>${esc(R.title || tr('The answers, counted up', 'Svaren, ihopräknade'))}</h1><p>${esc(tr(`${lastTally.answers} answers`, `${lastTally.answers} svar`))}</p><table><tbody>` +
+    lastTally.qs.map(q => `<tr><td>${q.n}${q.t ? '. ' + esc(q.t) : ''}</td><td>${q.counts.map(c => esc(tallyLabel(c.a)) + ' ' + c.n).join(' · ')}${q.none ? ' · ' + esc(tr('no answer', 'inget svar')) + ' ' + q.none : ''}</td></tr>`).join('') +
+    '</tbody></table>';
+  window.print();
+};
+$('btnTallyClose').onclick = () => $('tallyDlg').close();
 /* share the answers (2026-12-16): the device's own Share (mail, messages, Teams …) with the row
    as text — its name, the answers and, once checked, how many are right. Where there is no
    Share, the text is copied to paste into a message. */
@@ -1282,6 +1399,8 @@ wbIcons.put({
   '#btnSumSpeak': '16728',
   '#btnSumCopy': '16487',
   '#btnSumShare': '29845',
+  '#btnTallyCopy': '16487',
+  '#btnTally': SYM.summary,
   '#btnSumClose': '12613',
 });
 </script>
