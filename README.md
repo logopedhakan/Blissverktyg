@@ -32,6 +32,8 @@ winbliss-web-beta/
 │  │                        facitrad) — från Svara med Posta som facitrad — och väljs under Facit → Facitraden;
 │  │                        facit visas först när raden rättas. En rad åt gången: en ny stänger den förra
 │  │                        (.github/workflows/facitrad.yml)
+│  │                        Frågorna kan skrivas i text (en per rad) och visas i Bliss över svaren;
+│  │                        en ny postad rad erbjuds med Börja / Senare överst
 │  ├─ installningar.html    Styrning och kortkommandon — gäller alla delar (js/shared/styrning.js)
 │  ├─ former.html           Formfamiljer
 │  ├─ gravyr.html           Gravyrkort för laser

@@ -9,8 +9,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Titeln blir facitradens namn i Svara (till exempel "Facitrad: Musikquiz vecka 51").
-        Raden syns i Svara så fort ärendet är skapat. Stäng ärendet för att ta bort raden.
+        Titeln blir radens namn i Svara (till exempel "Facitrad: Musikquiz vecka 51").
+        Raden syns i Svara så fort ärendet är skapat och ersätter raden som postades förut.
+        Enklast är att göra raden i Svara och trycka Posta: då är allt ifyllt här.
   - type: dropdown
     id: mall
     attributes:
@@ -35,4 +36,14 @@ body:
       description: Ett svar per fråga, i ordning. 1X2 och ABCD kan skrivas ihop (1X21X2), annars mellanslag eller ett svar per rad. "-" för en fråga utan facit. En fråga med en annan mall än Mall ovan skrivs mall:svar, till exempel abcd:C, 1-5:4, jn:ja (mallarna 1x2, abc, abcd, 1-5, 1-10, jn, jnv, sf, glad).
       placeholder: 1X21X21X21X2X
     validations:
-      required: true
+      required: false
+  - type: textarea
+    id: fragor
+    attributes:
+      label: Frågor
+      description: Frågorna i text, en per rad i ordning (visas i Bliss i Svara). "-" för en fråga utan text. Fyll i Facit, Frågor eller båda — utan facit blir raden en enkät.
+      placeholder: |
+        Vem sjunger Dancing Queen?
+        Vilket år kom låten?
+    validations:
+      required: false
