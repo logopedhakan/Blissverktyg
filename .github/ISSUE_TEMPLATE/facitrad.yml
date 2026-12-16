@@ -1,17 +1,17 @@
 # A posted answer-key row for Svara (workbench/svara.html, 2026-12-16).
 # Rows by the repository's own people with the label "facitrad" are offered in
 # Svara under Facit → Facitrader. Close the issue to take the row away.
-name: Facitrad till Svara
-description: Posta en facitrad som användarna kan välja i Svara
-title: "Facitrad: "
+name: Formulär till Svara
+description: Posta ett formulär (quiz eller utvärdering) som användarna kan välja i Svara
+title: "Formulär: "
 labels: ["facitrad"]
 body:
   - type: markdown
     attributes:
       value: |
-        Titeln blir radens namn i Svara (till exempel "Facitrad: Musikquiz vecka 51").
-        Raden syns i Svara så fort ärendet är skapat och ersätter raden som postades förut.
-        Enklast är att göra raden i Svara och trycka Posta: då är allt ifyllt här.
+        Titeln blir formulärets namn i Svara (till exempel "Formulär: Musikquiz vecka 51").
+        Formuläret syns i Svara så fort ärendet är skapat och ersätter formuläret som postades förut.
+        Enklast är att göra formuläret i Svara och trycka Posta: då är allt ifyllt här.
   - type: dropdown
     id: mall
     attributes:
@@ -41,7 +41,7 @@ body:
     id: fragor
     attributes:
       label: Frågor
-      description: Frågorna i text, en per rad i ordning (visas i Bliss i Svara). "-" för en fråga utan text. Fyll i Facit, Frågor eller båda — utan facit blir raden en enkät.
+      description: Frågorna i text, en per rad i ordning (visas i Bliss i Svara). "-" för en fråga utan text. Fyll i Facit, Frågor eller båda — utan facit blir formuläret en utvärdering.
       placeholder: |
         Vem sjunger Dancing Queen?
         Vilket år kom låten?

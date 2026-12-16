@@ -895,10 +895,12 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const link = ctx.postLink(PR, ' Musikquiz v51 ');
   const q = new URL(link.url).searchParams;
   const back = ctx.parsePosted(q.get('title'), `### Mall\n\n${q.get('mall')}\n\n### Facit\n\n${q.get('facit')}`);
+  check('svara: rows posted before as "Facitrad: …" are still read, with the name without it',
+    [ctx.parsePosted('Facitrad: Gammal', '### Mall\n\n1 X 2\n\n### Facit\n\n1X2').R.title, ctx.parsePosted('Formulär: Ny', '### Mall\n\n1 X 2\n\n### Facit\n\n1X2').R.title], ['Gammal', 'Ny']);
   check('svara: a row posted from Svara opens the filled-in form, and reads back as the same row',
     [link.url.startsWith('https://github.com/logopedhakan/Blissverktyg/issues/new?template=facitrad.yml&'), q.get('title'), q.get('mall'), q.get('facit'),
      back.R.title, back.R.tpl, back.R.q.map(x => x.k).join(',')],
-    [true, 'Facitrad: Musikquiz v51', '1 X 2', '1X-21', 'Musikquiz v51', '1x2', '1,X,,2,1']);
+    [true, 'Formulär: Musikquiz v51', '1 X 2', '1X-21', 'Musikquiz v51', '1x2', '1,X,,2,1']);
   const P5 = ctx.newRow(2, '1-10'); ctx.useFacit(P5, ['10', '3']);
   const PO = ctx.newRow(2, 'egen'); PO.own = 'Bra, Dåligt'; ctx.useFacit(PO, ['Bra', null]);
   const PM = ctx.newRow(2, '1x2'); ctx.useFacit(PM, ['1', null]); ctx.setFormat(PM, 1, 'abc');

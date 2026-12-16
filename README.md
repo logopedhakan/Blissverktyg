@@ -26,14 +26,14 @@ winbliss-web-beta/
 │  ├─ bildspel-ny.html      skickar vidare till bildspel.html (gamla adressen för Nya bildspelet)
 │  ├─ gissa.html            Hänga gubbe
 │  ├─ memory.html           Memory — hitta paren: samma symbol, eller symbol och ord; 1–4 spelare
-│  ├─ svara.html            Svara — quiz, frågeformulär, utvärderingar: stora svarsknappar (1 X 2,
-│  │                        A B C D, 1–5, Ja/Nej …) per frågenummer, sammanställning och rättning mot facit
-│  │                        Facitraden postas som GitHub-ärende (formuläret "Facitrad till Svara", etiketten
-│  │                        facitrad) — från Svara med Posta som facitrad — och väljs under Facit → Facitraden;
-│  │                        facit visas först när raden rättas. En rad åt gången: en ny stänger den förra
-│  │                        (.github/workflows/facitrad.yml)
-│  │                        Frågorna kan skrivas i text (en per rad) och visas i Bliss över svaren;
-│  │                        en ny postad rad erbjuds med Börja / Senare överst
+│  ├─ svara.html            Svara — quiz, enkäter, utvärderingar: stora svarsknappar (1 X 2,
+│  │                        A B C D, 1–5, Ja/Nej, smileys …) per frågenummer, frågor i text som visas i Bliss,
+│  │                        sammanställning, rättning mot facit (ett quiz) eller utan facit (en utvärdering).
+│  │                        Ett formulär postas som GitHub-ärende (formuläret "Formulär till Svara", etiketten
+│  │                        facitrad) — från Svara med Posta ett formulär till alla — och erbjuds med Börja /
+│  │                        Senare; facit visas först när formuläret rättas. Ett åt gången: ett nytt stänger
+│  │                        det förra (.github/workflows/facitrad.yml). Svaren kan skickas till en adress som
+│  │                        postats med formuläret och räknas ihop under Formulär och facit
 │  ├─ installningar.html    Styrning och kortkommandon — gäller alla delar (js/shared/styrning.js)
 │  ├─ former.html           Formfamiljer
 │  ├─ gravyr.html           Gravyrkort för laser
