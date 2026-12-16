@@ -855,7 +855,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: an answer key written together, apart or numbered',
     [JSON.stringify(ctx.parseFacit(K, '1x22-').keys), JSON.stringify(ctx.parseFacit(K, '1, X, 2, 2, 1, X').keys), ctx.parseFacit(K, '1, X, 2, 2, 1, X').extra,
      JSON.stringify(ctx.parseFacit(K, '1. X\n2. 1\n3:2').keys), JSON.stringify(ctx.parseFacit(K, '1 Q 2')), JSON.stringify(ctx.parseFacit(ctx.newRow(2, 'jn'), 'Yes nej').keys)],
-    ['["1","X","2","2",null]', '["1","X","2","2","1"]', 1, '["X","1","2"]', '{"keys":["1",null,"2"],"bad":[2],"extra":0}', '["ja","nej"]']);
+    ['["1","X","2","2",null]', '["1","X","2","2","1"]', 1, '["X","1","2"]', '{"keys":["1",null,"2"],"fmts":[null,null,null],"bad":[2],"extra":0}', '["ja","nej"]']);
   ctx.useFacit(K, ctx.parseFacit(K, '1x2-1').keys);
   ['1', '2', '2'].forEach((v, i) => ctx.choose(K, i, v));
   const S = ctx.summary(K);
@@ -865,7 +865,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: a stored row is read back checked; anything odd is dropped',
     [JSON.stringify(ctx.loadRow(JSON.parse(JSON.stringify(K)))) === JSON.stringify(K), ctx.loadRow({ q: 'x' }),
      JSON.stringify(ctx.loadRow({ tpl: 'abc', count: 2, cur: 9, q: [{ a: 'Z', fmt: '<b>' }, { a: 'B' }] }).q.slice(0, 2))],
-    [true, null, '[{"fmt":null,"a":"Z","k":null,"pin":false},{"fmt":null,"a":"B","k":null,"pin":false}]']);
+    [true, null, '[{"fmt":null,"a":"Z","k":null,"pin":false,"t":""},{"fmt":null,"a":"B","k":null,"pin":false,"t":""}]']);
   // posted answer-key rows: GitHub issues made with the form, or plain
   const P1 = ctx.parsePosted('Facitrad: Vecka 51', '### Mall\n\nA B C D\n\n### Facit\n\nABDCA-B');
   check('svara: a posted row from the issue form — its name, template, questions and key, the key hidden',
@@ -902,13 +902,39 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const P5 = ctx.newRow(2, '1-10'); ctx.useFacit(P5, ['10', '3']);
   const PO = ctx.newRow(2, 'egen'); PO.own = 'Bra, Dåligt'; ctx.useFacit(PO, ['Bra', null]);
   const PM = ctx.newRow(2, '1x2'); ctx.useFacit(PM, ['1', null]); ctx.setFormat(PM, 1, 'abc');
-  check('svara: a key with longer answers is spaced; no title, own answers, mixed templates or no key cannot be posted',
-    [new URL(ctx.postLink(P5, 'x').url).searchParams.get('facit'), ctx.postLink(PR, ' ').error, ctx.postLink(PO, 'x').error, ctx.postLink(PM, 'x').error,
-     ctx.postLink(ctx.newRow(3, 'abc'), 'x').error], ['10 3', 'title', 'own', 'mixed', 'key']);
+  check('svara: a key with longer answers is spaced; no title, own answers or neither key nor questions cannot be posted',
+    [new URL(ctx.postLink(P5, 'x').url).searchParams.get('facit'), ctx.postLink(PR, ' ').error, ctx.postLink(PO, 'x').error, !!ctx.postLink(PM, 'x').url,
+     ctx.postLink(ctx.newRow(3, 'abc'), 'x').error], ['10 3', 'title', 'own', true, 'empty']);
+  // questions in text, posted with the row (or alone: a survey) and read back
+  const QT = ctx.newRow(2, 'abcd');
+  check('svara: the questions in text, one per line; more lines add questions',
+    [ctx.setQuestions(QT, 'Vem sjunger?\r\n\nVilket år?\nVar?\n\n'), QT.count, QT.q.map(q => q.t).join('|')], [4, 4, 'Vem sjunger?||Vilket år?|Var?']);
+  const qp = new URL(ctx.postLink(QT, 'Enkät').url).searchParams;
+  const QB = ctx.parsePosted(qp.get('title'), `### Mall\n\n${qp.get('mall')}\n\n### Facit\n\n_No response_\n\n### Frågor\n\n${qp.get('fragor')}`);
+  check('svara: questions without a key are posted as a survey and read back with their numbers',
+    [qp.get('facit'), qp.get('fragor'), QB.R.count, QB.R.q.map(q => q.t).join('|'), QB.R.hideKey, QB.R.tpl], [null, 'Vem sjunger?\n-\nVilket år?\nVar?', 4, 'Vem sjunger?||Vilket år?|Var?', false, 'abcd']);
+  ctx.useFacit(QT, ['A', 'B']);
+  const qk = new URL(ctx.postLink(QT, 'Quiz').url).searchParams;
+  const QK = ctx.parsePosted(qk.get('title'), `### Mall\n\n${qk.get('mall')}\n\n### Facit\n\n${qk.get('facit')}\n\n### Frågor\n\n${qk.get('fragor')}`).R;
+  check('svara: questions and a key together; a new row clears the questions too',
+    [QK.count, QK.q.map(q => (q.k || '-') + ':' + q.t).join('|'), QK.hideKey, (ctx.clearRow(QK), QK.q.every(q => q.t === ''))], [4, 'A:Vem sjunger?|B:|-:Vilket år?|-:Var?', true, true]);
+  // different templates on the questions: template:answer, read back with the same templates
+  const MX = ctx.newRow(5, '1x2');
+  ctx.setFormat(MX, 1, 'abcd'); ctx.setFormat(MX, 3, '1-5'); ctx.setFormat(MX, 4, 'jn');
+  ctx.useFacit(MX, ['X', 'C', '2', null, 'nej']);
+  const mq = new URL(ctx.postLink(MX, 'Blandat').url).searchParams;
+  const MB = ctx.parsePosted(mq.get('title'), `### Mall\n\n${mq.get('mall')}\n\n### Facit\n\n${mq.get('facit')}`).R;
+  check('svara: a row with different templates on the questions is posted as template:answer and read back the same',
+    [mq.get('facit'), MB.tpl, MB.q.map(q => q.fmt || '').join(','), MB.q.map(q => q.k || '-').join(','),
+     JSON.stringify(ctx.parseFacit(ctx.newRow(3, '1x2'), 'ABCD:c 1-5:- ja').fmts), ctx.parseFacit(ctx.newRow(3, '1x2'), 'ABCD:c 1-5:- ja').bad.join()],
+    ['X abcd:C 2 1-5:- jn:nej', '1x2', ',abcd,,1-5,jn', 'X,C,2,-,nej', '["abcd","1-5",null]', '3']);
   const wf = read('../.github/workflows/facitrad.yml');
   check('svara: a new row closes the rows posted before, only when the repository\'s own people post it',
     [/types: \[opened, labeled, reopened\]/.test(wf), /issues: write/.test(wf), /\["OWNER","MEMBER","COLLABORATOR"\]/.test(wf), /gh issue close "\$n"/.test(wf), /\[ "\$n" = "\$NEW" \] && continue/.test(wf)],
     [true, true, true, true, true]);
+  check('svara: the questions and own answers are drawn in Bliss by the word machinery of Skriv',
+    [/<script src="js\/shared\/blisstext\.js"><\/script>/.test(page), /BT\.parse\(st, null\)/.test(page), /fmtOf\(R, i\) === 'egen' \? ownBliss\(label\(o\)\)/.test(page),
+     /<div id="qBliss" role="img"><\/div>/.test(page)], [true, true, true, true]);
   check('svara: the answers can be shared — the device\'s Share with the row as text, else copied',
     [/<button id="btnSumShare">/.test(page), /navigator\.share\(\{ title, text \}\)/.test(page), /else copyRow\(pasteIt\)/.test(page)], [true, true, true]);
   check('svara: rows are posted with an issue form that gives them the label',
