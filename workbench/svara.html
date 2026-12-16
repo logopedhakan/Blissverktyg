@@ -246,6 +246,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
   <div class="sumBtns">
     <button id="btnSumGrade"><span data-en="Check against the key">Rätta mot facit</span></button>
     <button id="btnSumSpeak"><span data-en="Read aloud">Läs upp</span></button>
+    <button id="btnSumShare"><span data-en="Share the answers">Dela svaren</span></button>
     <button id="btnSumCopy"><span data-en="Copy">Kopiera</span></button>
     <button id="btnSumPrint"><span data-en="Print">Skriv ut</span></button>
     <button id="btnSumClose" class="primary"><span data-en="Close">Stäng</span></button>
@@ -911,10 +912,23 @@ $('btnSumGrade').onclick = () => openSummary(true);
 $('btnSumClose').onclick = () => $('sumDlg').close();
 $('btnSumSpeak').onclick = speakSummary;
 $('btnSumPrint').onclick = printSummary;
-$('btnSumCopy').onclick = () => {
+function copyRow(doneText) {
   const t = summaryText();
-  const done = () => say(tr('The row is copied.', 'Raden är kopierad.'), 'good');
+  const done = () => say(doneText || tr('The row is copied.', 'Raden är kopierad.'), 'good');
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => say(tr('Could not copy.', 'Det gick inte att kopiera.'), 'bad'));
+  else say(tr('Could not copy.', 'Det gick inte att kopiera.'), 'bad');
+}
+$('btnSumCopy').onclick = () => copyRow();
+/* share the answers (2026-12-16): the device's own Share (mail, messages, Teams …) with the row
+   as text — its name, the answers and, once checked, how many are right. Where there is no
+   Share, the text is copied to paste into a message. */
+$('btnSumShare').onclick = async () => {
+  const text = summaryText(), title = R.title || tr('Answer row', 'Svarsrad');
+  const pasteIt = tr('The answers are copied: paste them into a mail or a message.', 'Svaren är kopierade: klistra in dem i ett mejl eller ett meddelande.');
+  if (navigator.share) {
+    try { await navigator.share({ title, text }); say(tr('The answers are shared.', 'Svaren är delade.'), 'good'); }
+    catch (e) { if (!e || e.name !== 'AbortError') copyRow(pasteIt); }
+  } else copyRow(pasteIt);
 };
 $('sumDlg').addEventListener('click', (ev) => { if (ev.target === $('sumDlg')) $('sumDlg').close(); });
 
@@ -999,6 +1013,7 @@ wbIcons.put({
   '#btnSumGrade': SYM.right,
   '#btnSumSpeak': '16728',
   '#btnSumCopy': '16487',
+  '#btnSumShare': '29845',
   '#btnSumClose': '12613',
 });
 </script>

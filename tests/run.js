@@ -909,6 +909,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: a new row closes the rows posted before, only when the repository\'s own people post it',
     [/types: \[opened, labeled, reopened\]/.test(wf), /issues: write/.test(wf), /\["OWNER","MEMBER","COLLABORATOR"\]/.test(wf), /gh issue close "\$n"/.test(wf), /\[ "\$n" = "\$NEW" \] && continue/.test(wf)],
     [true, true, true, true, true]);
+  check('svara: the answers can be shared — the device\'s Share with the row as text, else copied',
+    [/<button id="btnSumShare">/.test(page), /navigator\.share\(\{ title, text \}\)/.test(page), /else copyRow\(pasteIt\)/.test(page)], [true, true, true]);
   check('svara: rows are posted with an issue form that gives them the label',
     [/labels: \["facitrad"\]/.test(read('../.github/ISSUE_TEMPLATE/facitrad.yml')), /issues\?labels=facitrad&state=open/.test(page)], [true, true]);
   check('svara: on the start page, offline, steered by switches like the other parts',
