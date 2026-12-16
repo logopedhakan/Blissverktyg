@@ -67,6 +67,10 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
 .ans[aria-pressed="true"].isKey::after{color:var(--on-accent,#fff)}
 .ans.isWrong{border-color:var(--sel)}
 .ans.isWrong::after{content:"✗";position:absolute;right:10px;top:6px;font-size:clamp(18px,3.4vmin,32px);color:var(--on-accent,#fff)}
+.ans.again,#btnClear.again{outline:4px dashed var(--sel);outline-offset:3px}
+.ans.again::before{content:attr(data-again);position:absolute;left:50%;top:6px;transform:translateX(-50%);white-space:nowrap;
+  font-size:clamp(13px,2vmin,18px);font-weight:800;padding:2px 10px;border-radius:999px;background:var(--sel);color:#fff}
+#btnClear.again{color:var(--sel);font-weight:800 !important}
 #noOpts{align-self:center;font-size:17px;color:var(--dim);text-align:center;max-width:34em}
 #noOpts[hidden]{display:none}
 #nav{display:grid;grid-template-columns:1fr auto 1fr;gap:10px}
@@ -197,7 +201,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <select id="optFmt"></select></label>
       <label class="chk"><input type="checkbox" id="optAuto" checked> <span data-en="Go to the next question after answering">Gå till nästa fråga efter svaret</span></label>
       <label class="chk"><input type="checkbox" id="optSpeak" checked> <span data-en="Read aloud">Läs upp</span></label>
-      <button id="btnNewRow"><span data-en="New row (clear the answers)">Ny rad (rensa svaren)</span></button>
+      <button id="btnNewRow"><span data-en="New row (clear answers and key)">Ny rad (rensa svar och facit)</span></button>
       <button id="btnKeys"><span data-en="? Help">? Hjälp</span></button>
     </div>
     <div id="pKey" role="tabpanel" aria-labelledby="tabKey" hidden>
@@ -290,7 +294,8 @@ function optsFor(fmt, own) {
   const list = t.o || parseOwn(own);
   return list.map(o => typeof o === 'string' ? { v: o, sv: o, en: o } : o);
 }
-const blankQ = () => ({ fmt: null, a: null, k: null });
+// fmt: the question's own template; pin: it was set to keep an answer's template, not chosen
+const blankQ = () => ({ fmt: null, a: null, k: null, pin: false });
 function newRow(count, tpl) {
   const n = Math.max(1, Math.min(MAXQ, Math.round(+count) || 1));
   return { tpl: tplOf(tpl).id, own: '', count: n, q: Array.from({ length: n }, blankQ), cur: 0, graded: false };
@@ -298,14 +303,15 @@ function newRow(count, tpl) {
 const fmtOf = (R, i) => (R.q[i] && R.q[i].fmt) || R.tpl;
 const optsOf = (R, i) => optsFor(fmtOf(R, i), R.own);
 const fits = (R, i, v) => v != null && optsOf(R, i).some(o => o.v === v);
-// answers (and keys) that no longer fit their question's template are dropped; how many answers went
-function prune(R) {
-  let lost = 0;
-  R.q.forEach((q, i) => {
-    if (q.a != null && !fits(R, i, q.a)) { q.a = null; if (i < R.count) lost++; }
-    if (q.k != null && !fits(R, i, q.k)) q.k = null;
-  });
-  return lost;
+/* An answer (or key) that does not fit its question's template is kept, only not shown
+   or counted: a template changed by mistake and changed back brings every answer back
+   (2026-12-16). Choosing a new answer for that question replaces it. */
+const shown = (R, i, key) => { const v = R.q[i] && R.q[i][key ? 'k' : 'a']; return v != null && fits(R, i, v) ? v : null; };
+// how many answers are kept out of sight now
+function unfit(R) {
+  let n = 0;
+  for (let i = 0; i < R.count; i++) if (R.q[i].a != null && shown(R, i) == null) n++;
+  return n;
 }
 /* fewer questions hide the last ones and keep their answers: more again brings them back */
 function setCount(R, n) {
@@ -315,30 +321,57 @@ function setCount(R, n) {
   if (R.cur >= n) R.cur = n - 1;
   return n;
 }
+/* A new template for all questions is for the answers still to come (2026-12-16): a question
+   that already has an answer (or a key) keeps the template it was answered with. Returns how
+   many questions kept theirs. */
 function setTemplate(R, id) {
-  R.tpl = tplOf(id).id;
-  for (const q of R.q) if (q.fmt === R.tpl) q.fmt = null;
-  return prune(R);
+  const old = R.tpl, now = tplOf(id).id;
+  if (old === now) return 0;
+  let kept = 0;
+  R.q.forEach((q, i) => {
+    if (q.fmt || (q.a == null && q.k == null)) return;
+    q.fmt = old; q.pin = true;
+    if (i < R.count) kept++;
+  });
+  R.tpl = now;
+  for (const q of R.q) if (q.fmt === now) { q.fmt = null; q.pin = false; }
+  return kept;
 }
-// one question's own template; the template of all questions (or none) follows them again
+/* one question's own template, chosen; the template of all questions (or none) follows them
+   again. An answer or key that does not fit it is removed — the page asks first. */
 function setFormat(R, i, id) {
-  R.q[i].fmt = !id || tplOf(id).id === R.tpl ? null : tplOf(id).id;
-  return prune(R);
+  const q = R.q[i];
+  q.fmt = !id || tplOf(id).id === R.tpl ? null : tplOf(id).id;
+  q.pin = false;
+  let gone = 0;
+  if (q.a != null && !fits(R, i, q.a)) { q.a = null; gone++; }
+  if (q.k != null && !fits(R, i, q.k)) { q.k = null; gone++; }
+  return gone;
 }
-function setOwn(R, text) { R.own = String(text || '').slice(0, 600); return prune(R); }
+// what would go if question i got template id
+function wouldGo(R, i, id) {
+  const q = R.q[i], opts = optsFor(!id ? R.tpl : tplOf(id).id, R.own);
+  return [q.a, q.k].filter(v => v != null && !opts.some(o => o.v === v)).length;
+}
+function setOwn(R, text) { R.own = String(text || '').slice(0, 600); return unfit(R); }
 function choose(R, i, v, facit) {
   if (i < 0 || i >= R.count || !fits(R, i, v)) return false;
   R.q[i][facit ? 'k' : 'a'] = v;
   return true;
 }
-function clearAnswer(R, i, facit) { if (R.q[i]) R.q[i][facit ? 'k' : 'a'] = null; }
+// a question with neither answer nor key left follows the template of all questions again
+function unpin(q) { if (q.pin && q.a == null && q.k == null) { q.fmt = null; q.pin = false; } }
+function clearAnswer(R, i, facit) { const q = R.q[i]; if (q) { q[facit ? 'k' : 'a'] = null; unpin(q); } }
+// a new row: no answers and no key
+function clearRow(R) { for (const q of R.q) { q.a = null; q.k = null; unpin(q); } R.graded = false; R.cur = 0; }
+function clearKey(R) { for (const q of R.q) { q.k = null; unpin(q); } R.graded = false; }
 /* the summary: every question, how many are answered, and — with a key — how many are right.
    A question without a key is not counted when checking. */
 function summary(R) {
   const rows = [], tally = [];
   let answered = 0, keyed = 0, right = 0;
   for (let i = 0; i < R.count; i++) {
-    const q = R.q[i], fmt = fmtOf(R, i);
+    const fmt = fmtOf(R, i), q = { a: shown(R, i), k: shown(R, i, true) };
     const ok = q.k == null ? null : q.a === q.k;
     if (q.a != null) answered++;
     if (q.k != null) { keyed++; if (ok) right++; }
@@ -367,7 +400,7 @@ function parseFacit(R, text) {
   });
   return { keys, bad, extra: Math.max(0, toks.length - R.count) };
 }
-function useFacit(R, keys) { keys.forEach((k, i) => { if (R.q[i]) R.q[i].k = k; }); }
+function useFacit(R, keys) { keys.forEach((k, i) => { if (R.q[i]) { R.q[i].k = k; unpin(R.q[i]); } }); }
 // a stored row, checked: anything odd becomes a fresh row
 function loadRow(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.q)) return null;
@@ -376,11 +409,11 @@ function loadRow(o) {
   R.q = o.q.slice(0, MAXQ).map(q => ({
     fmt: q && typeof q.fmt === 'string' && TPL.some(t => t.id === q.fmt) ? q.fmt : null,
     a: q && typeof q.a === 'string' ? q.a.slice(0, 40) : null,
-    k: q && typeof q.k === 'string' ? q.k.slice(0, 40) : null }));
+    k: q && typeof q.k === 'string' ? q.k.slice(0, 40) : null,
+    pin: !!(q && q.pin && q.fmt) }));
   setCount(R, o.count);
   R.cur = Math.max(0, Math.min(R.count - 1, Math.round(+o.cur) || 0));
   R.graded = !!o.graded;
-  prune(R);
   return R;
 }
 /* ---- end of the answer row ---- */
@@ -428,7 +461,7 @@ function renderStrip() {
     box.append(b);
   }
   [...box.children].forEach((b, i) => {
-    const q = R.q[i], v = facitMode ? q.k : q.a;
+    const q = { a: shown(R, i), k: shown(R, i, true) }, v = facitMode ? q.k : q.a;
     b.querySelector('.a').textContent = v == null ? '' : ansText(R, i, v);
     const ok = R.graded && q.k != null ? q.a === q.k : null;
     b.className = 'qc' + (v != null ? ' done' : '') + (i === R.cur ? ' cur' : '') + (ok === true ? ' right' : ok === false ? ' wrong' : '');
@@ -442,7 +475,7 @@ function renderStrip() {
   if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
 }
 function renderQuestion() {
-  const i = R.cur, q = R.q[i], opts = optsOf(R, i), v = facitMode ? q.k : q.a;
+  const i = R.cur, opts = optsOf(R, i), q = { fmt: R.q[i].fmt, a: shown(R, i), k: shown(R, i, true) }, v = facitMode ? q.k : q.a;
   $('qNum').textContent = i + 1;
   $('qOf').textContent = tr(`of ${R.count}`, `av ${R.count}`);
   $('qLabel').textContent = tr(`Answers to question ${i + 1}`, `Svar på fråga ${i + 1}`);
@@ -461,6 +494,7 @@ function renderQuestion() {
     b.type = 'button';
     b.className = 'ans' + (o.b || label(o).length > 3 ? ' word' : '') + (showKey && o.v === q.k ? ' isKey' : '') + (showKey && o.v === q.a && q.a !== q.k ? ' isWrong' : '');
     b.dataset.v = o.v;
+    if (isAgain(i, o.v)) { b.classList.add('again'); b.dataset.again = tr('Press again', 'Tryck igen'); }
     b.setAttribute('aria-pressed', String(o.v === v));
     b.innerHTML = (o.b ? icon(o.b) : '') + `<span class="lbl">${esc(label(o))}</span>`;
     const key = keyOf(opts, n);
@@ -475,6 +509,7 @@ function renderQuestion() {
   $('btnPrev').disabled = i === 0;
   $('btnNext').disabled = i === R.count - 1;
   $('btnClear').disabled = v == null;
+  $('btnClear').classList.toggle('again', isAgain(i, null));
   if (focusAt >= 0) (box.children[Math.min(focusAt, box.children.length - 1)] || $('btnNext')).focus();
   // the template of this question, in the panel
   $('fmtHead').textContent = tr(`Answers for question ${i + 1}`, `Svarsmall för fråga ${i + 1}`);
@@ -499,8 +534,26 @@ function keyOf(opts, n) {
   return opts.findIndex(o => k(o) === mine) === n ? mine : '';
 }
 
+/* An answer already given is not changed by one press (2026-12-16): another answer, or
+   Remove the answer, must be pressed twice — a slip of the hand, a switch or the eyes
+   cannot overwrite it. The second press must come within AGAIN_MS. */
+const AGAIN_MS = 8000;
+let again = null;            // { i, v, facit, t } — v null: remove
+const isAgain = (i, v) => again && again.i === i && again.v === v && again.facit === facitMode && Date.now() - again.t < AGAIN_MS;
+function askAgain(i, v, old) {
+  again = { i, v, facit: facitMode, t: Date.now() };
+  render();
+  // the mark goes when the time is up
+  setTimeout(() => { if (again && Date.now() - again.t >= AGAIN_MS) { again = null; render(); } }, AGAIN_MS + 50);
+  const was = ansText(R, i, old);
+  const t = v == null ? tr(`Question ${i + 1} has the answer ${was}. Press Remove again to remove it.`, `Fråga ${i + 1} har svaret ${was}. Tryck på Ta bort svaret igen för att ta bort det.`)
+    : tr(`Question ${i + 1} already has the answer ${was}. Press ${ansText(R, i, v)} again to change it.`, `Fråga ${i + 1} har redan svaret ${was}. Tryck på ${ansText(R, i, v)} igen för att byta.`);
+  say(t, 'bad');
+  speak(t);
+}
 function go(i, quiet) {
   clearTimeout(autoT);
+  again = null;
   i = Math.max(0, Math.min(R.count - 1, i));
   R.cur = i;
   render();
@@ -508,7 +561,10 @@ function go(i, quiet) {
 }
 function pick(v) {
   clearTimeout(autoT);
-  const i = R.cur;
+  const i = R.cur, old = shown(R, i, facitMode);
+  if (old === v) { again = null; render(); return; }
+  if (old != null && !isAgain(i, v)) { askAgain(i, v, old); return; }
+  again = null;
   if (!choose(R, i, v, facitMode)) return;
   render();
   const words = ansText(R, i, v);
@@ -524,7 +580,7 @@ function pick(v) {
 /* ---- the summary ---- */
 function openSummary(grade) {
   if (grade) {
-    if (!R.q.slice(0, R.count).some(q => q.k != null)) {
+    if (!R.q.slice(0, R.count).some((q, i) => shown(R, i, true) != null)) {
       say(tr('There is no answer key yet. Enter it under the Answer key tab.', 'Det finns inget facit ännu. Skriv in det under fliken Facit.'), 'bad');
       tabs.show('tabKey');
       return;
@@ -598,10 +654,11 @@ for (const t of TPL) {
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.v = t.id; b.textContent = LNG === 'sv' ? t.sv : t.en;
   b.onclick = () => {
-    const lost = setTemplate(R, t.id);
+    const kept = setTemplate(R, t.id);
     render();
-    say(tr(`Every question is answered with ${tplName(t.id)}.`, `Alla frågor besvaras med ${tplName(t.id)}.`) +
-      (lost ? ' ' + tr(`${lost} answers did not fit and were removed.`, `${lost} svar passade inte och togs bort.`) : ''), lost ? 'bad' : '');
+    say(tr(`New answers are given with ${tplName(t.id)}.`, `Nya svar ges med ${tplName(t.id)}.`) +
+      (kept ? ' ' + tr(`${kept} questions already answered keep the template they were answered with.`,
+                      `${kept} frågor som redan har svar behåller mallen de besvarades med.`) : ''));
     if (t.id === 'egen') $('ownAns').focus();
   };
   $('tplBtns').append(b);
@@ -611,18 +668,25 @@ for (const t of TPL) {
   sel.append(new Option('', ''));
   for (const t of TPL) sel.append(new Option(LNG === 'sv' ? t.sv : t.en, t.id));
   sel.onchange = () => {
-    const lost = setFormat(R, R.cur, sel.value);
+    const i = R.cur, q = R.q[i];
+    if (wouldGo(R, i, sel.value)) {
+      const what = [q.a != null ? tr(`the answer ${ansText(R, i, q.a)}`, `svaret ${ansText(R, i, q.a)}`) : '',
+                    q.k != null ? tr(`the key ${ansText(R, i, q.k)}`, `facit ${ansText(R, i, q.k)}`) : ''].filter(Boolean).join(tr(' and ', ' och '));
+      if (!confirm(tr(`Question ${i + 1} has ${what}. With another template it is removed. Change the template?`,
+                      `Fråga ${i + 1} har ${what}. Med en annan mall tas det bort. Byta mall?`))) { sel.value = q.fmt || ''; return; }
+    }
+    const lost = setFormat(R, i, sel.value);
     render();
     say(tr(`Question ${R.cur + 1} is answered with ${tplName(fmtOf(R, R.cur))}.`, `Fråga ${R.cur + 1} besvaras med ${tplName(fmtOf(R, R.cur))}.`) +
-      (lost ? ' ' + tr('The answer did not fit and was removed.', 'Svaret passade inte och togs bort.') : ''), lost ? 'bad' : '');
+      (lost ? ' ' + tr('The answer was removed.', 'Svaret togs bort.') : ''), lost ? 'bad' : '');
   };
 }
-$('ownAns').addEventListener('input', () => { const lost = setOwn(R, $('ownAns').value); render(); if (lost) say(tr(`${lost} answers no longer fit and were removed.`, `${lost} svar passar inte längre och togs bort.`), 'bad'); });
+$('ownAns').addEventListener('input', () => { const lost = setOwn(R, $('ownAns').value); render(); if (lost) say(tr(`${lost} answers do not fit the own answers and are hidden until they do.`, `${lost} svar passar inte de egna svaren och är dolda tills de gör det.`), 'bad'); });
 function changeCount(n) {
   const before = R.count, now = setCount(R, n);
   render();
   if (now < before) {
-    const kept = R.q.slice(now, before).filter(q => q.a != null).length;
+    const kept = R.q.slice(now, before).some(q => q.a != null);
     say(tr(`${now} questions.`, `${now} frågor.`) + (kept ? ' ' + tr('The answers to the hidden questions are kept if you add them again.', 'Svaren på de dolda frågorna finns kvar om du lägger till dem igen.') : ''));
   } else if (now > before) say(tr(`${now} questions.`, `${now} frågor.`));
 }
@@ -633,11 +697,10 @@ $('optCount').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') chan
 $('optAuto').onchange = save;
 $('optSpeak').onchange = save;
 $('btnNewRow').onclick = () => {
-  if (R.q.some(q => q.a != null) && !confirm(tr('Clear every answer in the row? The answer key is kept.', 'Rensa alla svar på raden? Facit finns kvar.'))) return;
-  for (const q of R.q) q.a = null;
-  R.graded = false; R.cur = 0;
+  if (R.q.some(q => q.a != null || q.k != null) && !confirm(tr('Clear every answer and the answer key?', 'Rensa alla svar och facit?'))) return;
+  clearRow(R);
   render();
-  say(tr('A new row. The answer key is kept.', 'En ny rad. Facit finns kvar.'));
+  say(tr('A new row: no answers and no answer key.', 'En ny rad: inga svar och inget facit.'));
 };
 function setFacitMode(on) {
   facitMode = on;
@@ -649,6 +712,8 @@ $('btnFacit').onclick = () => setFacitMode(!facitMode);
 $('btnUseFacit').onclick = () => {
   const p = parseFacit(R, $('facitText').value);
   if (!p.keys.length) { say(tr('Write the answer key first, one answer per question.', 'Skriv facit först, ett svar per fråga.'), 'bad'); return; }
+  const changed = p.keys.filter((k, i) => R.q[i].k != null && R.q[i].k !== k).length;
+  if (changed && !confirm(tr(`This changes the key of ${changed} questions. Go on?`, `Det ändrar facit för ${changed} frågor. Fortsätta?`))) return;
   useFacit(R, p.keys);
   render();
   let t = tr(`An answer key for ${p.keys.filter(k => k != null).length} questions.`, `Facit för ${p.keys.filter(k => k != null).length} frågor.`);
@@ -658,8 +723,7 @@ $('btnUseFacit').onclick = () => {
 };
 $('btnClearFacit').onclick = () => {
   if (R.q.some(q => q.k != null) && !confirm(tr('Clear the whole answer key?', 'Rensa hela facit?'))) return;
-  for (const q of R.q) q.k = null;
-  R.graded = false;
+  clearKey(R);
   render();
   say(tr('The answer key is cleared.', 'Facit är rensat.'));
 };
@@ -668,7 +732,14 @@ $('btnGrade').onclick = () => openSummary(true);
 /* ---- the row ---- */
 $('btnPrev').onclick = () => go(R.cur - 1);
 $('btnNext').onclick = () => go(R.cur + 1);
-$('btnClear').onclick = () => { clearAnswer(R, R.cur, facitMode); render(); say(tr('The answer is removed.', 'Svaret är borttaget.')); };
+$('btnClear').onclick = () => {
+  clearTimeout(autoT);
+  const i = R.cur, old = shown(R, i, facitMode);
+  if (old == null) return;
+  if (!isAgain(i, null)) { askAgain(i, null, old); return; }
+  again = null;
+  clearAnswer(R, i, facitMode); render(); say(tr('The answer is removed.', 'Svaret är borttaget.'));
+};
 $('btnSum').onclick = () => openSummary(false);
 $('btnSumGrade').onclick = () => openSummary(true);
 $('btnSumClose').onclick = () => $('sumDlg').close();
