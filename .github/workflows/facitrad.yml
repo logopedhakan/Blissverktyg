@@ -23,5 +23,5 @@ jobs:
         run: |
           for n in $(gh issue list -R "$REPO" --label facitrad --state open --limit 100 --json number -q '.[].number'); do
             [ "$n" = "$NEW" ] && continue
-            gh issue close "$n" -R "$REPO" --comment "Ersatt av #$NEW — en facitrad åt gången."
+            gh issue close "$n" -R "$REPO" --comment "Ersatt av #$NEW — ett formulär åt gången."
           done
