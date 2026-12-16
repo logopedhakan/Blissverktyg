@@ -90,6 +90,14 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
 #side label{display:flex;flex-direction:column;gap:3px;font-size:13.5px}
 #side label.chk{flex-direction:row;align-items:center;gap:7px}
 .optHead{font-size:13.5px;font-weight:700;margin-top:6px}
+main.noSide{grid-template-columns:1fr}
+main.noSide #side{display:none}
+header .tools{display:flex;gap:8px}
+header .tools button{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+header .tools button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
+#btnEditQ{min-height:36px;padding:4px 12px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.qStep{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qStep button{min-height:var(--target,44px);font-size:24px;font-weight:700}
 #thisQ{display:flex;flex-direction:column;gap:6px;margin:4px 0 0;padding:8px 10px 10px;border:2px solid var(--line);border-radius:12px;min-width:0}
 #thisQ legend{font-size:13.5px;font-weight:700;padding:0 4px}
 #thisQ label{display:flex;flex-direction:column;gap:3px}
@@ -196,8 +204,12 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
   <div class="wbTitle"><h1><span data-en="Answer">Svara</span> <span style="color:var(--sel)">·</span> Bliss</h1>
     <span class="sub" data-en="quizzes, surveys and evaluations">quiz, enkäter och utvärderingar</span></div>
   <span class="grow"></span>
+  <div class="tools" role="toolbar" aria-label="Göra formuläret" data-en-aria="Making the form">
+    <button id="btnSideQ" aria-pressed="false"><span data-en="The question">Frågan</span></button>
+    <button id="btnSideForm" aria-pressed="false"><span data-en="The form">Formuläret</span></button>
+  </div>
 </header>
-<main>
+<main id="main">
   <section id="play" aria-label="Svarsformuläret" data-en-aria="The answer form">
     <div id="newRowBar" hidden>
       <span id="newRowText"></span>
@@ -217,6 +229,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <span id="qNum">1</span>
         <span id="qOf"></span>
         <span id="qFmt" hidden></span>
+        <button id="btnEditQ" class="quiet"><span data-en="Change">Ändra</span></button>
       </div>
       <div id="qText" hidden>
         <div id="qBliss" role="img"></div>
@@ -234,13 +247,36 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     </div>
     <div id="msg" aria-live="polite"></div>
   </section>
+  <!-- 2026-12-16, as in Bildspel: the panel has the question shown now (Frågan), the whole form
+       (Formuläret) and the key and sharing; the header's buttons open it at the right part and
+       close it again, so the one who only answers sees just the questions -->
   <aside id="side" aria-label="Inställningar" data-en-aria="Settings">
     <div class="wbTabs" role="tablist" aria-label="Panelen" data-en-aria="The panel">
-      <button role="tab" id="tabRow" aria-controls="pRow"><span class="bi" data-tab="16445"></span><span class="lbl" data-en="Questions">Frågor</span></button>
-      <button role="tab" id="tabKey" aria-controls="pKey"><span class="bi" data-tab="13416,12393"></span><span class="lbl" data-en="Forms and key">Formulär och facit</span></button>
+      <button role="tab" id="tabQ" aria-controls="pQ"><span class="bi" data-tab="16445"></span><span class="lbl" data-en="The question">Frågan</span></button>
+      <button role="tab" id="tabRow" aria-controls="pRow"><span class="bi" data-tab="12360"></span><span class="lbl" data-en="The form">Formuläret</span></button>
+      <button role="tab" id="tabKey" aria-controls="pKey"><span class="bi" data-tab="13416,12393"></span><span class="lbl" data-en="Key">Facit</span></button>
     </div>
-    <div id="pRow" role="tabpanel" aria-labelledby="tabRow">
-      <span class="optHead" id="tplHead" data-en="Answers to choose from">Svarsalternativ</span>
+    <div id="pQ" role="tabpanel" aria-labelledby="tabQ">
+      <span class="optHead" id="thisQHead"></span>
+      <label><span id="qTextHead" data-en="The question in text (optional)">Frågan i text (frivilligt)</span>
+        <textarea id="qTextIn" maxlength="300" placeholder="Vad heter Sveriges huvudstad?" data-en-ph="What is the capital of Sweden?"></textarea></label>
+      <span class="hint" data-en="Shown in Bliss over the answers. #12345 is that symbol; “gå #2” puts form 2 on the word before — as in Skriv.">Visas i Bliss över svaren. #12345 är den symbolen; ”gå #2” sätter form 2 på ordet före — som i Skriv.</span>
+      <label><span data-en="Answers to choose from">Svarsalternativ</span>
+        <select id="optFmt" aria-labelledby="fmtHead"></select><span id="fmtHead" hidden></span></label>
+      <span class="hint" id="qOwnHint" hidden data-en="Write the own answers under The form.">Skriv de egna svaren under Formuläret.</span>
+      <label><span data-en="Right answer (for a quiz)">Rätt svar (för quiz)</span>
+        <select id="qKeySel"></select></label>
+      <span class="hint" id="qKeyHidden" hidden data-en="The key of this form is hidden until it is checked.">Facit för det här formuläret är dolt tills det rättas.</span>
+      <div class="qStep">
+        <button id="btnEdPrev" class="arrow" aria-label="Föregående fråga" data-en-aria="Previous question"><span aria-hidden="true">←</span></button>
+        <button id="btnEdNext" class="arrow" aria-label="Nästa fråga" data-en-aria="Next question"><span aria-hidden="true">→</span></button>
+      </div>
+      <span class="hint" data-en="The title, the answers for every question and how many questions: under The form.">Titel, svarsalternativ för alla frågor och antal frågor: under Formuläret.</span>
+    </div>
+    <div id="pRow" role="tabpanel" aria-labelledby="tabRow" hidden>
+      <label><span data-en="Title">Titel</span>
+        <input id="postTitle" type="text" maxlength="100" placeholder="Musikquiz vecka 51" data-en-ph="Music quiz week 51"></label>
+      <span class="optHead" id="tplHead" data-en="Answers for every question">Svarsalternativ för alla frågor</span>
       <div id="tplBtns" role="group" aria-labelledby="tplHead"></div>
       <div id="ownRow" hidden>
         <label><span data-en="Own answers">Egna svar</span>
@@ -253,15 +289,12 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <input id="optCount" type="number" min="1" max="200" value="13" aria-labelledby="countHead">
         <button id="btnMore" aria-label="En fråga till" data-en-aria="One question more">+</button>
       </div>
-      <!-- the question shown now: its own template and its text -->
-      <fieldset id="thisQ">
-        <legend id="thisQHead"></legend>
-        <label><span data-en="Answers" >Svarsalternativ</span>
-          <select id="optFmt" aria-labelledby="thisQHead fmtHead"></select><span id="fmtHead" hidden></span></label>
-        <label><span id="qTextHead" data-en="The question in text (optional)">Frågan i text (frivilligt)</span>
-          <textarea id="qTextIn" maxlength="300" placeholder="Vad heter Sveriges huvudstad?" data-en-ph="What is the capital of Sweden?"></textarea></label>
-        <span class="hint" data-en="Shown in Bliss over the answers. #12345 is that symbol; “gå #2” puts form 2 on the word before — as in Skriv.">Visas i Bliss över svaren. #12345 är den symbolen; ”gå #2” sätter form 2 på ordet före — som i Skriv.</span>
-      </fieldset>
+      <details id="allQSec" class="sec">
+        <summary data-en="Write all the questions at once">Skriv alla frågor på en gång</summary>
+        <label><span data-en="One question per line">En fråga per rad</span>
+          <textarea id="allQ" rows="5" placeholder="Vem sjunger Dancing Queen?&#10;Vilket år var det?" data-en-ph="Who sings Dancing Queen?&#10;Which year was it?"></textarea></label>
+        <button id="btnAllQ"><span data-en="Use the questions">Använd frågorna</span></button>
+      </details>
       <details id="showOpts" class="sec">
         <summary data-en="Showing and reading aloud">Visa och läsa upp</summary>
         <label class="chk"><input type="checkbox" id="optShowQ" checked> <span data-en="Show the questions in Bliss">Visa frågorna i Bliss</span></label>
@@ -269,39 +302,32 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <label class="chk"><input type="checkbox" id="optAuto" checked> <span data-en="Go to the next question after answering">Gå till nästa fråga efter svaret</span></label>
         <label class="chk"><input type="checkbox" id="optSpeak" checked> <span data-en="Read aloud">Läs upp</span></label>
       </details>
-      <button id="btnNewRow"><span data-en="New form (clear everything)">Nytt formulär (töm allt)</span></button>
-      <button id="btnKeys"><span data-en="? Help">? Hjälp</span></button>
-    </div>
-    <div id="pKey" role="tabpanel" aria-labelledby="tabKey" hidden>
       <span class="optHead" id="postedHead" data-en="A ready form">Färdigt formulär</span>
       <span class="hint" data-en="The latest form posted for everyone: a quiz with a key, or an evaluation without one.">Det senaste formuläret som postats till alla: ett quiz med facit eller en utvärdering utan.</span>
       <div id="postedList" role="group" aria-labelledby="postedHead"></div>
       <span class="hint" id="postedNote" aria-live="polite"></span>
       <button id="btnPosted" class="quiet"><span data-en="Fetch it again">Hämta igen</span></button>
+      <button id="btnNewRow"><span data-en="New form (clear everything)">Nytt formulär (töm allt)</span></button>
+      <button id="btnKeys"><span data-en="? Help">? Hjälp</span></button>
+    </div>
+    <div id="pKey" role="tabpanel" aria-labelledby="tabKey" hidden>
       <span class="optHead" id="keyHead" data-en="Answer key (for a quiz)">Facit (för quiz)</span>
       <span class="hint" id="noKeyHint" data-en="An evaluation has no key: then nothing here is needed. The summary shows the answers.">En utvärdering har inget facit: då behövs inget här. Sammanställningen visar svaren.</span>
       <span class="hint" id="facitHidden" hidden data-en="The key of this form is hidden until the form is checked.">Facit för det här formuläret är dolt tills formuläret rättas.</span>
       <button id="btnGrade" class="primary"><span data-en="Check the form">Rätta formuläret</span></button>
       <button id="btnFacit" aria-pressed="false"><span data-en="Enter the key by choosing">Välj facit på knapparna</span></button>
-      <span class="hint" data-en="While it is on, what you choose becomes the key, not your answer.">Medan den är på blir det du väljer facit, inte ditt svar.</span>
+      <span class="hint" data-en="While it is on, what you choose becomes the key, not your answer. One question at a time: Right answer under The question.">Medan den är på blir det du väljer facit, inte ditt svar. En fråga i taget: Rätt svar under Frågan.</span>
       <label><span data-en="Or write the key">Eller skriv facit</span>
         <textarea id="facitText" placeholder="1 X 2 2 1 X …" data-en-ph="1 X 2 2 1 X …"></textarea></label>
       <span class="hint" data-en="One answer per question, in order; “-” for none. 1X221 can be written together. Another template for one question: abcd:C.">Ett svar per fråga i ordning, ”-” för inget. 1X221 kan skrivas ihop. Annan mall för en fråga: abcd:C.</span>
       <button id="btnUseFacit"><span data-en="Use as key">Använd som facit</span></button>
       <button id="btnClearFacit" class="quiet"><span data-en="Clear the key">Rensa facit</span></button>
-      <!-- posting a row for everyone is rare: folded away under the key (2026-12-16) -->
-      <button id="btnOpenPost" class="quiet" aria-expanded="false" aria-controls="pPost"><span data-en="Post a form for everyone…">Posta ett formulär till alla…</span></button>
-    <div id="pPost" role="region" aria-label="Posta ett formulär" data-en-aria="Post a form" hidden>
+      <button id="btnOpenPost" class="quiet" aria-expanded="false" aria-controls="pPost"><span data-en="Post the form for everyone…">Posta formuläret till alla…</span></button>
+    <div id="pPost" role="region" aria-label="Posta formuläret" data-en-aria="Post the form" hidden>
       <span class="hint" data-en="Everyone who opens Svara is offered the form. It replaces the form posted before.">Alla som öppnar Svara erbjuds formuläret. Det ersätter formuläret som postades förut.</span>
-      <label><span data-en="Title">Titel</span>
-        <input id="postTitle" type="text" maxlength="100" placeholder="Musikquiz vecka 51" data-en-ph="Music quiz week 51"></label>
-      <label><span data-en="The questions, one per line (optional)">Frågorna, en per rad (frivilligt)</span>
-        <textarea id="allQ" placeholder="Vem sjunger Dancing Queen?&#10;Vilket år var det?" data-en-ph="Who sings Dancing Queen?&#10;Which year was it?"></textarea></label>
-      <button id="btnAllQ"><span data-en="Use the questions">Använd frågorna</span></button>
       <label><span data-en="Send the answers to (mail, optional)">Skicka svaren till (e-post, frivilligt)</span>
         <input id="postTo" type="email" maxlength="120" autocomplete="off" placeholder="utvardering@skolan.se" data-en-ph="evaluation@school.org"></label>
       <span class="hint" data-en="Those who answer get a button that sends you the answers. The address is shown to everyone: use one that may be public.">De som svarar får en knapp som skickar svaren till dig. Adressen syns för alla: använd en som får vara offentlig.</span>
-      <span class="hint" data-en="Answers and number of questions: under Questions. The key: above — leave it empty for an evaluation.">Svarsalternativ och antal: under Frågor. Facit: ovanför — lämna tomt för en utvärdering.</span>
       <div id="postStatus" aria-live="polite"></div>
       <button id="btnPost" class="primary"><span data-en="Post the form…">Posta formuläret…</span></button>
       <span class="hint" data-en="Opens GitHub with everything filled in: press Create there.">Öppnar GitHub med allt ifyllt: tryck på Create där.</span>
@@ -709,19 +735,22 @@ let R = null;
 try { R = loadRow(JSON.parse(localStorage.getItem(STORE) || 'null')); } catch (_) {}
 if (!R) R = newRow(13, '1x2');
 let facitMode = false, autoT = null;
+// the panel open (making the form) or closed (only answering)
+let sideOpen = true;
 try {
   const o = JSON.parse(localStorage.getItem(STORE + '-val') || '{}') || {};
   if ('auto' in o) $('optAuto').checked = !!o.auto;
   if ('showQ' in o) $('optShowQ').checked = !!o.showQ;
   if ('labels' in o) $('optLabels').checked = !!o.labels;
   if ('speak' in o) $('optSpeak').checked = !!o.speak;
+  if ('side' in o) sideOpen = !!o.side;
 } catch (_) {}
 if (!WB_SPEECH) { $('optSpeak').closest('label').hidden = true; $('btnSumSpeak').hidden = true; }
 
 function save() {
   try {
     localStorage.setItem(STORE, JSON.stringify(R));
-    localStorage.setItem(STORE + '-val', JSON.stringify({ auto: $('optAuto').checked, speak: $('optSpeak').checked, showQ: $('optShowQ').checked, labels: $('optLabels').checked }));
+    localStorage.setItem(STORE + '-val', JSON.stringify({ auto: $('optAuto').checked, speak: $('optSpeak').checked, showQ: $('optShowQ').checked, labels: $('optLabels').checked, side: sideOpen }));
   } catch (_) {}
 }
 function say(t, cls) { $('msg').textContent = t; $('msg').className = cls || ''; }
@@ -766,8 +795,20 @@ function renderQuestion() {
     $('qBliss').dataset.t = ($('optLabels').checked ? 'L' : '-') + qt;
   }
   $('qBliss').setAttribute('aria-label', qt);
-  $('thisQHead').textContent = tr(`Question ${i + 1}`, `Fråga ${i + 1}`);
-  if (document.activeElement !== $('qTextIn')) $('qTextIn').value = qt;
+  $('thisQHead').textContent = tr(`Question ${i + 1} of ${R.count}`, `Fråga ${i + 1} av ${R.count}`);
+  $('btnEdPrev').disabled = i === 0;
+  $('btnEdNext').disabled = i === R.count - 1;
+  // the right answer of this question, one at a time (a quiz); hidden while the key is
+  const ks = $('qKeySel'), kOpts = optsOf(R, i), kHid = R.hideKey && !R.graded;
+  ks.innerHTML = '';
+  ks.append(new Option(tr('No key', 'Inget facit'), ''));
+  for (const o of kOpts) ks.append(new Option((o.e ? o.e + ' ' : '') + label(o), o.v));
+  ks.value = kHid ? '' : (shown(R, i, true) ?? '');
+  ks.disabled = kHid || !kOpts.length;
+  $('qKeyHidden').hidden = !kHid;
+  $('qOwnHint').hidden = !(fmtOf(R, i) === 'egen' && !kOpts.length);
+  // another question: its own text, even while the box has the focus
+  if (document.activeElement !== $('qTextIn') || $('qTextIn').dataset.i !== String(i)) { $('qTextIn').value = qt; $('qTextIn').dataset.i = String(i); }
   $('stage').classList.toggle('facit', facitMode);
   $('facitBanner').hidden = !facitMode;
   $('facitBanner').innerHTML = facitMode ? `${icon(SYM.key)}<span>${tr('Answer key — choose the right answer', 'Facit — välj rätt svar')}</span>` : '';
@@ -826,6 +867,7 @@ function renderPanel() {
   $('btnGrade').hidden = !keyed;
   $('noKeyHint').hidden = keyed;
   $('rowTitle').hidden = !R.title;
+  if (document.activeElement !== $('postTitle')) $('postTitle').value = R.title || '';
   $('rowTitle').innerHTML = R.title ? icon(keyed || R.hideKey ? SYM.key : SYM.question) + `<span>${esc(R.title)}</span>` : '';
   for (const b of $('postedList').children) b.classList.toggle('on', +b.dataset.n === R.src);
 }
@@ -1083,21 +1125,59 @@ function usePosted(it) {
 /* ---- the panel ---- */
 // "tabPost" was a tab of its own before: it opens the key tab now (read before wbTabs stores its first tab)
 try { if (localStorage.getItem('wb-svara-tab') === 'tabPost') localStorage.setItem('wb-svara-tab', 'tabKey'); } catch (_) {}
+let curTab = 'tabQ';
 const tabs = wbTabs(document.querySelector('#side .wbTabs'), { key: 'wb-svara-tab', onShow: (id) => {
-  if (id === 'tabKey' && !posted) loadPosted();
+  curTab = id;
+  if (id === 'tabRow') {
+    if (!posted) loadPosted();
+    // all the questions, one per line, to write at once
+    if (document.activeElement !== $('allQ')) {
+      const qs = R.q.slice(0, R.count).map(q => q.t);
+      while (qs.length && !qs[qs.length - 1]) qs.pop();
+      $('allQ').value = qs.join('\n');
+    }
+  }
+  renderSideBtns();
 } });
+/* the header's Frågan and Formuläret open the panel at that part, and close it when it is
+   already open there; Ändra at the question opens Frågan with the text to write */
+function renderSideBtns() {
+  $('main').classList.toggle('noSide', !sideOpen);
+  $('btnSideQ').setAttribute('aria-pressed', String(sideOpen && curTab === 'tabQ'));
+  $('btnSideForm').setAttribute('aria-pressed', String(sideOpen && curTab === 'tabRow'));
+}
+function openSide(tab, focusEl) {
+  sideOpen = true;
+  tabs.show(tab);
+  renderSideBtns(); save();
+  if (matchMedia('(max-width:760px)').matches) $('side').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (focusEl) focusEl.focus({ preventScroll: true });
+}
+function toggleSide(tab) {
+  if (sideOpen && curTab === tab) { sideOpen = false; renderSideBtns(); save(); return; }
+  openSide(tab);
+}
+$('btnSideQ').onclick = () => toggleSide('tabQ');
+$('btnSideForm').onclick = () => toggleSide('tabRow');
+$('btnEditQ').onclick = () => openSide('tabQ', $('qTextIn'));
+$('btnEdPrev').onclick = () => go(R.cur - 1, true);
+$('btnEdNext').onclick = () => go(R.cur + 1, true);
+$('qKeySel').onchange = () => {
+  const i = R.cur, v = $('qKeySel').value;
+  R.q[i].k = v === '' ? null : v;
+  render();
+  say(v === '' ? tr(`Question ${i + 1} has no key.`, `Fråga ${i + 1} har inget facit.`)
+               : tr(`The right answer to question ${i + 1}: ${ansText(R, i, v)}.`, `Rätt svar på fråga ${i + 1}: ${ansText(R, i, v)}.`));
+};
+renderSideBtns();
 function openPost(open) {
   $('pPost').hidden = !open;
   $('btnOpenPost').setAttribute('aria-expanded', String(open));
   if (!open) { $('btnOpenPost').focus(); return; }
-  // the questions of the row, one per line, to edit all at once
-  const qs = R.q.slice(0, R.count).map(q => q.t);
-  while (qs.length && !qs[qs.length - 1]) qs.pop();
-  $('allQ').value = qs.join('\n');
   $('postTo').value = R.to || '';
   renderPostStatus();
   $('pPost').scrollIntoView({ block: 'start', behavior: 'smooth' });
-  $('postTitle').focus({ preventScroll: true });
+  $('postTo').focus({ preventScroll: true });
 }
 $('btnOpenPost').onclick = () => openPost($('pPost').hidden);
 $('btnClosePost').onclick = () => openPost(false);
@@ -1212,7 +1292,8 @@ function renderPostStatus() {
     line(keyed > 0, keyed ? tr(`A key for ${keyed} questions`, `Facit för ${keyed} frågor`) : tr('No key: an evaluation', 'Inget facit: en utvärdering')) +
     line(!!R.to, R.to ? tr(`The answers are sent to ${R.to}`, `Svaren skickas till ${R.to}`) : tr('No address: the answers are shared as people choose', 'Ingen adress: svaren delas som var och en vill'));
 }
-$('postTitle').addEventListener('input', renderPostStatus);
+// the title is the form's own: shown over the questions, posted with it
+$('postTitle').addEventListener('input', () => { R.title = $('postTitle').value.trim().slice(0, 100); renderPanel(); renderPostStatus(); save(); });
 $('btnNewPosted').onclick = () => { if (posted && posted[0]) usePosted(posted[0]); };
 $('btnNewLater').onclick = () => {
   try { localStorage.setItem(LATER_KEY, String(posted && posted[0] ? posted[0].n : 0)); } catch (_) {}
@@ -1227,7 +1308,7 @@ $('btnPost').onclick = () => {
     empty: tr('Write the questions or enter the answer key first.', 'Skriv frågorna eller facit först.'),
     to: tr('The mail address is not right. Write it as name@place.se, or leave it empty.', 'E-postadressen stämmer inte. Skriv den som namn@plats.se, eller lämna den tom.'),
   };
-  if (p.error) { say(why[p.error], 'bad'); if (p.error === 'title') $('postTitle').focus(); return; }
+  if (p.error) { say(why[p.error], 'bad'); if (p.error === 'title') openSide('tabRow', $('postTitle')); return; }
   window.open(p.url, '_blank', 'noopener');
   say(tr('GitHub is opened with the form. Press Create there; the form is then shown to everyone instead of the one before.',
          'GitHub öppnas med formuläret. Tryck på Create där; sedan visas formuläret för alla i stället för det förra.'), 'good');
@@ -1387,6 +1468,9 @@ wbIcons.put({
   '#btnPosted': '15714,15220',
   '#btnPost': '29845',
   '#btnOpenPost': '29845',
+  '#btnSideQ': '16445',
+  '#btnSideForm': '12360',
+  '#btnEditQ': '18285',
   '#btnAllQ': '16445',
   '#btnQSpeak': '16728',
   '#optShowQ': '16445',
