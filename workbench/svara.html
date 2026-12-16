@@ -93,6 +93,14 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
 .stepper input{width:5.5em;text-align:center;font-size:18px;font-weight:700;min-height:var(--target,44px)}
 #side textarea{min-height:58px;resize:vertical}
 #side > button,#side [role="tabpanel"] > button{min-height:var(--target,44px)}
+#rowTitle{font-size:clamp(17px,2.6vmin,22px);font-weight:800;display:flex;align-items:center;gap:8px}
+#rowTitle[hidden]{display:none}
+#rowTitle .sym svg{height:26px;width:auto;display:block}
+#postedList{display:flex;flex-direction:column;gap:5px}
+.posted{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:var(--target,44px);padding:5px 10px;text-align:left;border-width:2px;border-radius:10px}
+.posted .t{font-weight:800;font-size:14.5px}
+.posted .d{font-size:12px;color:var(--dim)}
+.posted.on{border-color:var(--accent);background:var(--accent-soft)}
 #btnFacit[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
 .hint{font-size:11.5px;color:var(--dim)}
 /* the summary */
@@ -154,6 +162,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 </header>
 <main>
   <section id="play" aria-label="Svarsraden" data-en-aria="The answer row">
+    <div id="rowTitle" hidden></div>
     <div id="stripRow">
       <div id="strip" role="group" aria-label="Frågorna" data-en-aria="The questions"></div>
       <button id="btnSum" class="primary"><span data-en="Summary">Sammanställning</span></button>
@@ -205,7 +214,13 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <button id="btnKeys"><span data-en="? Help">? Hjälp</span></button>
     </div>
     <div id="pKey" role="tabpanel" aria-labelledby="tabKey" hidden>
+      <span class="optHead" id="postedHead" data-en="Posted answer-key rows">Facitrader</span>
+      <div id="postedList" role="group" aria-labelledby="postedHead"></div>
+      <span class="hint" id="postedNote" aria-live="polite"></span>
+      <button id="btnPosted"><span data-en="Fetch the rows again">Hämta facitraderna igen</span></button>
+      <span class="optHead" data-en="Your own answer key">Eget facit</span>
       <button id="btnFacit" aria-pressed="false"><span data-en="Enter the answer key">Skriv in facit</span></button>
+      <span class="hint" id="facitHidden" hidden data-en="The key of this row is hidden until the row is checked.">Facit för den här raden är dolt tills raden rättas.</span>
       <span class="hint" data-en="While it is on, the answers you choose become the answer key, not the row.">Medan den är på blir svaren du väljer facit, inte raden.</span>
       <label><span data-en="Or paste the answer key">Eller klistra in facit</span>
         <textarea id="facitText" placeholder="1 X 2 2 1 X …" data-en-ph="1 X 2 2 1 X …"></textarea></label>
@@ -298,7 +313,8 @@ function optsFor(fmt, own) {
 const blankQ = () => ({ fmt: null, a: null, k: null, pin: false });
 function newRow(count, tpl) {
   const n = Math.max(1, Math.min(MAXQ, Math.round(+count) || 1));
-  return { tpl: tplOf(tpl).id, own: '', count: n, q: Array.from({ length: n }, blankQ), cur: 0, graded: false };
+  // title, src, hideKey: a posted answer-key row — its name, its issue number, the key kept out of sight until checked
+  return { tpl: tplOf(tpl).id, own: '', count: n, q: Array.from({ length: n }, blankQ), cur: 0, graded: false, title: '', src: 0, hideKey: false };
 }
 const fmtOf = (R, i) => (R.q[i] && R.q[i].fmt) || R.tpl;
 const optsOf = (R, i) => optsFor(fmtOf(R, i), R.own);
@@ -363,7 +379,7 @@ function choose(R, i, v, facit) {
 function unpin(q) { if (q.pin && q.a == null && q.k == null) { q.fmt = null; q.pin = false; } }
 function clearAnswer(R, i, facit) { const q = R.q[i]; if (q) { q[facit ? 'k' : 'a'] = null; unpin(q); } }
 // a new row: no answers and no key
-function clearRow(R) { for (const q of R.q) { q.a = null; q.k = null; unpin(q); } R.graded = false; R.cur = 0; }
+function clearRow(R) { for (const q of R.q) { q.a = null; q.k = null; unpin(q); } R.graded = false; R.cur = 0; R.title = ''; R.src = 0; R.hideKey = false; }
 function clearKey(R) { for (const q of R.q) { q.k = null; unpin(q); } R.graded = false; }
 /* the summary: every question, how many are answered, and — with a key — how many are right.
    A question without a key is not counted when checking. */
@@ -414,7 +430,64 @@ function loadRow(o) {
   setCount(R, o.count);
   R.cur = Math.max(0, Math.min(R.count - 1, Math.round(+o.cur) || 0));
   R.graded = !!o.graded;
+  R.title = typeof o.title === 'string' ? o.title.slice(0, 120) : '';
+  R.src = Number.isInteger(o.src) && o.src > 0 ? o.src : 0;
+  R.hideKey = !!o.hideKey;
   return R;
+}
+/* ---- posted answer-key rows (2026-12-16) ----
+   The teacher posts a row as a GitHub issue with the label "facitrad", made with the form
+   .github/ISSUE_TEMPLATE/facitrad.yml: the title is the row's name, "### Mall" the template
+   and "### Facit" the key. A plain issue works too: "Mall: …" on a line of its own (or no
+   template: the first that every answer fits) and the key. */
+const flat = (s) => String(s || '').toLowerCase().replace(/[\s·\-–—]+/g, '');
+function tplByName(name) {
+  const n = flat(name);
+  const t = n && TPL.find(x => x.o && [x.id, x.sv, x.en].some(y => flat(y) === n));
+  return t ? t.id : null;
+}
+function guessTpl(text) {
+  for (const t of TPL) {
+    if (!t.o) continue;
+    const p = parseFacit(newRow(MAXQ, t.id), text);
+    if (p.keys.length && !p.bad.length) return t.id;
+  }
+  return null;
+}
+function parsePosted(title, body) {
+  const b = String(body || '').replace(/\r/g, '');
+  const sec = (h) => { const m = b.match(new RegExp('(?:^|\\n)###[ \\t]*' + h + '[ \\t]*\\n([\\s\\S]*?)(?=\\n###|$)', 'i')); return m ? m[1].trim() : null; };
+  let name = '', key = '';
+  if (sec('Facit') != null) { key = sec('Facit'); name = sec('Mall') || ''; }
+  else {
+    const rest = [];
+    for (const l of b.split('\n')) { const m = l.match(/^\s*mall\s*:\s*(.+)$/i); if (m) name = m[1]; else rest.push(l); }
+    key = rest.join('\n');
+  }
+  key = key.replace(/```/g, '').trim();
+  if (/^_no response_$/i.test(key)) key = '';
+  const tpl = tplByName(name) || guessTpl(key);
+  if (!tpl || !key) return null;
+  const p = parseFacit(newRow(MAXQ, tpl), key);
+  if (!p.keys.length) return null;
+  const R = newRow(p.keys.length, tpl);
+  useFacit(R, p.keys);
+  R.title = String(title || '').replace(/^\s*facitrad\s*:\s*/i, '').trim().slice(0, 120);
+  R.hideKey = true;
+  return { R, bad: p.bad };
+}
+// only rows posted by the repository's own people are offered
+const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+function postedRows(issues) {
+  const out = [];
+  for (const i of Array.isArray(issues) ? issues : []) {
+    if (!i || i.pull_request || !TRUSTED.includes(i.author_association) || !Number.isInteger(i.number)) continue;
+    const p = parsePosted(i.title, i.body);
+    if (!p) continue;
+    p.R.src = i.number;
+    out.push({ n: i.number, title: p.R.title || ('#' + i.number), date: String(i.created_at || '').slice(0, 10), R: p.R });
+  }
+  return out;
 }
 /* ---- end of the answer row ---- */
 
@@ -524,6 +597,12 @@ function renderPanel() {
   $('btnMore').disabled = R.count >= MAXQ;
   $('optFmt').options[0].textContent = tr(`As all questions (${tplName(R.tpl)})`, `Som alla frågor (${tplName(R.tpl)})`);
   $('btnFacit').setAttribute('aria-pressed', String(facitMode));
+  const hid = R.hideKey && !R.graded;
+  $('btnFacit').disabled = hid;
+  $('facitHidden').hidden = !hid;
+  $('rowTitle').hidden = !R.title;
+  $('rowTitle').innerHTML = R.title ? icon(SYM.key) + `<span>${esc(R.title)}</span>` : '';
+  for (const b of $('postedList').children) b.classList.toggle('on', +b.dataset.n === R.src);
 }
 function render() { renderStrip(); renderQuestion(); renderPanel(); save(); }
 
@@ -585,10 +664,10 @@ function openSummary(grade) {
       tabs.show('tabKey');
       return;
     }
-    R.graded = true; render();
+    R.graded = true; R.hideKey = false; render();
   }
   const S = summary(R), checked = R.graded && S.keyed > 0;
-  $('sumTitle').innerHTML = icon(SYM.summary) + `<span>${checked ? tr('The row, checked', 'Raden, rättad') : tr('Summary', 'Sammanställning')}</span>`;
+  $('sumTitle').innerHTML = icon(SYM.summary) + `<span>${checked ? tr('The row, checked', 'Raden, rättad') : tr('Summary', 'Sammanställning')}${R.title ? ' — ' + esc(R.title) : ''}</span>`;
   const stat = (n, of, what, cls) => `<div class="stat ${cls || ''}"><b>${n}${of != null ? `<small> / ${of}</small>` : ''}</b><span>${what}</span></div>`;
   $('sumStats').innerHTML = stat(S.answered, S.total, tr('answered', 'besvarade')) +
     (S.total - S.answered ? stat(S.total - S.answered, null, tr('without an answer', 'utan svar')) : '') +
@@ -617,7 +696,7 @@ function openSummary(grade) {
 }
 function summaryText() {
   const S = summary(R), checked = R.graded && S.keyed > 0, lines = [];
-  lines.push(tr('Answer row', 'Svarsrad') + ` — ${new Date().toLocaleDateString(LNG === 'sv' ? 'sv-SE' : 'en-GB')}`);
+  lines.push((R.title || tr('Answer row', 'Svarsrad')) + ` — ${new Date().toLocaleDateString(LNG === 'sv' ? 'sv-SE' : 'en-GB')}`);
   lines.push(tr(`Answered: ${S.answered} of ${S.total}`, `Besvarade: ${S.answered} av ${S.total}`) +
     (checked ? tr(` · Right: ${S.right} of ${S.keyed}`, ` · Rätt: ${S.right} av ${S.keyed}`) : ''));
   for (const r of S.rows) {
@@ -639,7 +718,7 @@ function speakSummary() {
 function printSummary() {
   const S = summary(R), checked = R.graded && S.keyed > 0;
   const out = $('printOut');
-  out.innerHTML = `<h1>${esc(tr('Answer row', 'Svarsrad'))}</h1><p>${esc(summaryText().split('\n')[1])}</p><table><thead><tr><th>${tr('Question', 'Fråga')}</th><th>${tr('Answer', 'Svar')}</th>` +
+  out.innerHTML = `<h1>${esc(R.title || tr('Answer row', 'Svarsrad'))}</h1><p>${esc(summaryText().split('\n')[1])}</p><table><thead><tr><th>${tr('Question', 'Fråga')}</th><th>${tr('Answer', 'Svar')}</th>` +
     (checked ? `<th>${tr('Key', 'Facit')}</th><th></th>` : '') + '</tr></thead><tbody>' +
     S.rows.map(r => `<tr><td>${r.n}</td><td>${esc(r.a == null ? '–' : ansText(R, r.n - 1, r.a))}</td>` +
       (checked ? `<td>${esc(r.k == null ? '' : ansText(R, r.n - 1, r.k))}</td><td>${r.ok === true ? '✓' : r.ok === false ? '✗' : ''}</td>` : '') + '</tr>').join('') +
@@ -647,8 +726,55 @@ function printSummary() {
   window.print();
 }
 
+/* ---- posted answer-key rows: read from the repository's issues, the last list kept for offline ---- */
+const POSTED_URL = 'https://api.github.com/repos/logopedhakan/Blissverktyg/issues?labels=facitrad&state=open&per_page=30&sort=created&direction=desc';
+const POSTED_KEY = 'wb-svara-facitrader';
+let posted = null;
+async function loadPosted() {
+  posted = posted || [];
+  $('postedNote').textContent = tr('Fetching the rows…', 'Hämtar facitraderna…');
+  let note = '';
+  try {
+    const r = await fetch(POSTED_URL, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!r.ok) throw new Error(String(r.status));
+    const js = await r.json();
+    posted = postedRows(js);
+    try { localStorage.setItem(POSTED_KEY, JSON.stringify(js.map(i => ({ number: i.number, title: i.title, body: i.body, created_at: i.created_at, author_association: i.author_association, pull_request: i.pull_request })))); } catch (_) {}
+  } catch (_) {
+    try { posted = postedRows(JSON.parse(localStorage.getItem(POSTED_KEY) || '[]')); } catch (_) { posted = []; }
+    note = tr('The list could not be fetched now; these are the rows fetched last.', 'Listan gick inte att hämta nu; det här är raderna som hämtades senast.');
+  }
+  renderPosted(note);
+  return posted;
+}
+function renderPosted(note) {
+  const box = $('postedList');
+  box.innerHTML = '';
+  for (const it of posted || []) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'posted'; b.dataset.n = it.n;
+    b.innerHTML = `<span class="t">${esc(it.title)}</span><span class="d">${esc(it.date)} · ${it.R.count} ${tr('questions', 'frågor')} · ${esc(tplName(it.R.tpl))}</span>`;
+    b.onclick = () => usePosted(it);
+    box.append(b);
+  }
+  renderPanel();
+  $('postedNote').textContent = note || (posted && posted.length ? '' : tr('No rows posted yet.', 'Inga facitrader postade ännu.'));
+}
+function usePosted(it) {
+  if (R.q.some(q => q.a != null || q.k != null) &&
+      !confirm(tr(`Start the row “${it.title}”? The answers and the key on the row now are cleared.`, `Börja på facitraden ”${it.title}”? Svaren och facit på raden nu rensas.`))) return;
+  R = loadRow(JSON.parse(JSON.stringify(it.R)));
+  facitMode = false; again = null;
+  render();
+  say(tr(`${it.title}: ${R.count} questions, answered with ${tplName(R.tpl)}. The key is shown when the row is checked.`,
+         `${it.title}: ${R.count} frågor som besvaras med ${tplName(R.tpl)}. Facit visas när raden rättas.`), 'good');
+  speak(it.title);
+  const first = $('answers').children[0];
+  if (first) first.focus();
+}
+
 /* ---- the panel ---- */
-const tabs = wbTabs(document.querySelector('#side .wbTabs'), { key: 'wb-svara-tab' });
+const tabs = wbTabs(document.querySelector('#side .wbTabs'), { key: 'wb-svara-tab', onShow: (id) => { if (id === 'tabKey' && !posted) loadPosted(); } });
 try { tabs.show(localStorage.getItem('wb-svara-tab') || 'tabRow'); } catch (_) { tabs.show('tabRow'); }
 for (const t of TPL) {
   const b = document.createElement('button');
@@ -715,6 +841,7 @@ $('btnUseFacit').onclick = () => {
   const changed = p.keys.filter((k, i) => R.q[i].k != null && R.q[i].k !== k).length;
   if (changed && !confirm(tr(`This changes the key of ${changed} questions. Go on?`, `Det ändrar facit för ${changed} frågor. Fortsätta?`))) return;
   useFacit(R, p.keys);
+  R.hideKey = false;
   render();
   let t = tr(`An answer key for ${p.keys.filter(k => k != null).length} questions.`, `Facit för ${p.keys.filter(k => k != null).length} frågor.`);
   if (p.bad.length) t += ' ' + tr(`Not understood for question ${p.bad.join(', ')}.`, `Förstod inte facit för fråga ${p.bad.join(', ')}.`);
@@ -724,10 +851,12 @@ $('btnUseFacit').onclick = () => {
 $('btnClearFacit').onclick = () => {
   if (R.q.some(q => q.k != null) && !confirm(tr('Clear the whole answer key?', 'Rensa hela facit?'))) return;
   clearKey(R);
+  R.hideKey = false;
   render();
   say(tr('The answer key is cleared.', 'Facit är rensat.'));
 };
 $('btnGrade').onclick = () => openSummary(true);
+$('btnPosted').onclick = () => loadPosted();
 
 /* ---- the row ---- */
 $('btnPrev').onclick = () => go(R.cur - 1);
@@ -800,6 +929,14 @@ $('btnKeys').onclick = () => SC && SC.openList();
 
 render();
 say(tr(`Question ${R.cur + 1} of ${R.count}. Choose an answer.`, `Fråga ${R.cur + 1} av ${R.count}. Välj ett svar.`));
+// a link to a posted row: svara.html?facit=12
+{
+  const want = +(new URLSearchParams(location.search).get('facit') || 0);
+  if (Number.isInteger(want) && want > 0 && R.src !== want) loadPosted().then(list => {
+    const it = list.find(x => x.n === want);
+    if (it) usePosted(it); else say(tr(`There is no posted row number ${want}.`, `Det finns ingen facitrad nummer ${want}.`), 'bad');
+  });
+}
 
 /* a Bliss symbol beside every setting and button (js/shared/ikoner.js) */
 $('qSym').innerHTML = wbIcons.svg(SYM.question);
@@ -817,6 +954,7 @@ wbIcons.put({
   '#btnNewRow': '15710',
   '#btnKeys': '14704',
   '#btnFacit': SYM.key,
+  '#btnPosted': '15714,15220',
   '#btnUseFacit': SYM.key,
   '#btnGrade': SYM.right,
   '#btnClearFacit': '15474,13416',
