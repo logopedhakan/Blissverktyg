@@ -815,7 +815,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const page = read('svara.html');
   const a = page.indexOf('/* ---- the answer row'), b = page.indexOf('/* ---- end of the answer row');
   const ctx = vm.createContext({ Math, JSON });
-  vm.runInContext(globalize(page.slice(a, b), ['MAXQ', 'TPL', 'YES', 'NO', 'tplOf', 'blankQ', 'fmtOf', 'optsOf', 'fits']), ctx);
+  vm.runInContext(globalize(page.slice(a, b), ['MAXQ', 'TPL', 'YES', 'NO', 'tplOf', 'blankQ', 'fmtOf', 'optsOf', 'fits', 'shown']), ctx);
   const R = ctx.newRow(5, '1x2');
   check('svara: a new row has the chosen number of questions, none answered',
     [R.count, R.q.length, R.q.every(q => q.a === null && q.k === null), ctx.newRow(0, 'nope').tpl, ctx.newRow(999, 'abcd').count], [5, 5, true, '1x2', 200]);
@@ -823,18 +823,23 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   ctx.choose(R, 3, '2'); ctx.choose(R, 4, '1');
   check('svara: fewer questions hide the last ones and keep their answers; more brings them back',
     [ctx.setCount(R, 3), R.q[4].a, ctx.summary(R).answered, ctx.setCount(R, 5), R.q[4].a, ctx.summary(R).answered], [3, '1', 1, 5, '1', 3]);
-  check('svara: one question can have its own template; the answer that no longer fits goes',
-    [ctx.setFormat(R, 3, 'abcd'), R.q[3].fmt, R.q[3].a, ctx.choose(R, 3, 'D'), ctx.fmtOf(R, 2), ctx.setFormat(R, 3, '1x2'), R.q[3].fmt], [1, 'abcd', null, true, '1x2', 1, null]);
+  check('svara: one question can have its own template; an answer that does not fit is hidden, not lost',
+    [ctx.setFormat(R, 3, 'abcd'), R.q[3].fmt, R.q[3].a, ctx.shown(R, 3), ctx.summary(R).answered, ctx.setFormat(R, 3, '1x2'), R.q[3].fmt, ctx.shown(R, 3), ctx.summary(R).answered],
+    [1, 'abcd', '2', null, 2, 0, null, '2', 3]);
+  check('svara: a new answer under the other template replaces the hidden one',
+    [ctx.setFormat(R, 3, 'abcd'), ctx.choose(R, 3, 'D'), ctx.shown(R, 3), ctx.fmtOf(R, 2), ctx.setFormat(R, 3, '1x2'), ctx.shown(R, 3)], [1, true, 'D', '1x2', 1, null]);
   const J = ctx.newRow(4, 'jnv');
   ctx.choose(J, 0, 'ja'); ctx.choose(J, 1, 'vet');
   check('svara: word answers carry their Bliss symbol, and change with the template of all questions',
-    [ctx.optsFor('jnv').map(o => o.b), ctx.setTemplate(J, 'jn'), J.q[0].a, J.q[1].a], [['18294', '15722', '15733,15161'], 1, 'ja', null]);
+    [ctx.optsFor('jnv').map(o => o.b), ctx.setTemplate(J, 'jn'), ctx.shown(J, 0), ctx.shown(J, 1), ctx.setTemplate(J, '1-5'), ctx.setTemplate(J, 'jnv'), ctx.shown(J, 0), ctx.shown(J, 1)],
+    [['18294', '15722', '15733,15161'], 1, 'ja', null, 2, 0, 'ja', 'vet']);
   const E = ctx.newRow(3, 'egen');
   check('svara: own answers — comma or new line between, each once, at most 12',
     [ctx.parseOwn('Bra, okej;\nDåligt, bra,, ').join('|'), ctx.parseOwn(Array.from({ length: 20 }, (_, i) => 'x' + i).join(',')).length, ctx.optsOf(E, 0).length],
     ['Bra|okej|Dåligt', 12, 0]);
   ctx.setOwn(E, 'Bra, Dåligt'); ctx.choose(E, 0, 'Dåligt');
-  check('svara: an own answer that is taken away goes from the row', [E.q[0].a, ctx.setOwn(E, 'Bra, Okej'), E.q[0].a], ['Dåligt', 1, null]);
+  check('svara: an own answer that is taken away is hidden, and back when it is written again',
+    [ctx.shown(E, 0), ctx.setOwn(E, 'Bra, Okej'), ctx.shown(E, 0), ctx.setOwn(E, 'Bra, Okej, Dåligt'), ctx.shown(E, 0)], ['Dåligt', 1, null, 0, 'Dåligt']);
   // the key: written together or apart, numbered, a dash for none, words in either language
   const K = ctx.newRow(5, '1x2');
   check('svara: an answer key written together, apart or numbered',
@@ -850,7 +855,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: a stored row is read back checked; anything odd is dropped',
     [JSON.stringify(ctx.loadRow(JSON.parse(JSON.stringify(K)))) === JSON.stringify(K), ctx.loadRow({ q: 'x' }),
      JSON.stringify(ctx.loadRow({ tpl: 'abc', count: 2, cur: 9, q: [{ a: 'Z', fmt: '<b>' }, { a: 'B' }] }).q.slice(0, 2))],
-    [true, null, '[{"fmt":null,"a":null,"k":null},{"fmt":null,"a":"B","k":null}]']);
+    [true, null, '[{"fmt":null,"a":"Z","k":null},{"fmt":null,"a":"B","k":null}]']);
   check('svara: on the start page, offline, steered by switches like the other parts',
     [/href="svara\.html"/.test(read('start.html')), /'svara\.html'/.test(read('sw.js')), /\|svara\|/.test(read('start.html')),
      /wbSwitch\.scope = /.test(page), /\{ tool: 'svara'/.test(read('js/shared/styrning.js'))], [true, true, true, true, true]);

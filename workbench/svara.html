@@ -298,14 +298,15 @@ function newRow(count, tpl) {
 const fmtOf = (R, i) => (R.q[i] && R.q[i].fmt) || R.tpl;
 const optsOf = (R, i) => optsFor(fmtOf(R, i), R.own);
 const fits = (R, i, v) => v != null && optsOf(R, i).some(o => o.v === v);
-// answers (and keys) that no longer fit their question's template are dropped; how many answers went
-function prune(R) {
-  let lost = 0;
-  R.q.forEach((q, i) => {
-    if (q.a != null && !fits(R, i, q.a)) { q.a = null; if (i < R.count) lost++; }
-    if (q.k != null && !fits(R, i, q.k)) q.k = null;
-  });
-  return lost;
+/* An answer (or key) that does not fit its question's template is kept, only not shown
+   or counted: a template changed by mistake and changed back brings every answer back
+   (2026-12-16). Choosing a new answer for that question replaces it. */
+const shown = (R, i, key) => { const v = R.q[i] && R.q[i][key ? 'k' : 'a']; return v != null && fits(R, i, v) ? v : null; };
+// how many answers are kept out of sight now
+function unfit(R) {
+  let n = 0;
+  for (let i = 0; i < R.count; i++) if (R.q[i].a != null && shown(R, i) == null) n++;
+  return n;
 }
 /* fewer questions hide the last ones and keep their answers: more again brings them back */
 function setCount(R, n) {
@@ -318,14 +319,14 @@ function setCount(R, n) {
 function setTemplate(R, id) {
   R.tpl = tplOf(id).id;
   for (const q of R.q) if (q.fmt === R.tpl) q.fmt = null;
-  return prune(R);
+  return unfit(R);
 }
 // one question's own template; the template of all questions (or none) follows them again
 function setFormat(R, i, id) {
   R.q[i].fmt = !id || tplOf(id).id === R.tpl ? null : tplOf(id).id;
-  return prune(R);
+  return unfit(R);
 }
-function setOwn(R, text) { R.own = String(text || '').slice(0, 600); return prune(R); }
+function setOwn(R, text) { R.own = String(text || '').slice(0, 600); return unfit(R); }
 function choose(R, i, v, facit) {
   if (i < 0 || i >= R.count || !fits(R, i, v)) return false;
   R.q[i][facit ? 'k' : 'a'] = v;
@@ -338,7 +339,7 @@ function summary(R) {
   const rows = [], tally = [];
   let answered = 0, keyed = 0, right = 0;
   for (let i = 0; i < R.count; i++) {
-    const q = R.q[i], fmt = fmtOf(R, i);
+    const fmt = fmtOf(R, i), q = { a: shown(R, i), k: shown(R, i, true) };
     const ok = q.k == null ? null : q.a === q.k;
     if (q.a != null) answered++;
     if (q.k != null) { keyed++; if (ok) right++; }
@@ -380,7 +381,6 @@ function loadRow(o) {
   setCount(R, o.count);
   R.cur = Math.max(0, Math.min(R.count - 1, Math.round(+o.cur) || 0));
   R.graded = !!o.graded;
-  prune(R);
   return R;
 }
 /* ---- end of the answer row ---- */
@@ -428,7 +428,7 @@ function renderStrip() {
     box.append(b);
   }
   [...box.children].forEach((b, i) => {
-    const q = R.q[i], v = facitMode ? q.k : q.a;
+    const q = { a: shown(R, i), k: shown(R, i, true) }, v = facitMode ? q.k : q.a;
     b.querySelector('.a').textContent = v == null ? '' : ansText(R, i, v);
     const ok = R.graded && q.k != null ? q.a === q.k : null;
     b.className = 'qc' + (v != null ? ' done' : '') + (i === R.cur ? ' cur' : '') + (ok === true ? ' right' : ok === false ? ' wrong' : '');
@@ -442,7 +442,7 @@ function renderStrip() {
   if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
 }
 function renderQuestion() {
-  const i = R.cur, q = R.q[i], opts = optsOf(R, i), v = facitMode ? q.k : q.a;
+  const i = R.cur, opts = optsOf(R, i), q = { fmt: R.q[i].fmt, a: shown(R, i), k: shown(R, i, true) }, v = facitMode ? q.k : q.a;
   $('qNum').textContent = i + 1;
   $('qOf').textContent = tr(`of ${R.count}`, `av ${R.count}`);
   $('qLabel').textContent = tr(`Answers to question ${i + 1}`, `Svar på fråga ${i + 1}`);
@@ -524,7 +524,7 @@ function pick(v) {
 /* ---- the summary ---- */
 function openSummary(grade) {
   if (grade) {
-    if (!R.q.slice(0, R.count).some(q => q.k != null)) {
+    if (!R.q.slice(0, R.count).some((q, i) => shown(R, i, true) != null)) {
       say(tr('There is no answer key yet. Enter it under the Answer key tab.', 'Det finns inget facit ännu. Skriv in det under fliken Facit.'), 'bad');
       tabs.show('tabKey');
       return;
@@ -601,7 +601,8 @@ for (const t of TPL) {
     const lost = setTemplate(R, t.id);
     render();
     say(tr(`Every question is answered with ${tplName(t.id)}.`, `Alla frågor besvaras med ${tplName(t.id)}.`) +
-      (lost ? ' ' + tr(`${lost} answers did not fit and were removed.`, `${lost} svar passade inte och togs bort.`) : ''), lost ? 'bad' : '');
+      (lost ? ' ' + tr(`${lost} answers do not fit and are hidden. They come back if you choose the template they were given with.`,
+                      `${lost} svar passar inte och är dolda. De kommer tillbaka om du väljer mallen de gavs med.`) : ''), lost ? 'bad' : '');
     if (t.id === 'egen') $('ownAns').focus();
   };
   $('tplBtns').append(b);
@@ -611,18 +612,19 @@ for (const t of TPL) {
   sel.append(new Option('', ''));
   for (const t of TPL) sel.append(new Option(LNG === 'sv' ? t.sv : t.en, t.id));
   sel.onchange = () => {
-    const lost = setFormat(R, R.cur, sel.value);
+    setFormat(R, R.cur, sel.value);
+    const lost = R.q[R.cur].a != null && shown(R, R.cur) == null;
     render();
     say(tr(`Question ${R.cur + 1} is answered with ${tplName(fmtOf(R, R.cur))}.`, `Fråga ${R.cur + 1} besvaras med ${tplName(fmtOf(R, R.cur))}.`) +
-      (lost ? ' ' + tr('The answer did not fit and was removed.', 'Svaret passade inte och togs bort.') : ''), lost ? 'bad' : '');
+      (lost ? ' ' + tr('The answer does not fit and is hidden. It comes back if you choose the template it was given with.', 'Svaret passar inte och är dolt. Det kommer tillbaka om du väljer mallen det gavs med.') : ''), lost ? 'bad' : '');
   };
 }
-$('ownAns').addEventListener('input', () => { const lost = setOwn(R, $('ownAns').value); render(); if (lost) say(tr(`${lost} answers no longer fit and were removed.`, `${lost} svar passar inte längre och togs bort.`), 'bad'); });
+$('ownAns').addEventListener('input', () => { const lost = setOwn(R, $('ownAns').value); render(); if (lost) say(tr(`${lost} answers do not fit the own answers and are hidden until they do.`, `${lost} svar passar inte de egna svaren och är dolda tills de gör det.`), 'bad'); });
 function changeCount(n) {
   const before = R.count, now = setCount(R, n);
   render();
   if (now < before) {
-    const kept = R.q.slice(now, before).filter(q => q.a != null).length;
+    const kept = R.q.slice(now, before).some(q => q.a != null);
     say(tr(`${now} questions.`, `${now} frågor.`) + (kept ? ' ' + tr('The answers to the hidden questions are kept if you add them again.', 'Svaren på de dolda frågorna finns kvar om du lägger till dem igen.') : ''));
   } else if (now > before) say(tr(`${now} questions.`, `${now} frågor.`));
 }
