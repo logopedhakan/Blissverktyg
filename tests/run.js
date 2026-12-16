@@ -815,7 +815,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const page = read('svara.html');
   const a = page.indexOf('/* ---- the answer row'), b = page.indexOf('/* ---- end of the answer row');
   const ctx = vm.createContext({ Math, JSON });
-  vm.runInContext(globalize(page.slice(a, b), ['MAXQ', 'TPL', 'YES', 'NO', 'tplOf', 'blankQ', 'fmtOf', 'optsOf', 'fits', 'shown']), ctx);
+  vm.runInContext(globalize(page.slice(a, b), ['MAXQ', 'TPL', 'YES', 'NO', 'tplOf', 'blankQ', 'fmtOf', 'optsOf', 'fits', 'shown', 'unpin']), ctx);
   const R = ctx.newRow(5, '1x2');
   check('svara: a new row has the chosen number of questions, none answered',
     [R.count, R.q.length, R.q.every(q => q.a === null && q.k === null), ctx.newRow(0, 'nope').tpl, ctx.newRow(999, 'abcd').count], [5, 5, true, '1x2', 200]);
@@ -823,16 +823,26 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   ctx.choose(R, 3, '2'); ctx.choose(R, 4, '1');
   check('svara: fewer questions hide the last ones and keep their answers; more brings them back',
     [ctx.setCount(R, 3), R.q[4].a, ctx.summary(R).answered, ctx.setCount(R, 5), R.q[4].a, ctx.summary(R).answered], [3, '1', 1, 5, '1', 3]);
-  check('svara: one question can have its own template; an answer that does not fit is hidden, not lost',
-    [ctx.setFormat(R, 3, 'abcd'), R.q[3].fmt, R.q[3].a, ctx.shown(R, 3), ctx.summary(R).answered, ctx.setFormat(R, 3, '1x2'), R.q[3].fmt, ctx.shown(R, 3), ctx.summary(R).answered],
-    [1, 'abcd', '2', null, 2, 0, null, '2', 3]);
-  check('svara: a new answer under the other template replaces the hidden one',
-    [ctx.setFormat(R, 3, 'abcd'), ctx.choose(R, 3, 'D'), ctx.shown(R, 3), ctx.fmtOf(R, 2), ctx.setFormat(R, 3, '1x2'), ctx.shown(R, 3)], [1, true, 'D', '1x2', 1, null]);
+  check('svara: a question\'s own template, chosen, removes the answer that does not fit (the page asks first)',
+    [ctx.wouldGo(R, 3, 'abcd'), ctx.wouldGo(R, 3, '1-5'), ctx.setFormat(R, 3, '1-5'), R.q[3].a, ctx.setFormat(R, 3, 'abcd'), R.q[3].a, R.q[3].fmt, ctx.setFormat(R, 3, ''), R.q[3].fmt],
+    [1, 0, 0, '2', 1, null, 'abcd', 0, null]);
+  ctx.choose(R, 3, '2');
+  // a new template for all questions is for new answers: the answered keep theirs
+  check('svara: a new template keeps the answered questions on the template they were answered with',
+    [ctx.setTemplate(R, 'abcd'), R.q.map(q => q.fmt).join(','), [0, 1, 2, 3, 4].map(i => ctx.shown(R, i)).join(','), ctx.summary(R).answered],
+    [3, '1x2,,,1x2,1x2', 'X,,,2,1', 3]);
+  check('svara: an answer removed lets its question follow the template of all again; a chosen one stays',
+    [(ctx.clearAnswer(R, 0), R.q[0].fmt), (ctx.setFormat(R, 1, '1-5'), ctx.clearAnswer(R, 1), R.q[1].fmt), ctx.setTemplate(R, '1x2'), R.q.map(q => q.fmt || '').join(',')],
+    [null, '1-5', 0, ',1-5,,,']);
   const J = ctx.newRow(4, 'jnv');
   ctx.choose(J, 0, 'ja'); ctx.choose(J, 1, 'vet');
-  check('svara: word answers carry their Bliss symbol, and change with the template of all questions',
-    [ctx.optsFor('jnv').map(o => o.b), ctx.setTemplate(J, 'jn'), ctx.shown(J, 0), ctx.shown(J, 1), ctx.setTemplate(J, '1-5'), ctx.setTemplate(J, 'jnv'), ctx.shown(J, 0), ctx.shown(J, 1)],
-    [['18294', '15722', '15733,15161'], 1, 'ja', null, 2, 0, 'ja', 'vet']);
+  check('svara: word answers carry their Bliss symbol, and keep their template when it changes',
+    [ctx.optsFor('jnv').map(o => o.b), ctx.setTemplate(J, 'jn'), ctx.shown(J, 0), ctx.shown(J, 1), ctx.fmtOf(J, 2)],
+    [['18294', '15722', '15733,15161'], 2, 'ja', 'vet', 'jn']);
+  const W = ctx.newRow(3, '1x2'); ctx.choose(W, 0, '1'); ctx.useFacit(W, ['1', 'X']); ctx.setTemplate(W, 'abc');
+  ctx.clearRow(W);
+  check('svara: a new row clears the answers and the key, and the kept templates with them',
+    [W.q.every(q => q.a === null && q.k === null), W.q.map(q => q.fmt).join(','), W.tpl], [true, ',,', 'abc']);
   const E = ctx.newRow(3, 'egen');
   check('svara: own answers — comma or new line between, each once, at most 12',
     [ctx.parseOwn('Bra, okej;\nDåligt, bra,, ').join('|'), ctx.parseOwn(Array.from({ length: 20 }, (_, i) => 'x' + i).join(',')).length, ctx.optsOf(E, 0).length],
@@ -855,7 +865,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: a stored row is read back checked; anything odd is dropped',
     [JSON.stringify(ctx.loadRow(JSON.parse(JSON.stringify(K)))) === JSON.stringify(K), ctx.loadRow({ q: 'x' }),
      JSON.stringify(ctx.loadRow({ tpl: 'abc', count: 2, cur: 9, q: [{ a: 'Z', fmt: '<b>' }, { a: 'B' }] }).q.slice(0, 2))],
-    [true, null, '[{"fmt":null,"a":"Z","k":null},{"fmt":null,"a":"B","k":null}]']);
+    [true, null, '[{"fmt":null,"a":"Z","k":null,"pin":false},{"fmt":null,"a":"B","k":null,"pin":false}]']);
   check('svara: on the start page, offline, steered by switches like the other parts',
     [/href="svara\.html"/.test(read('start.html')), /'svara\.html'/.test(read('sw.js')), /\|svara\|/.test(read('start.html')),
      /wbSwitch\.scope = /.test(page), /\{ tool: 'svara'/.test(read('js/shared/styrning.js'))], [true, true, true, true, true]);
