@@ -1,0 +1,27 @@
+# One answer-key row at a time for Svara (workbench/svara.html, 2026-12-16): when the
+# repository's own people post a new row (an issue with the label "facitrad"), the
+# rows posted before are closed. Svara itself also shows only the newest row.
+name: facitrad
+on:
+  issues:
+    types: [opened, labeled, reopened]
+permissions:
+  issues: write
+concurrency: facitrad
+jobs:
+  en-rad:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'facitrad') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close the rows posted before
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NEW: ${{ github.event.issue.number }}
+        run: |
+          for n in $(gh issue list -R "$REPO" --label facitrad --state open --limit 100 --json number -q '.[].number'); do
+            [ "$n" = "$NEW" ] && continue
+            gh issue close "$n" -R "$REPO" --comment "Ersatt av #$NEW — en facitrad åt gången."
+          done
