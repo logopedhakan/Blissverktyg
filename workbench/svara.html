@@ -58,6 +58,9 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
 .ans .sym svg{height:clamp(30px,34cqh,140px);width:auto;max-width:90%;display:block}
 .ans .sym .bfill{fill:currentColor}
 .ans .lbl{overflow-wrap:anywhere;text-align:center}
+.ans .lbl.emo{font-size:clamp(34px,9vmin,84px);line-height:1;font-weight:400}
+#tplBtns .emo{font-size:22px;letter-spacing:2px}
+#nav button.arrow{font-size:34px;line-height:1;font-weight:700}
 .ans[aria-pressed="true"]{box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 45%,transparent)}
 #stage.facit .ans[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
 .ans:focus-visible{outline:4px solid var(--sel);outline-offset:3px}
@@ -206,9 +209,10 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <span id="qLabel" hidden></span>
       <p id="noOpts" hidden data-en="Write the answers to choose from under “Own answers” in the panel.">Skriv svaren att välja mellan under ”Egna svar” i panelen.</p>
       <div id="nav">
-        <button id="btnPrev"><span data-en="Previous">Föregående</span></button>
+        <!-- arrows only: no symbol, no word (2026-12-16); the name is in aria-label -->
+        <button id="btnPrev" class="arrow" aria-label="Föregående" data-en-aria="Previous"><span aria-hidden="true">←</span></button>
         <button id="btnClear" class="quiet"><span data-en="Remove the answer">Ta bort svaret</span></button>
-        <button id="btnNext"><span data-en="Next">Nästa</span></button>
+        <button id="btnNext" class="arrow" aria-label="Nästa" data-en-aria="Next"><span aria-hidden="true">→</span></button>
       </div>
     </div>
     <div id="msg" aria-live="polite"></div>
@@ -349,8 +353,9 @@ const TPL = [
   { id: 'jn', sv: 'Ja · Nej', en: 'Yes · No', o: [YES, NO] },
   { id: 'jnv', sv: 'Ja · Nej · Vet inte', en: 'Yes · No · Don\'t know', o: [YES, NO, { v: 'vet', sv: 'Vet inte', en: 'Don\'t know', b: '15733,15161' }] },
   { id: 'sf', sv: 'Sant · Falskt', en: 'True · False', o: [{ v: 'sant', sv: 'Sant', en: 'True', b: '17782' }, { v: 'falskt', sv: 'Falskt', en: 'False', b: '26259' }] },
-  { id: 'glad', sv: 'Glad · Mitt emellan · Ledsen', en: 'Happy · In between · Sad',
-    o: [{ v: 'glad', sv: 'Glad', en: 'Happy', b: '14676' }, { v: 'mitt', sv: 'Mitt emellan', en: 'In between', b: '15464' }, { v: 'ledsen', sv: 'Ledsen', en: 'Sad', b: '16702' }] },
+  // smileys on the buttons: the words do not fit (2026-12-16); the words stay the names
+  { id: 'glad', sv: 'Glad · Mitt emellan · Ledsen', en: 'Happy · In between · Sad', short: '🙂 😐 🙁',
+    o: [{ v: 'glad', sv: 'Glad', en: 'Happy', b: '14676', e: '🙂' }, { v: 'mitt', sv: 'Mitt emellan', en: 'In between', b: '15464', e: '😐' }, { v: 'ledsen', sv: 'Ledsen', en: 'Sad', b: '16702', e: '🙁' }] },
   { id: 'egen', sv: 'Egna svar', en: 'Own answers', o: null },
 ];
 const tplOf = (id) => TPL.find(t => t.id === id) || TPL[0];
@@ -692,7 +697,9 @@ function renderQuestion() {
     b.setAttribute('aria-pressed', String(o.v === v));
     // own answers are drawn in Bliss too (2026-12-16), through the same word machinery as the questions
     const own = !o.b && fmtOf(R, i) === 'egen' ? ownBliss(label(o)) : '';
-    b.innerHTML = (o.b ? icon(o.b) : own ? `<span class="sym own" aria-hidden="true">${own}</span>` : '') + `<span class="lbl">${esc(label(o))}</span>`;
+    b.innerHTML = (o.b ? icon(o.b) : own ? `<span class="sym own" aria-hidden="true">${own}</span>` : '') +
+      (o.e ? `<span class="lbl emo" aria-hidden="true">${o.e}</span>` : `<span class="lbl">${esc(label(o))}</span>`);
+    if (o.e) b.title = label(o);
     const key = keyOf(opts, n);
     let name = label(o);
     if (showKey && o.v === q.k) name += ', ' + tr('the right answer', 'rätt svar');
@@ -978,7 +985,8 @@ $('btnOpenPost').onclick = () => openPost($('pPost').hidden);
 $('btnClosePost').onclick = () => openPost(false);
 for (const t of TPL) {
   const b = document.createElement('button');
-  b.type = 'button'; b.dataset.v = t.id; b.textContent = LNG === 'sv' ? t.sv : t.en;
+  b.type = 'button'; b.dataset.v = t.id; b.textContent = t.short || (LNG === 'sv' ? t.sv : t.en);
+  if (t.short) { b.setAttribute('aria-label', LNG === 'sv' ? t.sv : t.en); b.title = LNG === 'sv' ? t.sv : t.en; b.classList.add('emo'); }
   b.onclick = () => {
     const kept = setTemplate(R, t.id);
     render();
@@ -1203,8 +1211,6 @@ $('qSym').innerHTML = wbIcons.svg(SYM.question);
 for (const el of document.querySelectorAll('[data-tab]')) el.innerHTML = wbIcons.svg(el.dataset.tab);
 wbIcons.put({
   '#btnSum': SYM.summary,
-  '#btnPrev': SYM.prev,
-  '#btnNext': SYM.next,
   '#btnClear': SYM.clear,
   '#tplHead': SYM.answer,
   '#countHead': '23050,16445',
