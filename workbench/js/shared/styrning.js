@@ -62,6 +62,12 @@ const WB_KEYMAP = [
   { tool: 'memory', sv: 'Memory', en: 'Memory', keys: [
     { id: 'btnNew', b: '15710,14418', key: 'Alt+N', sv: 'nytt spel', en: 'new game' },
   ] },
+  { tool: 'svara', sv: 'Svara', en: 'Answer', keys: [
+    { id: 'btnSum', b: '25179', key: 'Alt+M', sv: 'sammanställning', en: 'summary' },
+    { id: 'btnGrade', b: '13416', key: 'Alt+R', sv: 'rätta raden', en: 'check the row' },
+    { id: 'btnNext', b: '15714', key: 'Alt+N', sv: 'nästa fråga', en: 'next question' },
+    { id: 'btnPrev', b: '24218', key: 'Alt+F', sv: 'föregående fråga', en: 'previous question' },
+  ] },
   { tool: 'gissa', sv: 'Hänga gubbe', en: 'Hangman', keys: [
     { id: 'btnNext', b: '15710,18272', key: 'Alt+N', sv: 'nytt ord', en: 'new word' },
     { id: 'btnHint', b: '25278', key: 'Alt+L', sv: 'ledtråd', en: 'hint' },

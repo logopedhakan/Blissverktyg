@@ -26,6 +26,8 @@ winbliss-web-beta/
 │  ├─ bildspel-ny.html      skickar vidare till bildspel.html (gamla adressen för Nya bildspelet)
 │  ├─ gissa.html            Hänga gubbe
 │  ├─ memory.html           Memory — hitta paren: samma symbol, eller symbol och ord; 1–4 spelare
+│  ├─ svara.html            Svara — quiz, frågeformulär, utvärderingar: stora svarsknappar (1 X 2,
+│  │                        A B C D, 1–5, Ja/Nej …) per frågenummer, sammanställning och rättning mot facit
 │  ├─ installningar.html    Styrning och kortkommandon — gäller alla delar (js/shared/styrning.js)
 │  ├─ former.html           Formfamiljer
 │  ├─ gravyr.html           Gravyrkort för laser
