@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#28558C">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Bliss — svara</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/wb-base.css">
+<style>
+/* Svara (2026-12-16): answer a quiz, a survey or an evaluation with big buttons —
+   by mouse, touch, keyboard, switches or eye control. The questions themselves are
+   elsewhere (on paper, read aloud, on a screen); here is the answer row: which
+   question it is, and its answer. A summary at any time, and the row checked
+   against an answer key. */
+body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px 14px;min-height:0}
+#play{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+/* the question numbers: one chip each, the answer on it; the current one marked */
+#stripRow{display:flex;align-items:flex-start;gap:10px}
+#strip{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px;max-height:118px;overflow-y:auto;padding:3px}
+.qc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:46px;min-height:var(--target,44px);
+  padding:2px 6px;border-radius:10px;font-size:12.5px;line-height:1.1;border-width:2px}
+.qc .n{font-weight:700;color:var(--dim)}
+.qc .a{font-size:15px;font-weight:800;min-height:1.1em;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qc.done{background:var(--accent-soft)}
+.qc.cur{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.qc.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--panel))}
+.qc.wrong{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 14%,var(--panel))}
+.qc.keyed:not(.right):not(.wrong){border-style:dashed}
+#btnSum{flex:none;min-height:var(--target,44px);display:inline-flex;align-items:center;gap:7px}
+/* the question in play */
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:18px;
+  background:var(--panel);border:3px solid var(--rule)}
+#stage.facit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 6%,var(--panel))}
+#facitBanner{align-self:center;display:flex;align-items:center;gap:8px;padding:5px 16px;border-radius:999px;
+  background:var(--ok);color:var(--on-accent,#fff);font-weight:800;font-size:16px}
+#facitBanner[hidden]{display:none}
+#facitBanner .sym svg{height:22px;width:auto;display:block}
+#qHead{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+#qHead .sym svg{height:clamp(34px,6vmin,60px);width:auto;display:block}
+#qWord{font-size:clamp(20px,3.6vmin,34px);font-weight:700;color:var(--dim)}
+#qNum{font-size:clamp(48px,11vmin,110px);font-weight:800;line-height:1;color:var(--accent)}
+#qOf{font-size:clamp(16px,2.6vmin,24px);color:var(--dim)}
+#qFmt{font-size:13.5px;font-weight:700;padding:3px 10px;border-radius:999px;border:2px dashed var(--line);color:var(--ink)}
+#qFmt[hidden]{display:none}
+/* the answers: as big as the room allows; ten answers in two rows */
+#answers{flex:1;min-height:0;display:grid;gap:clamp(8px,1.6vmin,16px);
+  grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.ans{position:relative;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%;
+  border-width:3px;border-radius:18px;font-size:clamp(28px,8vmin,90px);font-weight:800;line-height:1.05;padding:6px;
+  container-type:size;overflow:hidden}
+.ans.word{font-size:clamp(20px,4.6vmin,52px)}
+.ans .sym svg{height:clamp(30px,34cqh,140px);width:auto;max-width:90%;display:block}
+.ans .sym .bfill{fill:currentColor}
+.ans .lbl{overflow-wrap:anywhere;text-align:center}
+.ans[aria-pressed="true"]{box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 45%,transparent)}
+#stage.facit .ans[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.ans:focus-visible{outline:4px solid var(--sel);outline-offset:3px}
+/* checked: the right answer gets a green edge, a wrong choice a red one */
+.ans.isKey{border-color:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 40%,transparent)}
+.ans.isKey::after{content:"✓";position:absolute;right:10px;top:6px;font-size:clamp(18px,3.4vmin,32px);color:var(--ok)}
+.ans[aria-pressed="true"].isKey::after{color:var(--on-accent,#fff)}
+.ans.isWrong{border-color:var(--sel)}
+.ans.isWrong::after{content:"✗";position:absolute;right:10px;top:6px;font-size:clamp(18px,3.4vmin,32px);color:var(--on-accent,#fff)}
+#noOpts{align-self:center;font-size:17px;color:var(--dim);text-align:center;max-width:34em}
+#noOpts[hidden]{display:none}
+#nav{display:grid;grid-template-columns:1fr auto 1fr;gap:10px}
+#nav button{min-height:56px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:700}
+#nav .sym svg{height:26px;width:auto;display:block}
+#btnClear{font-size:15px !important;font-weight:600 !important}
+#msg{font-size:16px;min-height:24px;color:var(--dim)}
+#msg.good{color:var(--ok);font-weight:600} #msg.bad{color:var(--sel)}
+/* the panel: the row's settings, and the answer key */
+#side{display:flex;flex-direction:column;gap:8px;background:var(--panel-2);border-radius:14px;padding:10px;min-height:0;overflow:hidden}
+#side [role="tabpanel"]{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;padding:2px}
+#side label{display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+#side label.chk{flex-direction:row;align-items:center;gap:7px}
+.optHead{font-size:13.5px;font-weight:700;margin-top:2px}
+#tplBtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#tplBtns button{min-height:var(--target,44px);font-size:13.5px;font-weight:700;line-height:1.15;padding:4px 6px;border-width:2px;border-radius:10px}
+#ownRow[hidden]{display:none}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{min-width:var(--target,44px);min-height:var(--target,44px);font-size:22px;font-weight:800;padding:0}
+.stepper input{width:5.5em;text-align:center;font-size:18px;font-weight:700;min-height:var(--target,44px)}
+#side textarea{min-height:58px;resize:vertical}
+#side > button,#side [role="tabpanel"] > button{min-height:var(--target,44px)}
+#btnFacit[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.hint{font-size:11.5px;color:var(--dim)}
+/* the summary */
+#sumDlg{border:1px solid var(--rule);border-radius:18px;padding:18px 22px;background:var(--panel);color:var(--ink);
+  width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 32px);margin:auto;overflow:auto}
+#sumDlg::backdrop{background:rgba(0,0,0,.35)}
+#sumDlg h2{display:flex;align-items:center;gap:10px;font-size:24px}
+#sumDlg h2 .sym svg{height:34px;width:auto;display:block}
+#sumStats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.stat{display:flex;flex-direction:column;align-items:center;padding:8px 16px;border-radius:12px;background:var(--panel-2);min-width:120px}
+.stat b{font-size:30px;line-height:1.1}
+.stat span{font-size:13.5px;color:var(--dim)}
+.stat.good b{color:var(--ok)}
+#sumRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;list-style:none;padding:0;margin:0 0 12px}
+#sumRows li{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:10px;border:2px solid var(--rule);font-size:15px}
+#sumRows li .n{color:var(--dim);min-width:2.2em}
+#sumRows li .a{font-weight:800}
+#sumRows li .k{margin-left:auto;font-size:13px;color:var(--dim)}
+#sumRows li.none .a{color:var(--dim);font-weight:400}
+#sumRows li.right{border-color:var(--ok)}
+#sumRows li.wrong{border-color:var(--sel)}
+#sumRows li .mark{font-weight:800}
+#sumRows li.right .mark{color:var(--ok)} #sumRows li.wrong .mark{color:var(--sel)}
+#sumTally{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.tally h3{font-size:14px;margin-bottom:4px}
+.tally .bars{display:flex;flex-wrap:wrap;gap:6px}
+.tally .bar{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--panel-2);font-size:14px}
+.tally .bar b{font-size:17px}
+.sumBtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.sumBtns button{min-height:var(--target,44px);display:inline-flex;align-items:center;gap:7px}
+.sumBtns button[hidden]{display:none}
+#printOut{display:none}
+footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
+@media (max-width:760px){
+  main{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start;overflow-y:auto}
+  #play{min-height:auto}
+  #stripRow{flex-wrap:wrap}
+  #strip{flex:1 1 100%;order:2}
+  #btnSum{width:100%;justify-content:center}
+  #stage{flex:none;min-height:min(78vh,640px)}
+  #side{overflow:visible}
+}
+@media print{
+  body{display:block;height:auto;background:#fff;color:#000}
+  body > *:not(#printOut){display:none !important}
+  #printOut{display:block;font-size:12pt}
+  #printOut h1{font-size:18pt;margin-bottom:6pt}
+  #printOut table{border-collapse:collapse}
+  #printOut td,#printOut th{border:1px solid #999;padding:3pt 8pt;text-align:left}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="start.html" title="Till startsidan" data-en-title="To the start page"><span class="homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
+  <div class="wbTitle"><h1><span data-en="Answer">Svara</span> <span style="color:var(--sel)">·</span> Bliss</h1>
+    <span class="sub" data-en="quizzes, surveys and evaluations">quiz, frågeformulär och utvärderingar</span></div>
+  <span class="grow"></span>
+</header>
+<main>
+  <section id="play" aria-label="Svarsraden" data-en-aria="The answer row">
+    <div id="stripRow">
+      <div id="strip" role="group" aria-label="Frågorna" data-en-aria="The questions"></div>
+      <button id="btnSum" class="primary"><span data-en="Summary">Sammanställning</span></button>
+    </div>
+    <div id="stage">
+      <div id="facitBanner" hidden></div>
+      <div id="qHead">
+        <span class="sym" id="qSym" aria-hidden="true"></span>
+        <span id="qWord" data-en="Question">Fråga</span>
+        <span id="qNum">1</span>
+        <span id="qOf"></span>
+        <span id="qFmt" hidden></span>
+      </div>
+      <div id="answers" role="group" aria-labelledby="qLabel"></div>
+      <span id="qLabel" hidden></span>
+      <p id="noOpts" hidden data-en="Write the answers to choose from under “Own answers” in the panel.">Skriv svaren att välja mellan under ”Egna svar” i panelen.</p>
+      <div id="nav">
+        <button id="btnPrev"><span data-en="Previous">Föregående</span></button>
+        <button id="btnClear" class="quiet"><span data-en="Remove the answer">Ta bort svaret</span></button>
+        <button id="btnNext"><span data-en="Next">Nästa</span></button>
+      </div>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+  </section>
+  <aside id="side" aria-label="Inställningar" data-en-aria="Settings">
+    <div class="wbTabs" role="tablist" aria-label="Panelen" data-en-aria="The panel">
+      <button role="tab" id="tabRow" aria-controls="pRow"><span class="bi" data-tab="16445"></span><span class="lbl" data-en="Questions">Frågor</span></button>
+      <button role="tab" id="tabKey" aria-controls="pKey"><span class="bi" data-tab="13416,12393"></span><span class="lbl" data-en="Answer key">Facit</span></button>
+    </div>
+    <div id="pRow" role="tabpanel" aria-labelledby="tabRow">
+      <span class="optHead" id="tplHead" data-en="Answers for every question">Svarsmall för alla frågor</span>
+      <div id="tplBtns" role="group" aria-labelledby="tplHead"></div>
+      <div id="ownRow" hidden>
+        <label><span data-en="Own answers">Egna svar</span>
+          <textarea id="ownAns" placeholder="Bra, Okej, Dåligt" data-en-ph="Good, OK, Bad"></textarea></label>
+        <span class="hint" data-en="Comma between the answers, at most 12.">Komma mellan svaren, högst 12.</span>
+      </div>
+      <span class="optHead" id="countHead" data-en="Number of questions">Antal frågor</span>
+      <div class="stepper" role="group" aria-labelledby="countHead">
+        <button id="btnLess" aria-label="En fråga färre" data-en-aria="One question fewer">−</button>
+        <input id="optCount" type="number" min="1" max="200" value="13" aria-labelledby="countHead">
+        <button id="btnMore" aria-label="En fråga till" data-en-aria="One question more">+</button>
+      </div>
+      <label><span id="fmtHead"></span>
+        <select id="optFmt"></select></label>
+      <label class="chk"><input type="checkbox" id="optAuto" checked> <span data-en="Go to the next question after answering">Gå till nästa fråga efter svaret</span></label>
+      <label class="chk"><input type="checkbox" id="optSpeak" checked> <span data-en="Read aloud">Läs upp</span></label>
+      <button id="btnNewRow"><span data-en="New row (clear the answers)">Ny rad (rensa svaren)</span></button>
+      <button id="btnKeys"><span data-en="? Help">? Hjälp</span></button>
+    </div>
+    <div id="pKey" role="tabpanel" aria-labelledby="tabKey" hidden>
+      <button id="btnFacit" aria-pressed="false"><span data-en="Enter the answer key">Skriv in facit</span></button>
+      <span class="hint" data-en="While it is on, the answers you choose become the answer key, not the row.">Medan den är på blir svaren du väljer facit, inte raden.</span>
+      <label><span data-en="Or paste the answer key">Eller klistra in facit</span>
+        <textarea id="facitText" placeholder="1 X 2 2 1 X …" data-en-ph="1 X 2 2 1 X …"></textarea></label>
+      <span class="hint" data-en="One answer per question, in order. “-” for a question without one. 1X2 and ABCD can be written together: 1X221.">Ett svar per fråga, i ordning. ”-” för en fråga utan facit. 1X2 och ABCD kan skrivas ihop: 1X221.</span>
+      <button id="btnUseFacit"><span data-en="Use as answer key">Använd som facit</span></button>
+      <button id="btnGrade" class="primary"><span data-en="Check the row">Rätta raden</span></button>
+      <button id="btnClearFacit"><span data-en="Clear the answer key">Rensa facit</span></button>
+    </div>
+  </aside>
+</main>
+<footer><span data-en="WinBliss² · answer · 2026 AnyCom AB · CC BY 4.0">WinBliss² · svara · 2026 AnyCom AB · CC BY 4.0</span> · <span title="Blissymbolics © C.K. Bliss 1949, 1965 · symbols © Blissymbolics Communication International (BCI), distributed under CC BY-SA 4.0 — conforming to the BCI Authorized Vocabulary, blissymbolics.org">Blissymbolics © BCI, CC BY-SA 4.0</span></footer>
+
+<dialog id="sumDlg" aria-labelledby="sumTitle">
+  <h2 id="sumTitle"></h2>
+  <div id="sumStats"></div>
+  <ol id="sumRows"></ol>
+  <div id="sumTally"></div>
+  <div class="sumBtns">
+    <button id="btnSumGrade"><span data-en="Check against the key">Rätta mot facit</span></button>
+    <button id="btnSumSpeak"><span data-en="Read aloud">Läs upp</span></button>
+    <button id="btnSumCopy"><span data-en="Copy">Kopiera</span></button>
+    <button id="btnSumPrint"><span data-en="Print">Skriv ut</span></button>
+    <button id="btnSumClose" class="primary"><span data-en="Close">Stäng</span></button>
+  </div>
+</dialog>
+<div id="printOut"></div>
+
+<script src="js/shared/lang.js"></script>
+<script src="js/shared/styrning.js"></script>
+<script src="js/shared/ikoner.js"></script>
+<script src="js/shared/flikar.js"></script>
+<script src="js/shared/pwa.js"></script>
+<script src="js/shared/window.js"></script>
+<script src="js/shared/speak.js"></script>
+<script src="js/shared/hovertal.js"></script>
+<script src="js/shared/shortcuts.js"></script>
+<script src="js/shared/switch.js"></script>
+<script src="js/engine/bliss-shapes.js" integrity="sha384-UsZgXFrLav9QgY4/TXh21b7cJirU9jzIYsCTI/EjVw7pbIF9tawxH1k2g1sOYIjW"></script>
+<script src="js/engine/bliss-engine.js" integrity="sha384-KlYTy1n39JKty1ebIgRrU34le6wZ1Lz5xLfbKTywColXgvcKu30eIyur/nqJc4xB"></script>
+<script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
+<script src="js/data/bliss-data.js" integrity="sha384-k+4utm9Xd2j9VWIjDR7F0ryLqj4tbgyOEmeD7NCnIZ3acKZGKOgGgsdr/SGkPj4E"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+/* Language: follows the suite's wb-lang. Swedish is the text in the markup;
+   English comes from the data-en attributes. */
+const LNG = wbLang();
+const tr = (en, sv) => LNG === 'sv' ? sv : en;
+document.documentElement.lang = LNG;
+if (LNG === 'en') {
+  document.title = 'Bliss — answer';
+  for (const el of document.querySelectorAll('[data-en]')) el.textContent = el.dataset.en;
+  for (const el of document.querySelectorAll('[data-en-title]')) el.title = el.dataset.enTitle;
+  for (const el of document.querySelectorAll('[data-en-ph]')) el.placeholder = el.dataset.enPh;
+  for (const el of document.querySelectorAll('[data-en-aria]')) el.setAttribute('aria-label', el.dataset.enAria);
+}
+
+/* ---- the answer row (no page here: tests/run.js runs this part on its own) ---- */
+const MAXQ = 200;
+const YES = { v: 'ja', sv: 'Ja', en: 'Yes', b: '18294' }, NO = { v: 'nej', sv: 'Nej', en: 'No', b: '15722' };
+/* the answer templates: letters and numbers as they are, words with their Bliss symbol */
+const TPL = [
+  { id: '1x2', sv: '1 X 2', en: '1 X 2', o: ['1', 'X', '2'] },
+  { id: 'abc', sv: 'A B C', en: 'A B C', o: ['A', 'B', 'C'] },
+  { id: 'abcd', sv: 'A B C D', en: 'A B C D', o: ['A', 'B', 'C', 'D'] },
+  { id: '1-5', sv: '1–5', en: '1–5', o: ['1', '2', '3', '4', '5'] },
+  { id: '1-10', sv: '1–10', en: '1–10', o: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] },
+  { id: 'jn', sv: 'Ja · Nej', en: 'Yes · No', o: [YES, NO] },
+  { id: 'jnv', sv: 'Ja · Nej · Vet inte', en: 'Yes · No · Don\'t know', o: [YES, NO, { v: 'vet', sv: 'Vet inte', en: 'Don\'t know', b: '15733,15161' }] },
+  { id: 'sf', sv: 'Sant · Falskt', en: 'True · False', o: [{ v: 'sant', sv: 'Sant', en: 'True', b: '17782' }, { v: 'falskt', sv: 'Falskt', en: 'False', b: '26259' }] },
+  { id: 'glad', sv: 'Glad · Mitt emellan · Ledsen', en: 'Happy · In between · Sad',
+    o: [{ v: 'glad', sv: 'Glad', en: 'Happy', b: '14676' }, { v: 'mitt', sv: 'Mitt emellan', en: 'In between', b: '15464' }, { v: 'ledsen', sv: 'Ledsen', en: 'Sad', b: '16702' }] },
+  { id: 'egen', sv: 'Egna svar', en: 'Own answers', o: null },
+];
+const tplOf = (id) => TPL.find(t => t.id === id) || TPL[0];
+// the teacher's own answers: comma, semicolon or a new line between them, each once, at most 12
+function parseOwn(text) {
+  const out = [];
+  for (const w of String(text || '').split(/[,;\n]+/).map(s => s.trim().slice(0, 40)).filter(Boolean))
+    if (!out.some(o => o.toLowerCase() === w.toLowerCase())) out.push(w);
+  return out.slice(0, 12);
+}
+function optsFor(fmt, own) {
+  const t = tplOf(fmt);
+  const list = t.o || parseOwn(own);
+  return list.map(o => typeof o === 'string' ? { v: o, sv: o, en: o } : o);
+}
+const blankQ = () => ({ fmt: null, a: null, k: null });
+function newRow(count, tpl) {
+  const n = Math.max(1, Math.min(MAXQ, Math.round(+count) || 1));
+  return { tpl: tplOf(tpl).id, own: '', count: n, q: Array.from({ length: n }, blankQ), cur: 0, graded: false };
+}
+const fmtOf = (R, i) => (R.q[i] && R.q[i].fmt) || R.tpl;
+const optsOf = (R, i) => optsFor(fmtOf(R, i), R.own);
+const fits = (R, i, v) => v != null && optsOf(R, i).some(o => o.v === v);
+// answers (and keys) that no longer fit their question's template are dropped; how many answers went
+function prune(R) {
+  let lost = 0;
+  R.q.forEach((q, i) => {
+    if (q.a != null && !fits(R, i, q.a)) { q.a = null; if (i < R.count) lost++; }
+    if (q.k != null && !fits(R, i, q.k)) q.k = null;
+  });
+  return lost;
+}
+/* fewer questions hide the last ones and keep their answers: more again brings them back */
+function setCount(R, n) {
+  n = Math.max(1, Math.min(MAXQ, Math.round(+n) || 1));
+  while (R.q.length < n) R.q.push(blankQ());
+  R.count = n;
+  if (R.cur >= n) R.cur = n - 1;
+  return n;
+}
+function setTemplate(R, id) {
+  R.tpl = tplOf(id).id;
+  for (const q of R.q) if (q.fmt === R.tpl) q.fmt = null;
+  return prune(R);
+}
+// one question's own template; the template of all questions (or none) follows them again
+function setFormat(R, i, id) {
+  R.q[i].fmt = !id || tplOf(id).id === R.tpl ? null : tplOf(id).id;
+  return prune(R);
+}
+function setOwn(R, text) { R.own = String(text || '').slice(0, 600); return prune(R); }
+function choose(R, i, v, facit) {
+  if (i < 0 || i >= R.count || !fits(R, i, v)) return false;
+  R.q[i][facit ? 'k' : 'a'] = v;
+  return true;
+}
+function clearAnswer(R, i, facit) { if (R.q[i]) R.q[i][facit ? 'k' : 'a'] = null; }
+/* the summary: every question, how many are answered, and — with a key — how many are right.
+   A question without a key is not counted when checking. */
+function summary(R) {
+  const rows = [], tally = [];
+  let answered = 0, keyed = 0, right = 0;
+  for (let i = 0; i < R.count; i++) {
+    const q = R.q[i], fmt = fmtOf(R, i);
+    const ok = q.k == null ? null : q.a === q.k;
+    if (q.a != null) answered++;
+    if (q.k != null) { keyed++; if (ok) right++; }
+    rows.push({ n: i + 1, fmt, a: q.a, k: q.k, ok });
+    let t = tally.find(x => x.fmt === fmt);
+    if (!t) { t = { fmt, counts: optsFor(fmt, R.own).map(o => ({ v: o.v, n: 0 })) }; tally.push(t); }
+    const c = q.a != null && t.counts.find(x => x.v === q.a);
+    if (c) c.n++;
+  }
+  return { rows, tally, answered, keyed, right, total: R.count };
+}
+/* an answer key written or pasted: one answer per question, in order. Spaces, commas or
+   new lines between them — or none, when each answer is one sign (1X221, ABDCA).
+   "1. X" and "1:X" numbering is skipped; "-" is a question without a key. */
+function parseFacit(R, text) {
+  const t = String(text || '').trim();
+  if (!t) return { keys: [], bad: [], extra: 0 };
+  let toks = /[\s,;]/.test(t) ? t.split(/[\s,;]+/) : [...t];
+  toks = toks.filter(s => s && !/^\d+[.:)]$/.test(s)).map(s => s.replace(/^\d+[.:)](?=\S)/, ''));
+  const keys = [], bad = [];
+  toks.slice(0, R.count).forEach((s, i) => {
+    if (/^[-_?.]$/.test(s)) { keys.push(null); return; }
+    const low = s.toLowerCase();
+    const o = optsOf(R, i).find(x => [x.v, x.sv, x.en].some(y => String(y).toLowerCase() === low));
+    if (o) keys.push(o.v); else { keys.push(null); bad.push(i + 1); }
+  });
+  return { keys, bad, extra: Math.max(0, toks.length - R.count) };
+}
+function useFacit(R, keys) { keys.forEach((k, i) => { if (R.q[i]) R.q[i].k = k; }); }
+// a stored row, checked: anything odd becomes a fresh row
+function loadRow(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.q)) return null;
+  const R = newRow(o.count, o.tpl);
+  R.own = typeof o.own === 'string' ? o.own.slice(0, 600) : '';
+  R.q = o.q.slice(0, MAXQ).map(q => ({
+    fmt: q && typeof q.fmt === 'string' && TPL.some(t => t.id === q.fmt) ? q.fmt : null,
+    a: q && typeof q.a === 'string' ? q.a.slice(0, 40) : null,
+    k: q && typeof q.k === 'string' ? q.k.slice(0, 40) : null }));
+  setCount(R, o.count);
+  R.cur = Math.max(0, Math.min(R.count - 1, Math.round(+o.cur) || 0));
+  R.graded = !!o.graded;
+  prune(R);
+  return R;
+}
+/* ---- end of the answer row ---- */
+
+/* ---- the page ---- */
+const STORE = 'wb-svara';
+const SYM = { question: '16445', answer: '12393', key: '13416,12393', right: '13416', wrong: '14935', summary: '25179',
+  next: '15714', prev: '24218', clear: '15474,12393' };
+const icon = (ids) => `<span class="sym" aria-hidden="true">${wbIcons.svg(ids)}</span>`;
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const label = (o) => (LNG === 'sv' ? o.sv : o.en) || o.v;
+const tplName = (id) => { const t = tplOf(id); return LNG === 'sv' ? t.sv : t.en; };
+// an answer value in words, for a question
+const ansText = (R, i, v) => { const o = optsOf(R, i).find(x => x.v === v); return o ? label(o) : ''; };
+
+let R = null;
+try { R = loadRow(JSON.parse(localStorage.getItem(STORE) || 'null')); } catch (_) {}
+if (!R) R = newRow(13, '1x2');
+let facitMode = false, autoT = null;
+try {
+  const o = JSON.parse(localStorage.getItem(STORE + '-val') || '{}') || {};
+  if ('auto' in o) $('optAuto').checked = !!o.auto;
+  if ('speak' in o) $('optSpeak').checked = !!o.speak;
+} catch (_) {}
+if (!WB_SPEECH) { $('optSpeak').closest('label').hidden = true; $('btnSumSpeak').hidden = true; }
+
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(R));
+    localStorage.setItem(STORE + '-val', JSON.stringify({ auto: $('optAuto').checked, speak: $('optSpeak').checked }));
+  } catch (_) {}
+}
+function say(t, cls) { $('msg').textContent = t; $('msg').className = cls || ''; }
+function speak(text) { if ($('optSpeak').checked && text) wbSpeak(text); }
+
+/* the question chips: number and answer; with the row checked, right or wrong */
+function renderStrip() {
+  const box = $('strip');
+  while (box.children.length > R.count) box.lastChild.remove();
+  while (box.children.length < R.count) {
+    const i = box.children.length, b = document.createElement('button');
+    b.type = 'button'; b.className = 'qc';
+    b.innerHTML = `<span class="n">${i + 1}</span><span class="a"></span>`;
+    b.onclick = () => go(i);
+    box.append(b);
+  }
+  [...box.children].forEach((b, i) => {
+    const q = R.q[i], v = facitMode ? q.k : q.a;
+    b.querySelector('.a').textContent = v == null ? '' : ansText(R, i, v);
+    const ok = R.graded && q.k != null ? q.a === q.k : null;
+    b.className = 'qc' + (v != null ? ' done' : '') + (i === R.cur ? ' cur' : '') + (ok === true ? ' right' : ok === false ? ' wrong' : '');
+    let what = v == null ? tr('no answer', 'inget svar') : ansText(R, i, v);
+    if (ok === true) what += ', ' + tr('right', 'rätt');
+    if (ok === false) what += ', ' + tr('wrong', 'fel');
+    b.setAttribute('aria-label', tr(`Question ${i + 1}: `, `Fråga ${i + 1}: `) + what);
+    if (i === R.cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  });
+  const cur = box.children[R.cur];
+  if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+}
+function renderQuestion() {
+  const i = R.cur, q = R.q[i], opts = optsOf(R, i), v = facitMode ? q.k : q.a;
+  $('qNum').textContent = i + 1;
+  $('qOf').textContent = tr(`of ${R.count}`, `av ${R.count}`);
+  $('qLabel').textContent = tr(`Answers to question ${i + 1}`, `Svar på fråga ${i + 1}`);
+  $('qFmt').hidden = !q.fmt;
+  $('qFmt').textContent = q.fmt ? tplName(q.fmt) : '';
+  $('stage').classList.toggle('facit', facitMode);
+  $('facitBanner').hidden = !facitMode;
+  $('facitBanner').innerHTML = facitMode ? `${icon(SYM.key)}<span>${tr('Answer key — choose the right answer', 'Facit — välj det rätta svaret')}</span>` : '';
+  const box = $('answers'), hadFocus = box.contains(document.activeElement);
+  const focusAt = hadFocus ? [...box.children].indexOf(document.activeElement) : -1;
+  box.innerHTML = '';
+  box.style.setProperty('--cols', opts.length <= 5 ? opts.length : Math.ceil(opts.length / 2));
+  const showKey = R.graded && !facitMode && q.k != null;
+  opts.forEach((o, n) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ans' + (o.b || label(o).length > 3 ? ' word' : '') + (showKey && o.v === q.k ? ' isKey' : '') + (showKey && o.v === q.a && q.a !== q.k ? ' isWrong' : '');
+    b.dataset.v = o.v;
+    b.setAttribute('aria-pressed', String(o.v === v));
+    b.innerHTML = (o.b ? icon(o.b) : '') + `<span class="lbl">${esc(label(o))}</span>`;
+    const key = keyOf(opts, n);
+    let name = label(o);
+    if (showKey && o.v === q.k) name += ', ' + tr('the right answer', 'rätt svar');
+    b.setAttribute('aria-label', name);
+    if (key) b.setAttribute('aria-keyshortcuts', key);
+    b.onclick = () => pick(o.v);
+    box.append(b);
+  });
+  $('noOpts').hidden = opts.length > 0;
+  $('btnPrev').disabled = i === 0;
+  $('btnNext').disabled = i === R.count - 1;
+  $('btnClear').disabled = v == null;
+  if (focusAt >= 0) (box.children[Math.min(focusAt, box.children.length - 1)] || $('btnNext')).focus();
+  // the template of this question, in the panel
+  $('fmtHead').textContent = tr(`Answers for question ${i + 1}`, `Svarsmall för fråga ${i + 1}`);
+  $('optFmt').value = q.fmt || '';
+}
+function renderPanel() {
+  for (const b of $('tplBtns').children) b.setAttribute('aria-pressed', String(b.dataset.v === R.tpl));
+  $('ownRow').hidden = R.tpl !== 'egen' && !R.q.slice(0, R.count).some(q => q.fmt === 'egen');
+  if (document.activeElement !== $('ownAns')) $('ownAns').value = R.own;
+  if (document.activeElement !== $('optCount')) $('optCount').value = R.count;
+  $('btnLess').disabled = R.count <= 1;
+  $('btnMore').disabled = R.count >= MAXQ;
+  $('optFmt').options[0].textContent = tr(`As all questions (${tplName(R.tpl)})`, `Som alla frågor (${tplName(R.tpl)})`);
+  $('btnFacit').setAttribute('aria-pressed', String(facitMode));
+}
+function render() { renderStrip(); renderQuestion(); renderPanel(); save(); }
+
+/* the letter, number or first letter that answers with the keyboard (10 is 0) */
+function keyOf(opts, n) {
+  const k = (o) => { const l = label(o); return l === '10' ? '0' : l.charAt(0).toUpperCase(); };
+  const mine = k(opts[n]);
+  return opts.findIndex(o => k(o) === mine) === n ? mine : '';
+}
+
+function go(i, quiet) {
+  clearTimeout(autoT);
+  i = Math.max(0, Math.min(R.count - 1, i));
+  R.cur = i;
+  render();
+  if (!quiet) speak(tr(`Question ${i + 1}`, `Fråga ${i + 1}`));
+}
+function pick(v) {
+  clearTimeout(autoT);
+  const i = R.cur;
+  if (!choose(R, i, v, facitMode)) return;
+  render();
+  const words = ansText(R, i, v);
+  say(facitMode ? tr(`Key for question ${i + 1}: ${words}`, `Facit för fråga ${i + 1}: ${words}`)
+                : tr(`Question ${i + 1}: ${words}`, `Fråga ${i + 1}: ${words}`), 'good');
+  speak(words);
+  // the chosen answer is seen a moment, then the next question
+  if ($('optAuto').checked && i < R.count - 1) autoT = setTimeout(() => go(i + 1, true), 700);
+  else if ($('optAuto').checked && i === R.count - 1 && !facitMode)
+    say(tr('That was the last question. Press Summary to see the whole row.', 'Det var sista frågan. Tryck på Sammanställning för att se hela raden.'), 'good');
+}
+
+/* ---- the summary ---- */
+function openSummary(grade) {
+  if (grade) {
+    if (!R.q.slice(0, R.count).some(q => q.k != null)) {
+      say(tr('There is no answer key yet. Enter it under the Answer key tab.', 'Det finns inget facit ännu. Skriv in det under fliken Facit.'), 'bad');
+      tabs.show('tabKey');
+      return;
+    }
+    R.graded = true; render();
+  }
+  const S = summary(R), checked = R.graded && S.keyed > 0;
+  $('sumTitle').innerHTML = icon(SYM.summary) + `<span>${checked ? tr('The row, checked', 'Raden, rättad') : tr('Summary', 'Sammanställning')}</span>`;
+  const stat = (n, of, what, cls) => `<div class="stat ${cls || ''}"><b>${n}${of != null ? `<small> / ${of}</small>` : ''}</b><span>${what}</span></div>`;
+  $('sumStats').innerHTML = stat(S.answered, S.total, tr('answered', 'besvarade')) +
+    (S.total - S.answered ? stat(S.total - S.answered, null, tr('without an answer', 'utan svar')) : '') +
+    (checked ? stat(S.right, S.keyed, tr('right', 'rätt'), 'good') : '');
+  const list = $('sumRows');
+  list.innerHTML = '';
+  for (const r of S.rows) {
+    const li = document.createElement('li'), ok = checked ? r.ok : null;
+    li.className = r.a == null ? 'none' : '';
+    if (ok === true) li.classList.add('right');
+    if (ok === false) li.classList.add('wrong');
+    const a = r.a == null ? '–' : ansText(R, r.n - 1, r.a);
+    li.innerHTML = `<span class="n">${r.n}.</span><span class="a">${esc(a)}</span>` +
+      (ok === true ? `<span class="mark" aria-label="${tr('right', 'rätt')}">✓</span>` : '') +
+      (ok === false ? `<span class="mark" aria-label="${tr('wrong', 'fel')}">✗</span><span class="k">${tr('key', 'facit')}: ${esc(ansText(R, r.n - 1, r.k))}</span>` : '');
+    list.append(li);
+  }
+  // how many of each answer, per template
+  $('sumTally').innerHTML = S.tally.filter(t => t.counts.length).map(t =>
+    `<div class="tally"><h3>${esc(tplName(t.fmt))}</h3><div class="bars">` +
+    t.counts.map(c => `<span class="bar">${esc(label(optsFor(t.fmt, R.own).find(o => o.v === c.v)))} <b>${c.n}</b></span>`).join('') +
+    '</div></div>').join('');
+  $('btnSumGrade').hidden = checked || !S.keyed;
+  if (!$('sumDlg').open) $('sumDlg').showModal();
+  $('btnSumClose').focus();
+}
+function summaryText() {
+  const S = summary(R), checked = R.graded && S.keyed > 0, lines = [];
+  lines.push(tr('Answer row', 'Svarsrad') + ` — ${new Date().toLocaleDateString(LNG === 'sv' ? 'sv-SE' : 'en-GB')}`);
+  lines.push(tr(`Answered: ${S.answered} of ${S.total}`, `Besvarade: ${S.answered} av ${S.total}`) +
+    (checked ? tr(` · Right: ${S.right} of ${S.keyed}`, ` · Rätt: ${S.right} av ${S.keyed}`) : ''));
+  for (const r of S.rows) {
+    let l = `${r.n}. ${r.a == null ? '–' : ansText(R, r.n - 1, r.a)}`;
+    if (checked && r.ok === true) l += ' ✓';
+    if (checked && r.ok === false) l += ` ✗ (${tr('key', 'facit')}: ${ansText(R, r.n - 1, r.k)})`;
+    lines.push(l);
+  }
+  return lines.join('\n');
+}
+function speakSummary() {
+  const S = summary(R), checked = R.graded && S.keyed > 0;
+  const parts = [tr(`${S.answered} of ${S.total} answered.`, `${S.answered} av ${S.total} besvarade.`)];
+  if (checked) parts.push(tr(`${S.right} of ${S.keyed} right.`, `${S.right} av ${S.keyed} rätt.`));
+  for (const r of S.rows) parts.push(`${r.n}: ${r.a == null ? tr('no answer', 'inget svar') : ansText(R, r.n - 1, r.a)}` +
+    (checked && r.ok != null ? ', ' + (r.ok ? tr('right', 'rätt') : tr('wrong', 'fel')) : '') + '.');
+  wbSpeak(parts.join(' '));
+}
+function printSummary() {
+  const S = summary(R), checked = R.graded && S.keyed > 0;
+  const out = $('printOut');
+  out.innerHTML = `<h1>${esc(tr('Answer row', 'Svarsrad'))}</h1><p>${esc(summaryText().split('\n')[1])}</p><table><thead><tr><th>${tr('Question', 'Fråga')}</th><th>${tr('Answer', 'Svar')}</th>` +
+    (checked ? `<th>${tr('Key', 'Facit')}</th><th></th>` : '') + '</tr></thead><tbody>' +
+    S.rows.map(r => `<tr><td>${r.n}</td><td>${esc(r.a == null ? '–' : ansText(R, r.n - 1, r.a))}</td>` +
+      (checked ? `<td>${esc(r.k == null ? '' : ansText(R, r.n - 1, r.k))}</td><td>${r.ok === true ? '✓' : r.ok === false ? '✗' : ''}</td>` : '') + '</tr>').join('') +
+    '</tbody></table>';
+  window.print();
+}
+
+/* ---- the panel ---- */
+const tabs = wbTabs(document.querySelector('#side .wbTabs'), { key: 'wb-svara-tab' });
+try { tabs.show(localStorage.getItem('wb-svara-tab') || 'tabRow'); } catch (_) { tabs.show('tabRow'); }
+for (const t of TPL) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.v = t.id; b.textContent = LNG === 'sv' ? t.sv : t.en;
+  b.onclick = () => {
+    const lost = setTemplate(R, t.id);
+    render();
+    say(tr(`Every question is answered with ${tplName(t.id)}.`, `Alla frågor besvaras med ${tplName(t.id)}.`) +
+      (lost ? ' ' + tr(`${lost} answers did not fit and were removed.`, `${lost} svar passade inte och togs bort.`) : ''), lost ? 'bad' : '');
+    if (t.id === 'egen') $('ownAns').focus();
+  };
+  $('tplBtns').append(b);
+}
+{
+  const sel = $('optFmt');
+  sel.append(new Option('', ''));
+  for (const t of TPL) sel.append(new Option(LNG === 'sv' ? t.sv : t.en, t.id));
+  sel.onchange = () => {
+    const lost = setFormat(R, R.cur, sel.value);
+    render();
+    say(tr(`Question ${R.cur + 1} is answered with ${tplName(fmtOf(R, R.cur))}.`, `Fråga ${R.cur + 1} besvaras med ${tplName(fmtOf(R, R.cur))}.`) +
+      (lost ? ' ' + tr('The answer did not fit and was removed.', 'Svaret passade inte och togs bort.') : ''), lost ? 'bad' : '');
+  };
+}
+$('ownAns').addEventListener('input', () => { const lost = setOwn(R, $('ownAns').value); render(); if (lost) say(tr(`${lost} answers no longer fit and were removed.`, `${lost} svar passar inte längre och togs bort.`), 'bad'); });
+function changeCount(n) {
+  const before = R.count, now = setCount(R, n);
+  render();
+  if (now < before) {
+    const kept = R.q.slice(now, before).filter(q => q.a != null).length;
+    say(tr(`${now} questions.`, `${now} frågor.`) + (kept ? ' ' + tr('The answers to the hidden questions are kept if you add them again.', 'Svaren på de dolda frågorna finns kvar om du lägger till dem igen.') : ''));
+  } else if (now > before) say(tr(`${now} questions.`, `${now} frågor.`));
+}
+$('btnLess').onclick = () => changeCount(R.count - 1);
+$('btnMore').onclick = () => changeCount(R.count + 1);
+$('optCount').addEventListener('change', () => changeCount($('optCount').value));
+$('optCount').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') changeCount($('optCount').value); });
+$('optAuto').onchange = save;
+$('optSpeak').onchange = save;
+$('btnNewRow').onclick = () => {
+  if (R.q.some(q => q.a != null) && !confirm(tr('Clear every answer in the row? The answer key is kept.', 'Rensa alla svar på raden? Facit finns kvar.'))) return;
+  for (const q of R.q) q.a = null;
+  R.graded = false; R.cur = 0;
+  render();
+  say(tr('A new row. The answer key is kept.', 'En ny rad. Facit finns kvar.'));
+};
+function setFacitMode(on) {
+  facitMode = on;
+  render();
+  say(on ? tr('Answer key: the answers you choose now are the right answers.', 'Facit: svaren du väljer nu är de rätta svaren.')
+         : tr('Back to the answer row.', 'Tillbaka till svarsraden.'));
+}
+$('btnFacit').onclick = () => setFacitMode(!facitMode);
+$('btnUseFacit').onclick = () => {
+  const p = parseFacit(R, $('facitText').value);
+  if (!p.keys.length) { say(tr('Write the answer key first, one answer per question.', 'Skriv facit först, ett svar per fråga.'), 'bad'); return; }
+  useFacit(R, p.keys);
+  render();
+  let t = tr(`An answer key for ${p.keys.filter(k => k != null).length} questions.`, `Facit för ${p.keys.filter(k => k != null).length} frågor.`);
+  if (p.bad.length) t += ' ' + tr(`Not understood for question ${p.bad.join(', ')}.`, `Förstod inte facit för fråga ${p.bad.join(', ')}.`);
+  if (p.extra) t += ' ' + tr(`${p.extra} answers more than there are questions were left out.`, `${p.extra} svar fler än frågorna hoppades över.`);
+  say(t, p.bad.length || p.extra ? 'bad' : 'good');
+};
+$('btnClearFacit').onclick = () => {
+  if (R.q.some(q => q.k != null) && !confirm(tr('Clear the whole answer key?', 'Rensa hela facit?'))) return;
+  for (const q of R.q) q.k = null;
+  R.graded = false;
+  render();
+  say(tr('The answer key is cleared.', 'Facit är rensat.'));
+};
+$('btnGrade').onclick = () => openSummary(true);
+
+/* ---- the row ---- */
+$('btnPrev').onclick = () => go(R.cur - 1);
+$('btnNext').onclick = () => go(R.cur + 1);
+$('btnClear').onclick = () => { clearAnswer(R, R.cur, facitMode); render(); say(tr('The answer is removed.', 'Svaret är borttaget.')); };
+$('btnSum').onclick = () => openSummary(false);
+$('btnSumGrade').onclick = () => openSummary(true);
+$('btnSumClose').onclick = () => $('sumDlg').close();
+$('btnSumSpeak').onclick = speakSummary;
+$('btnSumPrint').onclick = printSummary;
+$('btnSumCopy').onclick = () => {
+  const t = summaryText();
+  const done = () => say(tr('The row is copied.', 'Raden är kopierad.'), 'good');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => say(tr('Could not copy.', 'Det gick inte att kopiera.'), 'bad'));
+};
+$('sumDlg').addEventListener('click', (ev) => { if (ev.target === $('sumDlg')) $('sumDlg').close(); });
+
+/* keys on the row: the answer's letter or number, ← → between the questions, Delete removes */
+document.addEventListener('keydown', (ev) => {
+  if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || $('sumDlg').open || document.querySelector('dialog[open]')) return;
+  const t = ev.target, tag = t && t.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+  if (t && t.getAttribute && t.getAttribute('role') === 'tab') return;
+  if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+    if ($('strip').contains(t) || $('answers').contains(t) || t === document.body || $('nav').contains(t)) {
+      ev.preventDefault(); go(R.cur + (ev.key === 'ArrowLeft' ? -1 : 1));
+      if ($('strip').contains(t)) $('strip').children[R.cur].focus();
+    }
+    return;
+  }
+  if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); $('btnClear').click(); return; }
+  if (ev.key.length !== 1) return;
+  const opts = optsOf(R, R.cur), want = ev.key.toUpperCase();
+  const n = opts.findIndex((o, k) => keyOf(opts, k) === want);
+  if (n >= 0) { ev.preventDefault(); pick(opts[n].v); }
+});
+/* a switch steps through the answers, Previous, Next and the summary — not the chips
+   or the panel (Tab still reaches everything); an open dialog keeps its own stops */
+if (window.wbSwitch) wbSwitch.scope = () => document.querySelector('dialog[open]') ? null
+  : [...$('answers').children].concat($('btnPrev'), $('btnNext'), $('btnSum')).filter(el => !el.disabled);
+
+/* ---- keys: on the buttons, in their tooltips, and all of them under Help ---- */
+let SC = null;
+// the keys and their names live in js/shared/styrning.js (WB_KEYMAP), where they can be changed
+const KEYS = wbButtonKeys([
+  { id: 'btnSum' }, { id: 'btnGrade' }, { id: 'btnNext' }, { id: 'btnPrev' },
+  { id: 'btnKeys', key: '?', run: () => SC && SC.openList(), name: () => tr('all keyboard shortcuts (this list)', 'alla kortkommandon (den här listan)') },
+], { tool: 'svara' });
+try { SC = wbShortcuts({
+  title: () => tr('Answer', 'Svara'),
+  actions: {
+    H: { run: () => { location.href = 'start.html'; }, desc: () => tr('to the start page', 'till startsidan') },
+  },
+  extra: () => [
+    [tr('Buttons', 'Knappar')], ...KEYS.rows(),
+    [tr('On the row', 'På raden')],
+    ['1 X 2 · A B C D · 1–9, 0', tr('answer (the letter or number on the button; a word: its first letter)', 'svara (bokstaven eller siffran på knappen; ett ord: dess första bokstav)')],
+    ['← →', tr('the question before, the next question', 'frågan före, nästa fråga')],
+    ['Delete', tr('remove the answer', 'ta bort svaret')],
+  ],
+}); } catch (_) {}
+$('btnKeys').onclick = () => SC && SC.openList();
+
+render();
+say(tr(`Question ${R.cur + 1} of ${R.count}. Choose an answer.`, `Fråga ${R.cur + 1} av ${R.count}. Välj ett svar.`));
+
+/* a Bliss symbol beside every setting and button (js/shared/ikoner.js) */
+$('qSym').innerHTML = wbIcons.svg(SYM.question);
+for (const el of document.querySelectorAll('[data-tab]')) el.innerHTML = wbIcons.svg(el.dataset.tab);
+wbIcons.put({
+  '#btnSum': SYM.summary,
+  '#btnPrev': SYM.prev,
+  '#btnNext': SYM.next,
+  '#btnClear': SYM.clear,
+  '#tplHead': SYM.answer,
+  '#countHead': '23050,16445',
+  '#optFmt': SYM.answer,
+  '#optAuto': SYM.next,
+  '#optSpeak': '16728',
+  '#btnNewRow': '15710',
+  '#btnKeys': '14704',
+  '#btnFacit': SYM.key,
+  '#btnUseFacit': SYM.key,
+  '#btnGrade': SYM.right,
+  '#btnClearFacit': '15474,13416',
+  '#btnSumGrade': SYM.right,
+  '#btnSumSpeak': '16728',
+  '#btnSumCopy': '16487',
+  '#btnSumClose': '12613',
+});
+</script>
+</body>
+</html>

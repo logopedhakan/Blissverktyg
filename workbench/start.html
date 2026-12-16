@@ -21,7 +21,7 @@
     sessionStorage.setItem('wb-igang', '1');
     if (/[?&]start\b/.test(location.search)) return;
     const last = localStorage.getItem('wb-senast') || '';
-    if (/^(index|bildspel|bildspel-ny|almanacka|gissa|memory|former|gravyr)\.html(\?[\w=&%-]*)?$/.test(last)) {
+    if (/^(index|bildspel|bildspel-ny|almanacka|gissa|memory|svara|former|gravyr)\.html(\?[\w=&%-]*)?$/.test(last)) {
       window.wbGoingBack = true;
       location.replace(last);
     }
@@ -138,6 +138,12 @@ footer a:hover{color:var(--accent)}
       <h2 data-sv="Memory" data-en="Memory">Memory</h2>
       <p data-sv="hitta paren"
          data-en="find the pairs">hitta paren</p>
+    </a>
+    <a class="card" href="svara.html">
+      <span class="icon" aria-hidden="true" data-gloss="answer,question"></span>
+      <h2 data-sv="Svara" data-en="Answer">Svara</h2>
+      <p data-sv="quiz, frågeformulär, utvärderingar"
+         data-en="quizzes, surveys, evaluations">quiz, frågeformulär, utvärderingar</p>
     </a>
     <a class="card" href="former.html">
       <span class="icon" aria-hidden="true" data-elements="1"></span>

@@ -280,18 +280,18 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [ratio(v(light, 'dim'), v(light, 'bg')) >= 4.5, ratio(v(light, 'dim'), v(light, 'panel-2')) >= 4.5, ratio(v(dark, 'dim'), v(dark, 'bg')) >= 4.5], [true, true, true]);
   check('Palett: text on an accent button, light and dark (≥ 4.5)',
     [ratio(v(light, 'on-accent'), v(light, 'accent')) >= 4.5, ratio(v(dark, 'on-accent'), v(dark, 'accent')) >= 4.5], [true, true]);
-  const whiteOnAccent = ['start.html', 'bildspel.html', 'almanacka.html', 'gissa.html', 'memory.html', 'former.html', 'gravyr.html', 'css/wb-blisstext.css', 'js/shared/window.js']
+  const whiteOnAccent = ['start.html', 'bildspel.html', 'almanacka.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'css/wb-blisstext.css', 'js/shared/window.js']
     .filter(f => /var\(--accent\)[^}]*?color:#fff/i.test(read(f)));
   check('Palett: no white text on the accent colour', whiteOnAccent, []);
   check('Palett: a visible focus ring for every part', /:focus-visible\{outline:3px solid var\(--accent\)/.test(css), true);
   // the shared look (2026-11-26): control edges at 3:1 on every background, light and dark
   check('Palett: the edge of a button or field shows (≥ 3 on panel, panel-2 and bg, light and dark)',
     ['panel', 'panel-2', 'bg'].every(b => ratio(v(light, 'line'), v(light, b)) >= 3 && ratio(v(dark, 'line'), v(dark, b)) >= 3), true);
-  const pages = ['start.html', 'index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html'];
+  const pages = ['start.html', 'index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html'];
   check('Formspråk: every part uses the shared look', pages.filter(f => !read(f).includes('<link rel="stylesheet" href="css/wb-base.css">')), []);
   check('Formspråk: no part keeps its own copy of the base button rule', pages.filter(f => /^button\{font:inherit/m.test(read(f))), []);
   check('Formspråk: a part\'s name and what it is for sit together in the top bar',
-    ['index.html', 'memory.html', 'gissa.html', 'former.html', 'gravyr.html', 'installningar.html'].filter(f => !/<div class="wbTitle"><h1/.test(read(f))), []);
+    ['index.html', 'memory.html', 'svara.html', 'gissa.html', 'former.html', 'gravyr.html', 'installningar.html'].filter(f => !/<div class="wbTitle"><h1/.test(read(f))), []);
   check('Formspråk: the window buttons come after the name, Läs vid muspekare before ⚙ and Help',
     [/\(title\.closest\('\.wbTitle'\) \|\| title\)\.after\(bar\)/.test(read('js/shared/window.js')),
      /\/\^\(btnSettings\|btnHelp\|btnKeys\)\$\/\.test\(el\.id\)/.test(read('js/shared/hovertal.js'))], [true, true]);
@@ -670,7 +670,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('switch: nothing stored, nothing learned', JSON.stringify(load().S.config), JSON.stringify({ stick: true }));
   check('switch: keys are heard before the page, keyups too', Object.keys(load().handlers).sort(), ['gamepadconnected', 'gamepaddisconnected', 'keydown', 'keyup', 'storage']);
   // in every part, and in the app offline
-  const parts = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'former.html', 'gravyr.html', 'almanacka.html', 'start.html'];
+  const parts = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'start.html'];
   check('switch: in every part, and kept offline', [parts.filter(p => !read(p).includes('<script src="js/shared/switch.js"></script>')), /'js\/shared\/switch\.js'/.test(read('sw.js'))], [[], true]);
 }
 
@@ -722,7 +722,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   handlers.storage.forEach(f => f({ key: 'wb-styrning' }));
   check('styrning: a change in another tab holds here at once', [S.settings.mode, heard, S.keyFor('bildspel', 'btnAdd')], ['oga', 1, 'Alt+N']);
   // the list itself: every button is on its page, no key twice in a part, none that must stay what it is
-  const pageOf = { skriv: 'index.html', bildspel: 'bildspel.html', memory: 'memory.html', gissa: 'gissa.html' };
+  const pageOf = { skriv: 'index.html', bildspel: 'bildspel.html', memory: 'memory.html', svara: 'svara.html', gissa: 'gissa.html' };
   const missing = [], twice = [], bad = [];
   const alla = MAP.find(g => g.tool === 'alla').keys.map(k => k.key);
   for (const g of MAP) {
@@ -733,7 +733,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   }
   check('styrning: the shortcut list matches the pages', [missing, twice, bad], [[], [], []]);
   // the pages: the module before the keys, the settings page offline, a way there from everywhere
-  const parts = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'former.html', 'gravyr.html', 'almanacka.html', 'start.html', 'installningar.html'];
+  const parts = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'start.html', 'installningar.html'];
   const order = parts.filter(p => { const t = read(p), a = t.indexOf('js/shared/styrning.js'), b = t.indexOf('js/shared/switch.js'); return a < 0 || a > b; });
   check('styrning: in every part before the switches, the settings page offline and linked from the start page',
     [order, /'installningar\.html'/.test(read('sw.js')), /'js\/shared\/styrning\.js'/.test(read('sw.js')), /href="installningar\.html"/.test(read('start.html'))],
@@ -765,7 +765,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   vm.runInContext(read('js/data/bliss-data.js') + ';this.D = BLISS_DATA;', ctx);
   const known = new Set(ctx.D.map(s => String(s.id)));
   const bad = [], lost = [], none = [];
-  for (const page of ['bildspel.html', 'memory.html', 'gissa.html', 'gravyr.html', 'almanacka.html', 'former.html', 'index.html']) {
+  for (const page of ['bildspel.html', 'memory.html', 'svara.html', 'gissa.html', 'gravyr.html', 'almanacka.html', 'former.html', 'index.html']) {
     // Editera and Skriv keep their list in js/editor/ikoner.js
     const html = read(page), t = page === 'index.html' ? html + read('js/editor/ikoner.js') : html, i = t.indexOf('wbIcons.put({');
     if (i < 0 || !html.includes('<script src="js/shared/ikoner.js"></script>')) { none.push(page); continue; }
@@ -808,6 +808,54 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   store['wb-styrning'] = JSON.stringify({});
   handlers.storage.forEach(f => f({ key: 'wb-styrning' }));
   check('keys: a key reset in another tab is back in the tooltip at once', [els.btnAdd.title, els.btnPlay.title], ['Ny sida (Alt+N)', 'Visa (F5)']);
+}
+
+/* ---------- 8d2. Svara (svara.html, 2026-12-16): an answer row for quizzes, surveys and evaluations ---------- */
+{
+  const page = read('svara.html');
+  const a = page.indexOf('/* ---- the answer row'), b = page.indexOf('/* ---- end of the answer row');
+  const ctx = vm.createContext({ Math, JSON });
+  vm.runInContext(globalize(page.slice(a, b), ['MAXQ', 'TPL', 'YES', 'NO', 'tplOf', 'blankQ', 'fmtOf', 'optsOf', 'fits']), ctx);
+  const R = ctx.newRow(5, '1x2');
+  check('svara: a new row has the chosen number of questions, none answered',
+    [R.count, R.q.length, R.q.every(q => q.a === null && q.k === null), ctx.newRow(0, 'nope').tpl, ctx.newRow(999, 'abcd').count], [5, 5, true, '1x2', 200]);
+  check('svara: an answer must fit the question\'s template', [ctx.choose(R, 0, 'X'), ctx.choose(R, 1, 'A'), ctx.choose(R, 9, '1'), R.q[0].a, R.q[1].a], [true, false, false, 'X', null]);
+  ctx.choose(R, 3, '2'); ctx.choose(R, 4, '1');
+  check('svara: fewer questions hide the last ones and keep their answers; more brings them back',
+    [ctx.setCount(R, 3), R.q[4].a, ctx.summary(R).answered, ctx.setCount(R, 5), R.q[4].a, ctx.summary(R).answered], [3, '1', 1, 5, '1', 3]);
+  check('svara: one question can have its own template; the answer that no longer fits goes',
+    [ctx.setFormat(R, 3, 'abcd'), R.q[3].fmt, R.q[3].a, ctx.choose(R, 3, 'D'), ctx.fmtOf(R, 2), ctx.setFormat(R, 3, '1x2'), R.q[3].fmt], [1, 'abcd', null, true, '1x2', 1, null]);
+  const J = ctx.newRow(4, 'jnv');
+  ctx.choose(J, 0, 'ja'); ctx.choose(J, 1, 'vet');
+  check('svara: word answers carry their Bliss symbol, and change with the template of all questions',
+    [ctx.optsFor('jnv').map(o => o.b), ctx.setTemplate(J, 'jn'), J.q[0].a, J.q[1].a], [['18294', '15722', '15733,15161'], 1, 'ja', null]);
+  const E = ctx.newRow(3, 'egen');
+  check('svara: own answers — comma or new line between, each once, at most 12',
+    [ctx.parseOwn('Bra, okej;\nDåligt, bra,, ').join('|'), ctx.parseOwn(Array.from({ length: 20 }, (_, i) => 'x' + i).join(',')).length, ctx.optsOf(E, 0).length],
+    ['Bra|okej|Dåligt', 12, 0]);
+  ctx.setOwn(E, 'Bra, Dåligt'); ctx.choose(E, 0, 'Dåligt');
+  check('svara: an own answer that is taken away goes from the row', [E.q[0].a, ctx.setOwn(E, 'Bra, Okej'), E.q[0].a], ['Dåligt', 1, null]);
+  // the key: written together or apart, numbered, a dash for none, words in either language
+  const K = ctx.newRow(5, '1x2');
+  check('svara: an answer key written together, apart or numbered',
+    [JSON.stringify(ctx.parseFacit(K, '1x22-').keys), JSON.stringify(ctx.parseFacit(K, '1, X, 2, 2, 1, X').keys), ctx.parseFacit(K, '1, X, 2, 2, 1, X').extra,
+     JSON.stringify(ctx.parseFacit(K, '1. X\n2. 1\n3:2').keys), JSON.stringify(ctx.parseFacit(K, '1 Q 2')), JSON.stringify(ctx.parseFacit(ctx.newRow(2, 'jn'), 'Yes nej').keys)],
+    ['["1","X","2","2",null]', '["1","X","2","2","1"]', 1, '["X","1","2"]', '{"keys":["1",null,"2"],"bad":[2],"extra":0}', '["ja","nej"]']);
+  ctx.useFacit(K, ctx.parseFacit(K, '1x2-1').keys);
+  ['1', '2', '2'].forEach((v, i) => ctx.choose(K, i, v));
+  const S = ctx.summary(K);
+  check('svara: the summary counts the answered, the right ones among the questions with a key, and each answer',
+    [S.answered, S.keyed, S.right, S.rows.map(r => r.ok).join(','), JSON.stringify(S.tally[0].counts)],
+    [3, 4, 2, 'true,false,true,,false', '[{"v":"1","n":1},{"v":"X","n":0},{"v":"2","n":2}]']);
+  check('svara: a stored row is read back checked; anything odd is dropped',
+    [JSON.stringify(ctx.loadRow(JSON.parse(JSON.stringify(K)))) === JSON.stringify(K), ctx.loadRow({ q: 'x' }),
+     JSON.stringify(ctx.loadRow({ tpl: 'abc', count: 2, cur: 9, q: [{ a: 'Z', fmt: '<b>' }, { a: 'B' }] }).q.slice(0, 2))],
+    [true, null, '[{"fmt":null,"a":null,"k":null},{"fmt":null,"a":"B","k":null}]']);
+  check('svara: on the start page, offline, steered by switches like the other parts',
+    [/href="svara\.html"/.test(read('start.html')), /'svara\.html'/.test(read('sw.js')), /\|svara\|/.test(read('start.html')),
+     /wbSwitch\.scope = /.test(page), /\{ tool: 'svara'/.test(read('js/shared/styrning.js'))], [true, true, true, true, true]);
+  check('svara: the answer buttons are big enough to rest the eyes on, and say which is chosen',
+    [Number((page.match(/\.ans\{[^}]*min-height:(\d+)px/) || [])[1]) >= 44, /setAttribute\('aria-pressed', String\(o\.v === v\)\)/.test(page)], [true, true]);
 }
 
 /* ---------- 8e. Memory (memory.html, 2026-11-19): pairs of Bliss cards ---------- */
@@ -973,7 +1021,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const all = load('js/data/glosses.js'), sv = load('js/data/glosses-sv.js');
   check('glosses-sv.js is the Swedish of glosses.js (node tools/glosor-sv.js)',
     [JSON.stringify(sv.BLISS_GLOSSES.sv) === JSON.stringify(all.BLISS_GLOSSES.sv), Object.keys(sv.BLISS_GLOSSES), sv.GLOSS_LANGS], [true, ['sv'], [['sv', 'Svenska']]]);
-  const full = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'former.html', 'gravyr.html', 'almanacka.html']
+  const full = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html']
     .filter(f => read(f).includes('src="js/data/glosses.js"'));
   check('only Skriv/Editera loads every language\'s glosses; the other tools only Swedish', full, ['index.html']);
   check('the Swedish glosses are kept for offline use', /'js\/data\/glosses-sv\.js'/.test(read('sw.js')), true);
@@ -1019,7 +1067,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
 
 /* ---------- 10e. read aloud what the mouse points at, in every part (hovertal.js, 2026-11-26) ---------- */
 {
-  const pages = ['start.html', 'index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html'];
+  const pages = ['start.html', 'index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html'];
   check('Läs vid muspekare: every part loads hovertal.js right after speak.js',
     pages.filter(f => !/<script src="js\/shared\/speak\.js"><\/script>\n<script src="js\/shared\/hovertal\.js"><\/script>/.test(read(f))), []);
   check('Läs vid muspekare: kept for offline use', /'js\/shared\/hovertal\.js'/.test(read('sw.js')), true);
@@ -1053,7 +1101,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /id="btnDup" class="tb"><span class="bi" data-bliss="std:copy">/.test(bsp), /id="btnDel" class="tb"><span class="bi" data-bliss="std:delete">/.test(bsp),
      ['plus', 'copy', 'delete'].every(n => /<path/.test(ik.wbIcons.svg('std:' + n)))], [true, true, true, true]);
   check('Start: the house is a big icon in every part, and Skriv\'s translation keeps it',
-    ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html']
+    ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html']
       .filter(f => !/class="(bIcon )?homeIco" aria-hidden="true"><svg/.test(read(f))), []);
   check('Start: Skriv translates only the word', /\['#homeLink', 'Start'\]/.test(read('js/editor/i18n.js')), true);
   // the step-by-step key (2026-12-09): + by default, chosen on the Styrning page, $ still works

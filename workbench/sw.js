@@ -7,10 +7,10 @@
    When you add a file the app needs, add it to CORE and bump VERSION — the
    new version then replaces the old cache on the next visit. */
 'use strict';
-const VERSION = '2026-12-11.3';
+const VERSION = '2026-12-16.1';
 const CACHE = 'blissverktyget-' + VERSION;
 const CORE = [
-  'start.html', 'index.html', 'skriv.html', 'bildspel.html', 'bildspel-ny.html', 'gissa.html', 'memory.html', 'installningar.html', 'former.html', 'gravyr.html', 'almanacka.html',
+  'start.html', 'index.html', 'skriv.html', 'bildspel.html', 'bildspel-ny.html', 'gissa.html', 'memory.html', 'svara.html', 'installningar.html', 'former.html', 'gravyr.html', 'almanacka.html',
   'manifest.webmanifest', 'css/wb-base.css', 'css/wb-fonts.css',
   'fonts/atkinson-hyperlegible-next-latin.woff2', 'fonts/atkinson-hyperlegible-next-latin-ext.woff2',
   'fonts/atkinson-hyperlegible-mono-latin.woff2', 'fonts/atkinson-hyperlegible-mono-latin-ext.woff2',
