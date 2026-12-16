@@ -106,7 +106,11 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
   border-radius:12px;background:var(--panel-2)}
 #qText[hidden]{display:none}
 #qBliss{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:6px 14px;color:var(--ink)}
-#qBliss .qw svg{display:block;max-width:100%;height:auto}
+#qBliss .qw{display:inline-flex;flex-direction:column;align-items:center;max-width:100%}
+#qBliss .qs{display:flex;align-items:flex-end}
+#qBliss .qs svg{display:block;max-width:100%;height:auto}
+#qBliss .qp{margin-left:-0.15em}
+#qBliss .ql{font-size:var(--qfs);line-height:1.15;font-weight:700;text-align:center;white-space:nowrap;margin-top:2px}
 #qBliss .plain{font-size:clamp(18px,3vmin,28px);font-weight:700}
 #btnQSpeak{min-height:var(--target,44px)}
 #pPost{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel-2)}
@@ -765,15 +769,33 @@ function askAgain(i, v, old) {
    (js/shared/blisstext.js), a symbol per word with the word under it, wrapping as text does ---- */
 const qDrawn = new Map();
 function qBlissHTML(text) {
-  const labels = $('optLabels').checked, key = (labels ? 'L' : '-') + text;
+  // the room for a word depends on the width: drawn again when it changes much
+  const labels = $('optLabels').checked, key = (labels ? 'L' : '-') + Math.round(($('qText').clientWidth || 600) / 80) + text;
   if (qDrawn.has(key)) return qDrawn.get(key);
   let html = '';
   try {
     const st = { text, words: [] };
     BT.parse(st, null);
     const ws = st.words.filter(w => !w.br);
-    const unit = ws.length <= 4 ? 7 : ws.length <= 8 ? 5.5 : ws.length <= 14 ? 4.5 : 3.6;
-    html = ws.map(w => { const svg = BT.lineSVG([w], { unit, labels }); return svg ? `<span class="qw">${svg}</span>` : ''; }).join('');
+    // smaller on a narrow screen, so a question stays a few lines
+    const unit = (ws.length <= 4 ? 7 : ws.length <= 8 ? 5.5 : ws.length <= 14 ? 4.5 : 3.6) *
+      Math.max(0.6, Math.min(1, ($('qText').clientWidth || 600) / 600));
+    /* the writing rules of Skriv and Bildspel (2026-12-16): the word under its symbol is
+       the word as written, with a chosen form (w.label); punctuation sits close to the word
+       before and has no word under it; a word as text has none either. The word is HTML text
+       under the symbol, so its cell is as wide as the wider of the two: it always fits, and a
+       word longer than the room is broken at a syllable with a hyphen (BT.labelLines). */
+    const fs = Math.max(14, Math.round(unit * 3.4)), room = Math.max(160, (($('qText').clientWidth || 600) - 40));
+    const cells = [];
+    for (const w of ws) {
+      const svg = BT.lineSVG([w], { unit, labels: false });
+      if (!svg) continue;
+      if (w.punct && cells.length) { cells[cells.length - 1].sym += `<span class="qp">${svg}</span>`; continue; }
+      const lab = labels && !w.punct && !w.asText ? String(w.label || w.token) : '';
+      cells.push({ sym: svg, lab });
+    }
+    html = cells.map(c => `<span class="qw" style="--qfs:${fs}px"><span class="qs">${c.sym}</span>` +
+      (c.lab ? `<span class="ql">${BT.labelLines(c.lab, room, fs).map(esc).join('<br>')}</span>` : '') + '</span>').join('');
   } catch (_) { html = ''; }
   if (!html) html = `<span class="plain">${esc(text)}</span>`;
   if (qDrawn.size > 400) qDrawn.clear();
@@ -1073,6 +1095,9 @@ $('qTextIn').addEventListener('input', () => {
 });
 $('optShowQ').onchange = () => { render(); };
 $('optLabels').onchange = () => { $('qBliss').dataset.t = ''; render(); };
+// a narrower or wider window gives the words other room: drawn again
+let qResizeT = null;
+addEventListener('resize', () => { clearTimeout(qResizeT); qResizeT = setTimeout(() => { $('qBliss').dataset.t = ''; render(); }, 200); });
 $('btnQSpeak').onclick = () => { if (R.q[R.cur].t) wbSpeak(R.q[R.cur].t); };
 if (!WB_SPEECH) $('btnQSpeak').hidden = true;
 $('btnAllQ').onclick = () => {
