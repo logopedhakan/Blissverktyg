@@ -1,6 +1,6 @@
 # A posted answer-key row for Svara (workbench/svara.html, 2026-12-16).
 # Rows by the repository's own people with the label "facitrad" are offered in
-# Svara under Facit → Facitrader. Close the issue to take the row away.
+# Svara under Formuläret → Färdiga formulär. Close the issue to take the row away.
 name: Formulär till Svara
 description: Posta ett formulär (quiz eller utvärdering) som användarna kan välja i Svara
 title: "Formulär: "
@@ -10,26 +10,35 @@ body:
     attributes:
       value: |
         Titeln blir formulärets namn i Svara (till exempel "Formulär: Musikquiz vecka 51").
-        Formuläret syns i Svara så fort ärendet är skapat De fem senaste finns att välja på; ett sjätte stänger det äldsta.
-        Enklast är att göra formuläret i Svara och trycka Posta: då är allt ifyllt här.
-  - type: dropdown
+        Formuläret syns i Svara så fort ärendet är skapat. De fem senaste finns att välja på; ett sjätte stänger det äldsta.
+        Enklast är att göra formuläret i Svara och trycka Posta: då är allt ifyllt här, utan några svar (bara facit, om det finns).
+  # Mall was a required dropdown: GitHub did not take it from the link, so posting stopped
+  # there (2026-12-17). Svara fills in both fields; neither is required.
+  - type: input
     id: mall
     attributes:
       label: Mall
-      description: Svarsmallen för alla frågor.
-      options:
-        - 1 X 2
-        - A B C
-        - A B C D
-        - 1–5
-        - 1–10
-        - Ja · Nej
-        - Ja · Nej · Vet inte
-        - Sant · Falskt
-        - Glad · Mitt emellan · Ledsen
-        - Fritext
+      description: >-
+        Svarsmallen för formuläret, ifylld av Svara (till exempel 1–5 eller Glad · Mitt emellan · Ledsen).
     validations:
-      required: true
+      required: false
+  - type: input
+    id: mallar
+    attributes:
+      label: Mallar
+      description: >-
+        Svarsmallen för varje fråga i ordning, med mellanslag emellan, ifylld av Svara. Mallarna är 1x2, abc, abcd, 1-5, 1-10, jn, jnv, sf, glad, egen och fri.
+      placeholder: glad glad 1-5 fri
+    validations:
+      required: false
+  - type: input
+    id: egna
+    attributes:
+      label: Egna svar
+      description: >-
+        De egna svaren för mallen egen, med komma emellan (till exempel Bra, Okej, Dåligt).
+    validations:
+      required: false
   - type: textarea
     id: facit
     attributes:
