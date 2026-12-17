@@ -865,7 +865,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: a stored row is read back checked; anything odd is dropped',
     [JSON.stringify(ctx.loadRow(JSON.parse(JSON.stringify(K)))) === JSON.stringify(K), ctx.loadRow({ q: 'x' }),
      JSON.stringify(ctx.loadRow({ tpl: 'abc', count: 2, cur: 9, q: [{ a: 'Z', fmt: '<b>' }, { a: 'B' }] }).q.slice(0, 2))],
-    [true, null, '[{"fmt":null,"a":"Z","k":null,"pin":false,"t":""},{"fmt":null,"a":"B","k":null,"pin":false,"t":""}]']);
+    [true, null, '[{"fmt":null,"a":"Z","k":null,"pin":false,"t":"","cm":false,"c":""},{"fmt":null,"a":"B","k":null,"pin":false,"t":"","cm":false,"c":""}]']);
   // posted answer-key rows: GitHub issues made with the form, or plain
   const P1 = ctx.parsePosted('Facitrad: Vecka 51', '### Mall\n\nA B C D\n\n### Facit\n\nABDCA-B');
   check('svara: a posted row from the issue form — its name, template, questions and key, the key hidden',
@@ -929,6 +929,22 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     ['Fritext', null, 'fri', 2, false, 'A fri:-', '{"keys":["A",null],"fmts":[null,"fri"],"bad":[],"extra":0}']);
   check('svara: free-text answers are counted up like the others',
     [JSON.stringify(ctx.tallyAnswers('1. Vad tyckte du? — Kul\n1. Vad tyckte du? — Kul\n1. Vad tyckte du? — –').qs[0].counts)], ['[{"a":"Kul","n":2}]']);
+  // a comment beside the answer (2026-12-17): only where there is room for one, not on free text
+  const CM = ctx.newRow(3, '1-5'); ctx.setFormat(CM, 2, 'fri'); ctx.choose(CM, 0, '4');
+  check('svara: a comment is written only where the question has room for one, and not on a free-text question',
+    [ctx.setComment(CM, 0, 'Roligt'), (ctx.setCommentOn(CM, null, true), ctx.setComment(CM, 0, 'Roligt  men långt')), ctx.setComment(CM, 2, 'x'),
+     ctx.cmText(CM), ctx.summary(CM).rows.map(r => r.c).join('|'), ctx.loadRow(JSON.parse(JSON.stringify(CM))).q[0].c, ctx.summary(CM).answered],
+    [false, true, false, '1, 2', 'Roligt  men långt||', 'Roligt  men långt', 1]);
+  ctx.setQuestions(CM, 'Hur var dagen?\nMaten?\nNågot mer?');
+  const cq = new URL(ctx.postLink(CM, 'Dagen').url).searchParams;
+  const CB = ctx.parsePosted(cq.get('title'), `### Mall\n\n${cq.get('mall')}\n\n### Facit\n\nfri:- fri:- fri:-\n\n### Frågor\n\n${cq.get('fragor')}\n\n### Kommentar\n\n${cq.get('kommentar')}`);
+  const CA = ctx.parsePosted('Formulär: A', '### Mall\n\nGlad · Mitt emellan · Ledsen\n\n### Frågor\n\nX\nY\n\n### Kommentar\n\nalla');
+  check('svara: the questions with room for a comment are posted, and read back as numbers or "alla"',
+    [cq.get('kommentar'), CB.R.q.slice(0, 3).map(q => q.cm).join(','), CA.R.q.map(q => q.cm).join(','), ctx.clearRow(CA.R) || CA.R.q.some(q => q.cm)],
+    ['1, 2', 'true,true,false', 'true,true', false]);
+  check('svara: comments under the answers are gathered when counting up',
+    [ctx.tallyText(ctx.tallyAnswers('1. Hur var dagen? — 4\n   💬 Roligt\n2. Maten? — 3\n1. Hur var dagen? — 5\n> 💬 Bra')).split('\n').join('|')],
+    ['2 svar|1. Hur var dagen? — 4 1 · 5 1|   💬 Roligt|   💬 Bra|2. Maten? — 3 1']);
   // questions in text, posted with the row (or alone: a survey) and read back
   const QT = ctx.newRow(2, 'abcd');
   check('svara: the questions in text, one per line; more lines add questions',
@@ -985,7 +1001,9 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [/<script src="js\/shared\/blisstext\.js"><\/script>/.test(page), /BT\.parse\(st, null\)/.test(page), /fmtOf\(R, i\) === 'egen' \? ownBliss\(label\(o\)\)/.test(page),
      /<div id="qBliss" role="img"><\/div>/.test(page)], [true, true, true, true]);
   check('svara: the answers can be shared — the device\'s Share with the row as text, else copied',
-    [/<button id="btnSumShare">/.test(page), /navigator\.share\(\{ title, text \}\)/.test(page), /else copyRow\(pasteIt\)/.test(page)], [true, true, true]);
+    [/<button id="btnSumShare"[ >]/.test(page), /navigator\.share\(\{ title, text \}\)/.test(page), /else copyRow\(pasteIt\)/.test(page)], [true, true, true]);
+  check('svara: Next on the last question opens the summary, where checking or sending comes first',
+    [/R\.cur === R\.count - 1 && !facitMode \? openSummary\(false\)/.test(page), /!\$\('btnSumGrade'\)\.hidden \? \$\('btnSumGrade'\) : R\.to \? \$\('btnSumSend'\) : \$\('btnSumShare'\)/.test(page)], [true, true]);
   check('svara: rows are posted with an issue form that gives them the label',
     [/labels: \["facitrad"\]/.test(read('../.github/ISSUE_TEMPLATE/facitrad.yml')), /issues\?labels=facitrad&state=open/.test(page)], [true, true]);
   check('svara: on the start page, offline, steered by switches like the other parts',
