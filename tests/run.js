@@ -1037,13 +1037,17 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: the answers can be shared — the device\'s Share with the row as text, else copied',
     [/<button id="btnSumShare"[ >]/.test(page), /navigator\.share\(\{ title, text \}\)/.test(page), /else copyRow\(pasteIt\)/.test(page)], [true, true, true]);
   check('svara: Next on the last question adds one more question; in the summary checking or sending comes first',
-    [/if \(R\.cur < R\.count - 1 \|\| facitMode\) \{ go\(R\.cur \+ 1\); return; \}\n  \/\/ past the last question: one more, then that question\n  setCount\(R, R\.count \+ 1\);/.test(page), /!\$\('btnSumGrade'\)\.hidden \? \$\('btnSumGrade'\) : R\.to \? \(\$\('btnSumSend'\)\.hidden \? \$\('sumVia'\)\.querySelector\('button'\) : \$\('btnSumSend'\)\) : \$\('btnSumShare'\)/.test(page)], [true, true]);
+    [/if \(R\.cur < R\.count - 1 \|\| facitMode\) \{ go\(R\.cur \+ 1\); return; \}\n  \/\/ a shared form: the last Next is the summary, no added questions\n  if \(R\.src > 0\) \{ openSummary\(false\); return; \}\n  \/\/ past the last question: one more, then that question\n  setCount\(R, R\.count \+ 1\);/.test(page), /!\$\('btnSumGrade'\)\.hidden \? \$\('btnSumGrade'\) : R\.to \? \(\$\('btnSumSend'\)\.hidden \? \$\('sumVia'\)\.querySelector\('button'\) : \$\('btnSumSend'\)\) : \$\('btnSumShare'\)/.test(page)], [true, true]);
   // a plain YAML value with ": " or " #" in it breaks the whole form: GitHub then opens a blank
   // issue without the fields or the label (2026-12-17, issue #93)
   check('svara: the issue form is valid YAML — no plain value with ": " or " #"',
     read('../.github/ISSUE_TEMPLATE/facitrad.yml').split('\n').filter(l => { const m = l.match(/^\s*(?:- )?[a-z_]+: (?![>|"'\[])(.*)$/); return m && /: | #/.test(m[1]); }), []);
   check('svara: a new posted form is offered with Start and Cancel (not Later)',
     [/<button id="btnNewPosted" class="primary"><span data-en="Start it">Börja<\/span><\/button>/.test(page), /<button id="btnNewLater" class="quiet"><span data-en="Cancel">Avbryt<\/span><\/button>/.test(page), />Senare</.test(page)], [true, true, false]);
+  check('svara: "New form" sits left of Summary and clears like the panel button',
+    [/<div id="strip"[^>]*><\/div>\n\s*<button id="btnNewForm"><span data-en="New form">Nytt formulär<\/span><\/button>\n\s*<button id="btnSum" class="primary">/.test(page), /\$\('btnNewForm'\)\.onclick = \$\('btnNewRow'\)\.onclick = /.test(page)], [true, true]);
+  check('svara: in a shared (posted) form the last Next is the summary, not one more question',
+    [/toSum = last && !facitMode && R\.src > 0, toAdd = last && !facitMode && !toSum/.test(page), /\$\('btnNext'\)\.disabled = last && \(facitMode \|\| \(toAdd && R\.count >= MAXQ\)\)/.test(page)], [true, true]);
   check('svara: a low window (half the screen) scrolls, and the answers and the free-text box keep their room',
     [/@media \(max-height:620px\) and \(min-width:761px\)\{\n  body\{height:auto;min-height:100vh\}/.test(page), /#answers\{flex:none;height:clamp\(130px,52vh,240px\)\}/.test(page),
      /#freeBox,#cmtBox\{flex:none;max-height:none;overflow:visible\}/.test(page)], [true, true, true]);
