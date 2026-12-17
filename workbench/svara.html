@@ -194,6 +194,10 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 .tally .bars{display:flex;flex-wrap:wrap;gap:6px}
 .tally .bar{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--panel-2);font-size:14px}
 .tally .bar b{font-size:17px}
+#sumVia{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px;border-radius:12px;background:var(--accent-soft)}
+#sumVia[hidden]{display:none}
+#sumViaHead{flex-basis:100%;font-weight:700}
+#sumVia button{min-height:var(--target,44px)}
 .sumBtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .sumBtns button{min-height:var(--target,44px);display:inline-flex;align-items:center;gap:7px}
 .sumBtns button[hidden]{display:none}
@@ -413,10 +417,19 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     <input id="sumName" type="text" maxlength="60" autocomplete="name" placeholder="Förnamn" data-en-ph="First name"></label>
   <ol id="sumRows"></ol>
   <div id="sumTally"></div>
+  <!-- which mail the answers are sent with (2026-12-17): chosen once, kept on the device -->
+  <div id="sumVia" role="group" aria-labelledby="sumViaHead" hidden>
+    <span id="sumViaHead"></span>
+    <button data-via="gmail">Gmail</button>
+    <button data-via="outlook">Outlook.com / Hotmail</button>
+    <button data-via="m365"><span data-en="Outlook at school or work">Outlook i skolan eller på jobbet</span></button>
+    <button data-via="app"><span data-en="The mail program on the computer">E-postprogrammet på datorn</span></button>
+  </div>
   <div class="sumBtns">
     <!-- what comes next first (2026-12-17): check against the key, or send the answers -->
     <button id="btnSumGrade" class="primary"><span data-en="Check against the key">Rätta mot facit</span></button>
     <button id="btnSumSend" class="primary" hidden></button>
+    <button id="btnSumVia" class="quiet" hidden><span data-en="Other mail…">Annan e-post…</span></button>
     <button id="btnSumShare" class="primary"><span data-en="Send the answers…">Skicka svaren…</span></button>
     <button id="btnSumSpeak"><span data-en="Read aloud">Läs upp</span></button>
     <button id="btnSumCopy"><span data-en="Copy">Kopiera</span></button>
@@ -799,10 +812,17 @@ function postLink(R, title) {
 }
 /* Send the answers (2026-12-16): a mail to the row's address, the subject and the text filled
    in — one press, no choosing in a share list (easier with a switch or the eyes). */
-function mailLink(R, text, title) {
+/* A mail link opens the computer's mail program, often Outlook even for those who use Gmail
+   in the browser (2026-12-17): the mail can also be written in Gmail, Outlook.com or the
+   Outlook of a school or work (Microsoft 365), in a new tab. */
+const MAIL_VIA = ['gmail', 'outlook', 'm365', 'app'];
+function mailLink(R, text, title, via = 'app') {
   if (!validMail(R.to)) return '';
-  const enc = encodeURIComponent;
-  return `mailto:${R.to}?subject=${enc(title || R.title || 'Svara')}&body=${enc(text)}`;
+  const enc = encodeURIComponent, su = enc(title || R.title || 'Svara'), body = enc(text), to = enc(R.to);
+  if (via === 'gmail') return `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${body}`;
+  if (via === 'outlook') return `https://outlook.live.com/mail/0/deeplink/compose?to=${to}&subject=${su}&body=${body}`;
+  if (via === 'm365') return `https://outlook.office.com/mail/deeplink/compose?to=${to}&subject=${su}&body=${body}`;
+  return `mailto:${R.to}?subject=${su}&body=${body}`;
 }
 /* Count up the answers received (2026-12-16): the texts from Share, Copy or a mail, pasted
    together. A line "3. The question — Answer" is question 3's answer (✓ / ✗ and the key after
@@ -1215,14 +1235,13 @@ function openSummary(grade) {
     t.counts.map(c => `<span class="bar">${esc(label(optsFor(t.fmt, R.own).find(o => o.v === c.v)))} <b>${c.n}</b></span>`).join('') +
     '</div></div>').join('');
   $('btnSumGrade').hidden = checked || !S.keyed;
-  $('btnSumSend').hidden = !R.to;
-  if (R.to) $('btnSumSend').innerHTML = icon('29845') + `<span>${esc(tr('Send to ', 'Skicka till ') + R.to)}</span>`;
+  renderSend();
   // with an address that is the way to send; else the device's Share (or Copy)
   $('btnSumShare').classList.toggle('primary', !R.to);
   if (!$('sumDlg').open) $('sumDlg').showModal();
   // an evaluation with an address: sending is what comes next
   // the first thing to do next: check against the key, else send the answers
-  (!$('btnSumGrade').hidden ? $('btnSumGrade') : R.to ? $('btnSumSend') : $('btnSumShare')).focus();
+  (!$('btnSumGrade').hidden ? $('btnSumGrade') : R.to ? ($('btnSumSend').hidden ? $('sumVia').querySelector('button') : $('btnSumSend')) : $('btnSumShare')).focus();
 }
 /* the name of the one answering, kept on this device for the next form */
 const NAME_KEY = 'wb-svara-namn';
@@ -1588,11 +1607,39 @@ function copyRow(doneText) {
   else say(tr('Could not copy.', 'Det gick inte att kopiera.'), 'bad');
 }
 $('btnSumCopy').onclick = () => copyRow();
-$('btnSumSend').onclick = () => {
-  const url = mailLink(R, summaryText(), (R.title || tr('Answers', 'Svar')) + (myName() ? ' — ' + myName() : ''));
+/* the mail the answers go with: chosen the first time, kept on the device, changed with Other mail */
+const VIA_KEY = 'wb-svara-epost';
+let mailVia = '';
+try { mailVia = localStorage.getItem(VIA_KEY) || ''; } catch (_) {}
+if (!MAIL_VIA.includes(mailVia)) mailVia = '';
+const viaName = (v) => ({ gmail: 'Gmail', outlook: 'Outlook.com', m365: tr('Outlook at school or work', 'Outlook i skolan eller på jobbet'),
+  app: tr('the mail program', 'e-postprogrammet') })[v] || '';
+function renderSend(choosing) {
+  const show = !!R.to, choose = show && (choosing || !mailVia);
+  $('sumVia').hidden = !choose;
+  $('btnSumSend').hidden = !show || choose;
+  $('btnSumVia').hidden = !show || choose;
+  if (!show) return;
+  $('sumViaHead').textContent = tr(`Send the answers to ${R.to} with:`, `Skicka svaren till ${R.to} med:`);
+  if (mailVia) $('btnSumSend').innerHTML = icon('29845') + `<span>${esc(tr(`Send to ${R.to} with ${viaName(mailVia)}`, `Skicka till ${R.to} med ${viaName(mailVia)}`))}</span>`;
+}
+function sendMail(via) {
+  const url = mailLink(R, summaryText(), (R.title || tr('Answers', 'Svar')) + (myName() ? ' — ' + myName() : ''), via);
   if (!url) return;
-  location.href = url;
-  say(tr(`The mail program is opened with the answers to ${R.to}: press Send there.`, `E-postprogrammet öppnas med svaren till ${R.to}: tryck Skicka där.`), 'good');
+  if (via === 'app') location.href = url;
+  else window.open(url, '_blank', 'noopener');
+  say(via === 'app' ? tr(`The mail program is opened with the answers to ${R.to}: press Send there.`, `E-postprogrammet öppnas med svaren till ${R.to}: tryck Skicka där.`)
+    : tr(`${viaName(via)} is opened in a new tab with the answers to ${R.to}: press Send there. If the mail is not filled in, sign in first and press again.`,
+         `${viaName(via)} öppnas i en ny flik med svaren till ${R.to}: tryck Skicka där. Om mejlet inte är ifyllt: logga in först och tryck igen.`), 'good');
+}
+$('btnSumSend').onclick = () => sendMail(mailVia || 'app');
+$('btnSumVia').onclick = () => { renderSend(true); $('sumVia').querySelector('button').focus(); };
+for (const b of $('sumVia').querySelectorAll('button')) b.onclick = () => {
+  mailVia = b.dataset.via;
+  try { localStorage.setItem(VIA_KEY, mailVia); } catch (_) {}
+  renderSend();
+  sendMail(mailVia);
+  $('btnSumSend').focus();
 };
 $('postTo').addEventListener('input', () => { R.to = $('postTo').value.trim(); renderPostStatus(); save(); });
 /* count up the answers received: a list per question, the most common answer first */

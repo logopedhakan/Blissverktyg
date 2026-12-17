@@ -1010,6 +1010,14 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [evq.get('mottagare'), EB.to, EB.hideKey, ctx.postLink(bad, 'x').error,
      ctx.loadRow(Object.assign(ctx.newRow(1, '1x2'), { to: 'a@b.se?bcc=x@y.se' })).to, ctx.loadRow(Object.assign(ctx.newRow(1, '1x2'), { to: 'a@b.se?body=x' })).to, ctx.loadRow(Object.assign(ctx.newRow(1, '1x2'), { to: 'a@b.se' })).to],
     ['utvardering@skolan.se', 'utvardering@skolan.se', false, 'to', '', '', 'a@b.se']);
+  // the mail can be written in Gmail, Outlook.com or Microsoft 365 in the browser, not only the mail program (2026-12-17)
+  const mg = (v) => ctx.mailLink(EB, '1. A — Glad\n2. B — –', 'Höst — Anna', v);
+  check('svara: the answers can be sent with Gmail, Outlook.com, Outlook at school or the mail program',
+    [new URL(mg('gmail')).origin + new URL(mg('gmail')).pathname, Object.fromEntries(new URL(mg('gmail')).searchParams),
+     new URL(mg('outlook')).host + new URL(mg('outlook')).pathname, new URL(mg('outlook')).searchParams.get('body'),
+     new URL(mg('m365')).host + new URL(mg('m365')).pathname, new URL(mg('m365')).searchParams.get('to'), mg('app').startsWith('mailto:'), mg('nope').startsWith('mailto:')],
+    ['https://mail.google.com/mail/', { view: 'cm', fs: '1', to: 'utvardering@skolan.se', su: 'Höst — Anna', body: '1. A — Glad\n2. B — –' },
+     'outlook.live.com/mail/0/deeplink/compose', '1. A — Glad\n2. B — –', 'outlook.office.com/mail/deeplink/compose', 'utvardering@skolan.se', true, true]);
   const ml = ctx.mailLink(EB, '1. Tycker du om att måla? — Glad', 'Höst');
   check('svara: Send opens a mail to the row\'s address with the answers; no address, no mail',
     [ml.startsWith('mailto:utvardering@skolan.se?subject=H%C3%B6st&body='), decodeURIComponent(ml.split('body=')[1]), ctx.mailLink(ctx.newRow(1, '1x2'), 'x')],
@@ -1029,7 +1037,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: the answers can be shared — the device\'s Share with the row as text, else copied',
     [/<button id="btnSumShare"[ >]/.test(page), /navigator\.share\(\{ title, text \}\)/.test(page), /else copyRow\(pasteIt\)/.test(page)], [true, true, true]);
   check('svara: Next on the last question adds one more question; in the summary checking or sending comes first',
-    [/if \(R\.cur < R\.count - 1 \|\| facitMode\) \{ go\(R\.cur \+ 1\); return; \}\n  \/\/ past the last question: one more, then that question\n  setCount\(R, R\.count \+ 1\);/.test(page), /!\$\('btnSumGrade'\)\.hidden \? \$\('btnSumGrade'\) : R\.to \? \$\('btnSumSend'\) : \$\('btnSumShare'\)/.test(page)], [true, true]);
+    [/if \(R\.cur < R\.count - 1 \|\| facitMode\) \{ go\(R\.cur \+ 1\); return; \}\n  \/\/ past the last question: one more, then that question\n  setCount\(R, R\.count \+ 1\);/.test(page), /!\$\('btnSumGrade'\)\.hidden \? \$\('btnSumGrade'\) : R\.to \? \(\$\('btnSumSend'\)\.hidden \? \$\('sumVia'\)\.querySelector\('button'\) : \$\('btnSumSend'\)\) : \$\('btnSumShare'\)/.test(page)], [true, true]);
   // a plain YAML value with ": " or " #" in it breaks the whole form: GitHub then opens a blank
   // issue without the fields or the label (2026-12-17, issue #93)
   check('svara: the issue form is valid YAML — no plain value with ": " or " #"',
