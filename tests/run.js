@@ -1008,6 +1008,10 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [/<button id="btnSumShare"[ >]/.test(page), /navigator\.share\(\{ title, text \}\)/.test(page), /else copyRow\(pasteIt\)/.test(page)], [true, true, true]);
   check('svara: Next on the last question adds one more question; in the summary checking or sending comes first',
     [/if \(R\.cur < R\.count - 1 \|\| facitMode\) \{ go\(R\.cur \+ 1\); return; \}\n  \/\/ past the last question: one more, then that question\n  setCount\(R, R\.count \+ 1\);/.test(page), /!\$\('btnSumGrade'\)\.hidden \? \$\('btnSumGrade'\) : R\.to \? \$\('btnSumSend'\) : \$\('btnSumShare'\)/.test(page)], [true, true]);
+  // a plain YAML value with ": " or " #" in it breaks the whole form: GitHub then opens a blank
+  // issue without the fields or the label (2026-12-17, issue #93)
+  check('svara: the issue form is valid YAML — no plain value with ": " or " #"',
+    read('../.github/ISSUE_TEMPLATE/facitrad.yml').split('\n').filter(l => { const m = l.match(/^\s*(?:- )?[a-z_]+: (?![>|"'\[])(.*)$/); return m && /: | #/.test(m[1]); }), []);
   check('svara: rows are posted with an issue form that gives them the label',
     [/labels: \["facitrad"\]/.test(read('../.github/ISSUE_TEMPLATE/facitrad.yml')), /issues\?labels=facitrad&state=open/.test(page)], [true, true]);
   check('svara: on the start page, offline, steered by switches like the other parts',
