@@ -815,7 +815,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const page = read('svara.html');
   const a = page.indexOf('/* ---- the answer row'), b = page.indexOf('/* ---- end of the answer row');
   const ctx = vm.createContext({ Math, JSON });
-  vm.runInContext(globalize(page.slice(a, b), ['MAXQ', 'TPL', 'YES', 'NO', 'tplOf', 'blankQ', 'fmtOf', 'optsOf', 'fits', 'shown', 'unpin']), ctx);
+  vm.runInContext(globalize(page.slice(a, b), ['MAXQ', 'TPL', 'YES', 'NO', 'tplOf', 'blankQ', 'fmtOf', 'optsOf', 'fits', 'shown', 'unpin', 'isFree', 'FREE_MAX']), ctx);
   const R = ctx.newRow(5, '1x2');
   check('svara: a new row has the chosen number of questions, none answered',
     [R.count, R.q.length, R.q.every(q => q.a === null && q.k === null), ctx.newRow(0, 'nope').tpl, ctx.newRow(999, 'abcd').count], [5, 5, true, '1x2', 200]);
@@ -907,6 +907,26 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: a key with longer answers is spaced; no title, own answers or neither key nor questions cannot be posted',
     [new URL(ctx.postLink(P5, 'x').url).searchParams.get('facit'), ctx.postLink(PR, ' ').error, ctx.postLink(PO, 'x').error, !!ctx.postLink(PM, 'x').url,
      ctx.postLink(ctx.newRow(3, 'abc'), 'x').error], ['10 3', 'title', 'own', true, 'empty']);
+  // free text (2026-12-17): any written answer, no key, kept as written, posted as the template Fritext
+  const FR = ctx.newRow(3, 'abcd'); ctx.choose(FR, 0, 'B'); ctx.setFormat(FR, 1, 'fri');
+  check('svara: a free-text question takes any written answer, no key, and empty text is no answer',
+    [ctx.isFree(FR, 1), ctx.optsOf(FR, 1).length, ctx.setFree(FR, 1, 'Det var  roligt\n!'), ctx.shown(FR, 1), ctx.choose(FR, 1, 'nåt', true), ctx.shown(FR, 1, true),
+     ctx.setFree(FR, 0, 'x'), ctx.setFree(FR, 1, '   '), ctx.shown(FR, 1), ctx.setFree(FR, 1, 'x'.repeat(900)), FR.q[1].a.length],
+    [true, 0, true, 'Det var  roligt\n!', false, null, false, true, null, true, ctx.FREE_MAX]);
+  ctx.setFree(FR, 1, 'Kul');
+  check('svara: a free-text answer is kept when the template changes, and a key does not fit free text',
+    [ctx.setTemplate(FR, 'fri'), ctx.fmtOf(FR, 0), ctx.shown(FR, 1), ctx.wouldGo(FR, 0, 'fri'), (ctx.useFacit(FR, ['B']), ctx.wouldGo(FR, 0, 'fri')),
+     ctx.loadRow(JSON.parse(JSON.stringify(FR))).q[1].a, ctx.summary(FR).answered], [1, 'abcd', 'Kul', 0, 1, 'Kul', 2]);
+  const FP = ctx.newRow(2, 'fri'); ctx.setQuestions(FP, 'Vad tyckte du?\nNågot mer?');
+  const fq = new URL(ctx.postLink(FP, 'Utvärdering').url).searchParams;
+  const FB = ctx.parsePosted(fq.get('title'), `### Mall\n\n${fq.get('mall')}\n\n### Facit\n\n_No response_\n\n### Frågor\n\n${fq.get('fragor')}`);
+  const FM = ctx.newRow(2, 'abc'); ctx.useFacit(FM, ['A']); ctx.setFormat(FM, 1, 'fri');
+  const fm = new URL(ctx.postLink(FM, 'Blandat').url).searchParams.get('facit');
+  check('svara: a free-text form can be posted (no key) and reads back; a free question among others is fri:-',
+    [fq.get('mall'), fq.get('facit'), FB.R.tpl, FB.R.count, FB.R.hideKey, fm, JSON.stringify(ctx.parseFacit(ctx.newRow(2, 'abc'), fm))],
+    ['Fritext', null, 'fri', 2, false, 'A fri:-', '{"keys":["A",null],"fmts":[null,"fri"],"bad":[],"extra":0}']);
+  check('svara: free-text answers are counted up like the others',
+    [JSON.stringify(ctx.tallyAnswers('1. Vad tyckte du? — Kul\n1. Vad tyckte du? — Kul\n1. Vad tyckte du? — –').qs[0].counts)], ['[{"a":"Kul","n":2}]']);
   // questions in text, posted with the row (or alone: a survey) and read back
   const QT = ctx.newRow(2, 'abcd');
   check('svara: the questions in text, one per line; more lines add questions',
