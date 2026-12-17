@@ -1024,16 +1024,20 @@ function renderQuestion() {
   $('qCmt').checked = !!R.q[i].cm;
   $('qCmtRow').hidden = free;
   $('btnPrev').disabled = i === 0;
-  // the last question: Next adds one more question to answer (2026-12-17)
-  const last = i === R.count - 1, toAdd = last && !facitMode;
-  $('btnNext').disabled = last && (facitMode || R.count >= MAXQ);
-  $('btnNext').classList.toggle('arrow', !toAdd);
-  $('btnNext').classList.toggle('toAdd', toAdd);
-  if ($('btnNext').dataset.add !== String(toAdd)) {
-    $('btnNext').dataset.add = String(toAdd);
-    $('btnNext').innerHTML = toAdd ? `<span aria-hidden="true">+</span><span>${tr('One more question', 'En fråga till')}</span>` : '<span aria-hidden="true">→</span>';
+  // the last question: Next adds one more question to answer (2026-12-17) — but a shared
+  // (posted) form is answered as it is, so there Next opens the summary instead
+  const last = i === R.count - 1, toSum = last && !facitMode && R.src > 0, toAdd = last && !facitMode && !toSum;
+  const mode = toSum ? 'sum' : toAdd ? 'add' : 'next';
+  $('btnNext').disabled = last && (facitMode || (toAdd && R.count >= MAXQ));
+  $('btnNext').classList.toggle('arrow', mode === 'next');
+  $('btnNext').classList.toggle('toAdd', mode !== 'next');
+  $('btnNext').classList.toggle('primary', toSum);
+  if ($('btnNext').dataset.mode !== mode) {
+    $('btnNext').dataset.mode = mode;
+    $('btnNext').innerHTML = toSum ? icon(SYM.summary) + `<span>${tr('Summary', 'Sammanställning')}</span>`
+      : toAdd ? `<span aria-hidden="true">+</span><span>${tr('One more question', 'En fråga till')}</span>` : '<span aria-hidden="true">→</span>';
   }
-  $('btnNext').setAttribute('aria-label', toAdd ? tr('Add one more question', 'Lägg till en fråga till') : tr('Next', 'Nästa'));
+  $('btnNext').setAttribute('aria-label', toSum ? tr('Summary', 'Sammanställning') : toAdd ? tr('Add one more question', 'Lägg till en fråga till') : tr('Next', 'Nästa'));
   $('btnClear').disabled = v == null;
   $('btnClear').classList.toggle('again', isAgain(i, null));
   if (focusAt >= 0) (box.children[Math.min(focusAt, box.children.length - 1)] || $('btnNext')).focus();
@@ -1584,6 +1588,8 @@ $('btnFreeSpeak').onclick = () => { const t = shown(R, R.cur); if (t) wbSpeak(t)
 $('btnPrev').onclick = () => go(R.cur - 1);
 $('btnNext').onclick = () => {
   if (R.cur < R.count - 1 || facitMode) { go(R.cur + 1); return; }
+  // a shared form: the last Next is the summary, no added questions
+  if (R.src > 0) { openSummary(false); return; }
   // past the last question: one more, then that question
   setCount(R, R.count + 1);
   go(R.count - 1);
