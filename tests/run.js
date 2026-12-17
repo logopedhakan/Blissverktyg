@@ -1048,6 +1048,15 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [/<div id="strip"[^>]*><\/div>\n\s*<button id="btnNewForm"><span data-en="New form">Nytt formulär<\/span><\/button>\n\s*<button id="btnSum" class="primary">/.test(page), /\$\('btnNewForm'\)\.onclick = \$\('btnNewRow'\)\.onclick = /.test(page)], [true, true]);
   check('svara: in a shared (posted) form the last Next is the summary, not one more question',
     [/toSum = last && !facitMode && R\.src > 0, toAdd = last && !facitMode && !toSum/.test(page), /\$\('btnNext'\)\.disabled = last && \(facitMode \|\| \(toAdd && R\.count >= MAXQ\)\)/.test(page)], [true, true]);
+  check('svara: the size of the symbols and the text is set on this computer (60–200 %), the question heading is small',
+    [/const SIZE_MIN = 0\.6, SIZE_MAX = 2/.test(page), /unit = base \* size\.sym/.test(page), /fs = Math\.max\(12, Math\.round\(base \* 3\.4 \* size\.txt\)\)/.test(page),
+     /sym: size\.sym, txt: size\.txt \}/.test(page), /#qNum\{font-size:clamp\(28px,5vmin,48px\)/.test(page)], [true, true, true, true, true]);
+  check('the top bar can sit at the bottom of every part (Styrning → Hjälpmedel)', (() => {
+    const css = read('css/wb-base.css'), st = read('js/shared/styrning.js'), set = read('installningar.html');
+    return [/menu: o\.menu === 'under' \? 'under' : 'over'/.test(st), /setAttribute\('data-wb-meny', 'under'\)/.test(st),
+      /html\[data-wb-meny="under"\] body:not\(\.wbStart\) > header:not\(\.hero\)\{order:99/.test(css),
+      /<body class="wbStart">/.test(read('start.html')), /put\(\{ menu: b\.dataset\.v \}\)/.test(set)];
+  })(), [true, true, true, true, true]);
   check('svara: a low window (half the screen) scrolls, and the answers and the free-text box keep their room',
     [/@media \(max-height:620px\) and \(min-width:761px\)\{\n  body\{height:auto;min-height:100vh\}/.test(page), /#answers\{flex:none;height:clamp\(130px,52vh,240px\)\}/.test(page),
      /#freeBox,#cmtBox\{flex:none;max-height:none;overflow:visible\}/.test(page)], [true, true, true]);

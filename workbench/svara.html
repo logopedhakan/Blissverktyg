@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#28558C">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Bliss — svara</title>
+<title>WinBliss² — Svara</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="css/wb-base.css">
@@ -41,21 +41,22 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
   background:var(--ok);color:var(--on-accent,#fff);font-weight:800;font-size:16px}
 #facitBanner[hidden]{display:none}
 #facitBanner .sym svg{height:22px;width:auto;display:block}
-#qHead{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
-#qHead .sym svg{height:clamp(34px,6vmin,60px);width:auto;display:block}
-#qWord{font-size:clamp(20px,3.6vmin,34px);font-weight:700;color:var(--dim)}
-#qNum{font-size:clamp(48px,11vmin,110px);font-weight:800;line-height:1;color:var(--accent)}
-#qOf{font-size:clamp(16px,2.6vmin,24px);color:var(--dim)}
+/* the question's heading: small, so the question and the answers get the room (2026-12-17) */
+#qHead{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#qHead .sym svg{height:clamp(24px,3.6vmin,36px);width:auto;display:block}
+#qWord{font-size:clamp(16px,2.4vmin,22px);font-weight:700;color:var(--dim)}
+#qNum{font-size:clamp(28px,5vmin,48px);font-weight:800;line-height:1;color:var(--accent)}
+#qOf{font-size:clamp(14px,2vmin,18px);color:var(--dim)}
 #qFmt{font-size:13.5px;font-weight:700;padding:3px 10px;border-radius:999px;border:2px dashed var(--line);color:var(--ink)}
 #qFmt[hidden]{display:none}
 /* the answers: as big as the room allows; ten answers in two rows */
 #answers{flex:1;min-height:0;display:grid;gap:clamp(8px,1.6vmin,16px);
   grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
 .ans{position:relative;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%;
-  border-width:3px;border-radius:18px;font-size:clamp(28px,8vmin,90px);font-weight:800;line-height:1.05;padding:6px;
+  border-width:3px;border-radius:18px;font-size:calc(clamp(28px,8vmin,90px) * var(--txt,1));font-weight:800;line-height:1.05;padding:6px;
   container-type:size;overflow:hidden}
-.ans.word{font-size:clamp(20px,4.6vmin,52px)}
-.ans .sym svg{height:clamp(30px,34cqh,140px);width:auto;max-width:90%;display:block}
+.ans.word{font-size:calc(clamp(20px,4.6vmin,52px) * var(--txt,1))}
+.ans .sym svg{height:calc(clamp(30px,34cqh,140px) * var(--sym,1));width:auto;max-width:90%;display:block}
 .ans .sym .bfill{fill:currentColor}
 .ans .lbl{overflow-wrap:anywhere;text-align:center}
 .ans .lbl.emo{font-size:clamp(34px,9vmin,84px);line-height:1;font-weight:400}
@@ -77,7 +78,7 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
   font-size:clamp(13px,2vmin,18px);font-weight:800;padding:2px 10px;border-radius:999px;background:var(--sel);color:#fff}
 #btnClear.again{color:var(--sel);font-weight:800 !important}
 /* an own answer in Bliss: the symbols fill the button's width, the word under them */
-.ans .sym.own svg{height:auto;max-height:clamp(30px,34cqh,140px);width:auto;max-width:90%}
+.ans .sym.own svg{height:auto;max-height:calc(clamp(30px,34cqh,140px) * var(--sym,1));width:auto;max-width:90%}
 #noOpts{align-self:center;font-size:17px;color:var(--dim);text-align:center;max-width:34em}
 #noOpts[hidden]{display:none}
 #nav{display:grid;grid-template-columns:1fr auto 1fr;gap:10px}
@@ -112,6 +113,8 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 .stepper{display:flex;align-items:center;gap:6px}
 .stepper button{min-width:var(--target,44px);min-height:var(--target,44px);font-size:22px;font-weight:800;padding:0}
 .stepper input{width:5.5em;text-align:center;font-size:18px;font-weight:700;min-height:var(--target,44px)}
+.stepper output{min-width:4.2em;text-align:center;font-size:17px;font-weight:700}
+.sizeRow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 #side textarea{min-height:58px;resize:vertical}
 #side > button,#side [role="tabpanel"] > button{min-height:var(--target,44px)}
 #newRowBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;
@@ -125,7 +128,7 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 /* a free-text answer (2026-12-17): written in the box, shown in Bliss under it */
 #freeBox{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:auto}
 #freeBox .freeHead{font-size:15px;font-weight:700;color:var(--dim)}
-#freeAns{font:inherit;font-size:clamp(18px,3vmin,26px);line-height:1.35;min-height:2.6em;padding:10px 12px;border:2px solid var(--line);border-radius:12px;
+#freeAns{font:inherit;font-size:calc(clamp(18px,3vmin,26px) * var(--txt,1));line-height:1.35;min-height:2.6em;padding:10px 12px;border:2px solid var(--line);border-radius:12px;
   background:var(--panel);color:var(--ink);resize:vertical}
 #freeAns:disabled{opacity:.6}
 #freeBliss{flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:6px 14px;color:var(--ink);padding:6px;border-radius:12px;background:var(--panel)}
@@ -135,7 +138,7 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 #cmtBox{display:flex;flex-direction:column;gap:6px;max-height:40%;overflow:auto}
 #cmtBox[hidden],#cmtBliss[hidden]{display:none}
 #cmtBox .freeHead{font-size:14px;font-weight:700;color:var(--dim)}
-#cmtAns{font:inherit;font-size:clamp(16px,2.4vmin,20px);line-height:1.3;min-height:2.2em;padding:8px 10px;border:2px solid var(--line);border-radius:12px;
+#cmtAns{font:inherit;font-size:calc(clamp(16px,2.4vmin,20px) * var(--txt,1));line-height:1.3;min-height:2.2em;padding:8px 10px;border:2px solid var(--line);border-radius:12px;
   background:var(--panel);color:var(--ink);resize:vertical}
 #cmtBliss{flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:4px 10px;color:var(--ink);padding:4px;border-radius:12px;background:var(--panel)}
 #cmtBliss:not([hidden]){display:flex}
@@ -148,7 +151,7 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 #cmtBliss .qs svg,#freeBliss .qs svg,#qBliss .qs svg{display:block;max-width:100%;height:auto}
 #cmtBliss .qp,#freeBliss .qp,#qBliss .qp{margin-left:-0.15em}
 #cmtBliss .ql,#freeBliss .ql,#qBliss .ql{font-size:var(--qfs);line-height:1.15;font-weight:700;text-align:center;white-space:nowrap;margin-top:2px}
-#cmtBliss .plain,#freeBliss .plain,#qBliss .plain{font-size:clamp(18px,3vmin,28px);font-weight:700}
+#cmtBliss .plain,#freeBliss .plain,#qBliss .plain{font-size:calc(clamp(18px,3vmin,28px) * var(--txt,1));font-weight:700}
 #btnQSpeak{min-height:var(--target,44px)}
 #pPost{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel-2)}
 #pPost[hidden]{display:none}
@@ -359,6 +362,19 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
           <textarea id="allQ" rows="5" placeholder="Vem sjunger Dancing Queen?&#10;Vilket år var det?" data-en-ph="Who sings Dancing Queen?&#10;Which year was it?"></textarea></label>
         <button id="btnAllQ"><span data-en="Use the questions">Använd frågorna</span></button>
       </details>
+      <span class="optHead" id="sizeHead" data-en="Size on this computer">Storlek på den här datorn</span>
+      <div class="sizeRow"><span id="symHead" data-en="Symbols">Symboler</span>
+        <div class="stepper" role="group" aria-labelledby="symHead">
+          <button id="btnSymLess" aria-label="Mindre symboler" data-en-aria="Smaller symbols">−</button>
+          <output id="symVal" aria-live="polite">100 %</output>
+          <button id="btnSymMore" aria-label="Större symboler" data-en-aria="Bigger symbols">+</button>
+        </div></div>
+      <div class="sizeRow"><span id="txtHead" data-en="Text">Text</span>
+        <div class="stepper" role="group" aria-labelledby="txtHead">
+          <button id="btnTxtLess" aria-label="Mindre text" data-en-aria="Smaller text">−</button>
+          <output id="txtVal" aria-live="polite">100 %</output>
+          <button id="btnTxtMore" aria-label="Större text" data-en-aria="Bigger text">+</button>
+        </div></div>
       <details id="showOpts" class="sec">
         <summary data-en="Showing and reading aloud">Visa och läsa upp</summary>
         <label class="chk"><input type="checkbox" id="optShowQ" checked> <span data-en="Show the questions in Bliss">Visa frågorna i Bliss</span></label>
@@ -484,7 +500,7 @@ const LNG = wbLang();
 const tr = (en, sv) => LNG === 'sv' ? sv : en;
 document.documentElement.lang = LNG;
 if (LNG === 'en') {
-  document.title = 'Bliss — answer';
+  document.title = 'WinBliss² — Answer';
   for (const el of document.querySelectorAll('[data-en]')) el.textContent = el.dataset.en;
   for (const el of document.querySelectorAll('[data-en-title]')) el.title = el.dataset.enTitle;
   for (const el of document.querySelectorAll('[data-en-ph]')) el.placeholder = el.dataset.enPh;
@@ -898,6 +914,9 @@ if (!R) R = newRow(13, '1x2');
 let facitMode = false, autoT = null;
 // the panel open (making the form) or closed (only answering)
 let sideOpen = true;
+/* the size of the symbols and of the text, on this computer (2026-12-17): 60 % to 200 % */
+const SIZE_MIN = 0.6, SIZE_MAX = 2, size = { sym: 1, txt: 1 };
+const sizeOk = (v) => Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round((+v || 1) * 10) / 10));
 try {
   const o = JSON.parse(localStorage.getItem(STORE + '-val') || '{}') || {};
   if ('auto' in o) $('optAuto').checked = !!o.auto;
@@ -905,13 +924,15 @@ try {
   if ('labels' in o) $('optLabels').checked = !!o.labels;
   if ('speak' in o) $('optSpeak').checked = !!o.speak;
   if ('side' in o) sideOpen = !!o.side;
+  if ('sym' in o) size.sym = sizeOk(o.sym);
+  if ('txt' in o) size.txt = sizeOk(o.txt);
 } catch (_) {}
 if (!WB_SPEECH) { $('optSpeak').closest('label').hidden = true; $('btnSumSpeak').hidden = true; }
 
 function save() {
   try {
     localStorage.setItem(STORE, JSON.stringify(R));
-    localStorage.setItem(STORE + '-val', JSON.stringify({ auto: $('optAuto').checked, speak: $('optSpeak').checked, showQ: $('optShowQ').checked, labels: $('optLabels').checked, side: sideOpen }));
+    localStorage.setItem(STORE + '-val', JSON.stringify({ auto: $('optAuto').checked, speak: $('optSpeak').checked, showQ: $('optShowQ').checked, labels: $('optLabels').checked, side: sideOpen, sym: size.sym, txt: size.txt }));
   } catch (_) {}
 }
 function say(t, cls) { $('msg').textContent = t; $('msg').className = cls || ''; }
@@ -952,9 +973,9 @@ function renderQuestion() {
   $('qFmt').textContent = q.fmt ? tplName(q.fmt) : '';
   const qt = R.q[i].t || '';
   $('qText').hidden = !qt || !$('optShowQ').checked;
-  if (qt && $('optShowQ').checked && $('qBliss').dataset.t !== (($('optLabels').checked ? 'L' : '-') + qt)) {
+  if (qt && $('optShowQ').checked && $('qBliss').dataset.t !== viewKey() + qt) {
     $('qBliss').innerHTML = qBlissHTML(qt);
-    $('qBliss').dataset.t = ($('optLabels').checked ? 'L' : '-') + qt;
+    $('qBliss').dataset.t = viewKey() + qt;
   }
   $('qBliss').setAttribute('aria-label', qt);
   $('thisQHead').textContent = tr(`Question ${i + 1} of ${R.count}`, `Fråga ${i + 1} av ${R.count}`);
@@ -1101,9 +1122,11 @@ function askAgain(i, v, old) {
 /* ---- the question in Bliss (2026-12-16): its text through the word machinery of Skriv
    (js/shared/blisstext.js), a symbol per word with the word under it, wrapping as text does ---- */
 const qDrawn = new Map();
+// how the Bliss is drawn: words under or not, and the sizes — drawn again when it changes
+const viewKey = () => ($('optLabels').checked ? 'L' : '-') + size.sym + '/' + size.txt;
 function qBlissHTML(text, W = $('qText').clientWidth || 600) {
   // the room for a word depends on the width: drawn again when it changes much
-  const labels = $('optLabels').checked, key = (labels ? 'L' : '-') + Math.round(W / 80) + text;
+  const labels = $('optLabels').checked, key = viewKey() + Math.round(W / 80) + text;
   if (qDrawn.has(key)) return qDrawn.get(key);
   let html = '';
   try {
@@ -1111,14 +1134,14 @@ function qBlissHTML(text, W = $('qText').clientWidth || 600) {
     BT.parse(st, null);
     const ws = st.words.filter(w => !w.br);
     // smaller on a narrow screen, so a question stays a few lines
-    const unit = (ws.length <= 4 ? 7 : ws.length <= 8 ? 5.5 : ws.length <= 14 ? 4.5 : 3.6) *
-      Math.max(0.6, Math.min(1, W / 600));
+    const base = (ws.length <= 4 ? 7 : ws.length <= 8 ? 5.5 : ws.length <= 14 ? 4.5 : 3.6) *
+      Math.max(0.6, Math.min(1, W / 600)), unit = base * size.sym;
     /* the writing rules of Skriv and Bildspel (2026-12-16): the word under its symbol is
        the word as written, with a chosen form (w.label); punctuation sits close to the word
        before and has no word under it; a word as text has none either. The word is HTML text
        under the symbol, so its cell is as wide as the wider of the two: it always fits, and a
        word longer than the room is broken at a syllable with a hyphen (BT.labelLines). */
-    const fs = Math.max(14, Math.round(unit * 3.4)), room = Math.max(160, W - 40);
+    const fs = Math.max(12, Math.round(base * 3.4 * size.txt)), room = Math.max(160, W - 40);
     const cells = [];
     for (const w of ws) {
       const svg = BT.lineSVG([w], { unit, labels: false });
@@ -1137,7 +1160,7 @@ function qBlissHTML(text, W = $('qText').clientWidth || 600) {
 }
 // a free-text answer in Bliss, the way the question is drawn
 function drawFree() {
-  const t = (shown(R, R.cur) || '').trim(), box = $('freeBliss'), k = ($('optLabels').checked ? 'L' : '-') + Math.round(($('freeBox').clientWidth || 600) / 80) + t;
+  const t = (shown(R, R.cur) || '').trim(), box = $('freeBliss'), k = viewKey() + Math.round(($('freeBox').clientWidth || 600) / 80) + t;
   if (box.dataset.t === k) return;
   box.dataset.t = k;
   box.innerHTML = t ? qBlissHTML(t, $('freeBox').clientWidth || 600) : '';
@@ -1147,7 +1170,7 @@ function drawFree() {
 }
 // the comment in Bliss, as the free-text answer is drawn
 function drawCmt() {
-  const t = cmtOf(R, R.cur), box = $('cmtBliss'), k = ($('optLabels').checked ? 'L' : '-') + Math.round(($('cmtBox').clientWidth || 600) / 80) + t;
+  const t = cmtOf(R, R.cur), box = $('cmtBliss'), k = viewKey() + Math.round(($('cmtBox').clientWidth || 600) / 80) + t;
   if (box.dataset.t === k) return;
   box.dataset.t = k;
   box.innerHTML = t ? qBlissHTML(t, ($('cmtBox').clientWidth || 600) * 0.8) : '';
@@ -1509,6 +1532,27 @@ $('qTextIn').addEventListener('input', () => {
 });
 $('optShowQ').onchange = () => { render(); };
 $('optLabels').onchange = () => { $('qBliss').dataset.t = ''; render(); };
+function showSize() {
+  document.documentElement.style.setProperty('--sym', size.sym);
+  document.documentElement.style.setProperty('--txt', size.txt);
+  $('symVal').textContent = Math.round(size.sym * 100) + ' %';
+  $('txtVal').textContent = Math.round(size.txt * 100) + ' %';
+  $('btnSymLess').disabled = size.sym <= SIZE_MIN; $('btnSymMore').disabled = size.sym >= SIZE_MAX;
+  $('btnTxtLess').disabled = size.txt <= SIZE_MIN; $('btnTxtMore').disabled = size.txt >= SIZE_MAX;
+}
+function setSize(which, step) {
+  size[which] = sizeOk(size[which] + step);
+  showSize();
+  save();
+  render();
+  say(which === 'sym' ? tr(`Symbols ${Math.round(size.sym * 100)} %.`, `Symboler ${Math.round(size.sym * 100)} %.`)
+                      : tr(`Text ${Math.round(size.txt * 100)} %.`, `Text ${Math.round(size.txt * 100)} %.`));
+}
+$('btnSymLess').onclick = () => setSize('sym', -0.1);
+$('btnSymMore').onclick = () => setSize('sym', 0.1);
+$('btnTxtLess').onclick = () => setSize('txt', -0.1);
+$('btnTxtMore').onclick = () => setSize('txt', 0.1);
+showSize();
 // a narrower or wider window gives the words other room: drawn again
 let qResizeT = null;
 addEventListener('resize', () => { clearTimeout(qResizeT); qResizeT = setTimeout(() => { $('qBliss').dataset.t = ''; render(); }, 200); });
