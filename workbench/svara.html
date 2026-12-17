@@ -239,7 +239,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     <div id="newRowBar" hidden>
       <span id="newRowText"></span>
       <button id="btnNewPosted" class="primary"><span data-en="Start it">Börja</span></button>
-      <button id="btnNewLater" class="quiet"><span data-en="Later">Senare</span></button>
+      <button id="btnNewLater" class="quiet"><span data-en="Cancel">Avbryt</span></button>
     </div>
     <div id="rowTitle" hidden></div>
     <div id="stripRow">
@@ -1279,7 +1279,7 @@ function renderPosted(note) {
   $('postedNote').textContent = note || (posted && posted.length ? '' : tr('No form posted yet.', 'Inget formulär postat ännu.'));
   offerNew();
 }
-/* a row posted that this person has not started: a bar over the row with Start and Later */
+/* a row posted that this person has not started: a bar over the row with Start and Cancel (Senare before 2026-12-17); Cancel keeps the form one is at and does not offer that one again */
 const LATER_KEY = 'wb-svara-senare';
 function offerNew() {
   const it = posted && posted[0];

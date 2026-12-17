@@ -1031,6 +1031,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   // issue without the fields or the label (2026-12-17, issue #93)
   check('svara: the issue form is valid YAML — no plain value with ": " or " #"',
     read('../.github/ISSUE_TEMPLATE/facitrad.yml').split('\n').filter(l => { const m = l.match(/^\s*(?:- )?[a-z_]+: (?![>|"'\[])(.*)$/); return m && /: | #/.test(m[1]); }), []);
+  check('svara: a new posted form is offered with Start and Cancel (not Later)',
+    [/<button id="btnNewPosted" class="primary"><span data-en="Start it">Börja<\/span><\/button>/.test(page), /<button id="btnNewLater" class="quiet"><span data-en="Cancel">Avbryt<\/span><\/button>/.test(page), />Senare</.test(page)], [true, true, false]);
   check('svara: rows are posted with an issue form that gives them the label',
     [/labels: \["facitrad"\]/.test(read('../.github/ISSUE_TEMPLATE/facitrad.yml')), /issues\?labels=facitrad&state=open/.test(page)], [true, true]);
   check('svara: on the start page, offline, steered by switches like the other parts',
