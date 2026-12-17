@@ -1044,6 +1044,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     read('../.github/ISSUE_TEMPLATE/facitrad.yml').split('\n').filter(l => { const m = l.match(/^\s*(?:- )?[a-z_]+: (?![>|"'\[])(.*)$/); return m && /: | #/.test(m[1]); }), []);
   check('svara: a new posted form is offered with Start and Cancel (not Later)',
     [/<button id="btnNewPosted" class="primary"><span data-en="Start it">Börja<\/span><\/button>/.test(page), /<button id="btnNewLater" class="quiet"><span data-en="Cancel">Avbryt<\/span><\/button>/.test(page), />Senare</.test(page)], [true, true, false]);
+  check('svara: "New form" sits left of Summary and clears like the panel button',
+    [/<div id="strip"[^>]*><\/div>\n\s*<button id="btnNewForm"><span data-en="New form">Nytt formulär<\/span><\/button>\n\s*<button id="btnSum" class="primary">/.test(page), /\$\('btnNewForm'\)\.onclick = \$\('btnNewRow'\)\.onclick = /.test(page)], [true, true]);
   check('svara: a low window (half the screen) scrolls, and the answers and the free-text box keep their room',
     [/@media \(max-height:620px\) and \(min-width:761px\)\{\n  body\{height:auto;min-height:100vh\}/.test(page), /#answers\{flex:none;height:clamp\(130px,52vh,240px\)\}/.test(page),
      /#freeBox,#cmtBox\{flex:none;max-height:none;overflow:visible\}/.test(page)], [true, true, true]);
