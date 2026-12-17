@@ -170,6 +170,8 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 :is(#sumDlg,#tallyDlg)::backdrop{background:rgba(0,0,0,.35)}
 :is(#sumDlg,#tallyDlg) h2{display:flex;align-items:center;gap:10px;font-size:24px}
 :is(#sumDlg,#tallyDlg) h2 .sym svg{height:34px;width:auto;display:block}
+#sumNameRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-weight:700}
+#sumName{font:inherit;font-size:17px;min-height:var(--target,44px);padding:6px 10px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-width:12em;flex:1;max-width:22em}
 #sumStats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .stat{display:flex;flex-direction:column;align-items:center;padding:8px 16px;border-radius:12px;background:var(--panel-2);min-width:120px}
 .stat b{font-size:30px;line-height:1.1}
@@ -200,6 +202,7 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 #tallyList li{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:12px;background:var(--panel-2)}
 #tallyList .q{font-weight:700}
 #tallyList .bars{display:flex;flex-wrap:wrap;gap:6px}
+#tallyList .cmt{font-size:14px;overflow-wrap:anywhere}
 #tallyList .bar{padding:3px 10px;border-radius:999px;border:2px solid var(--line);font-size:15px}
 #tallyList .bar b{margin-left:4px}
 #tallyList .bar.top{border-color:var(--accent)}
@@ -390,6 +393,9 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 <dialog id="sumDlg" aria-labelledby="sumTitle">
   <h2 id="sumTitle"></h2>
   <div id="sumStats"></div>
+  <!-- who answers (2026-12-17): goes with the answers when they are sent, shared, copied or printed -->
+  <label id="sumNameRow"><span data-en="Your name (optional)">Ditt namn (frivilligt)</span>
+    <input id="sumName" type="text" maxlength="60" autocomplete="name" placeholder="Förnamn" data-en-ph="First name"></label>
   <ol id="sumRows"></ol>
   <div id="sumTally"></div>
   <div class="sumBtns">
@@ -786,14 +792,18 @@ function mailLink(R, text, title) {
 /* Count up the answers received (2026-12-16): the texts from Share, Copy or a mail, pasted
    together. A line "3. The question — Answer" is question 3's answer (✓ / ✗ and the key after
    it are left out; "–" is no answer). How many answered: the most times a question is met.
-   A line "💬 …" under it is a comment to that answer. */
+   A line "💬 …" under it is a comment to that answer. A line "Namn: …" is who answered
+   (2026-12-17): the names are listed, and a comment after it carries the name. */
 const CMT = '💬';
+const NAME_RE = /^\s*>?\s*(?:namn|name)\s*:\s*(.+)$/i;
 function tallyAnswers(text) {
-  const qs = new Map();
-  let last = null;
+  const qs = new Map(), names = [];
+  let last = null, who = '';
   for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
+    const nm = raw.match(NAME_RE);
+    if (nm) { who = nm[1].trim().slice(0, 60); if (!names.includes(who)) names.push(who); last = null; continue; }
     const cm = raw.match(/^\s*>?\s*💬\s*(.+)$/);
-    if (cm) { if (last) last.cmts.push(cm[1].trim()); continue; }
+    if (cm) { if (last) last.cmts.push((who ? who + ': ' : '') + cm[1].trim()); continue; }
     const m = raw.match(/^\s*>?\s*(\d{1,3})\.\s+(.*)$/);
     if (!m) continue;
     const rest = m[2].replace(/\s+✓\s*$/, '').replace(/\s+✗.*$/, '').trim();
@@ -808,11 +818,11 @@ function tallyAnswers(text) {
     if (!a || a === '–' || a === '-') q.none++; else q.counts.set(a, (q.counts.get(a) || 0) + 1);
   }
   const all = [...qs.values()].sort((x, y) => x.n - y.n);
-  return { answers: all.reduce((m, q) => Math.max(m, q.seen), 0),
+  return { answers: all.reduce((m, q) => Math.max(m, q.seen), 0), names,
     qs: all.map(q => ({ n: q.n, t: q.t, none: q.none, counts: [...q.counts].map(([a, n]) => ({ a, n })).sort((x, y) => y.n - x.n), cmts: q.cmts })) };
 }
-function tallyText(T, title, words = { answers: 'svar', none: 'inget svar' }) {
-  const lines = [(title ? title + ' — ' : '') + `${T.answers} ${words.answers}`];
+function tallyText(T, title, words = { answers: 'svar', none: 'inget svar', from: 'från' }) {
+  const lines = [(title ? title + ' — ' : '') + `${T.answers} ${words.answers}` + (T.names && T.names.length ? ` ${words.from} ${T.names.join(', ')}` : '')];
   for (const q of T.qs) {
     lines.push(`${q.n}. ${q.t ? q.t + ' — ' : ''}` + q.counts.map(c => `${c.a} ${c.n}`).join(' · ') + (q.none ? ` · ${words.none} ${q.none}` : ''));
     for (const c of q.cmts || []) lines.push(`   ${CMT} ${c}`);
@@ -1199,9 +1209,15 @@ function openSummary(grade) {
   // the first thing to do next: check against the key, else send the answers
   (!$('btnSumGrade').hidden ? $('btnSumGrade') : R.to ? $('btnSumSend') : $('btnSumShare')).focus();
 }
+/* the name of the one answering, kept on this device for the next form */
+const NAME_KEY = 'wb-svara-namn';
+const myName = () => $('sumName').value.trim().replace(/\s+/g, ' ').slice(0, 60);
+try { $('sumName').value = localStorage.getItem(NAME_KEY) || ''; } catch (_) {}
+$('sumName').addEventListener('input', () => { try { localStorage.setItem(NAME_KEY, myName()); } catch (_) {} });
 function summaryText() {
   const S = summary(R), checked = R.graded && S.keyed > 0, lines = [];
   lines.push((R.title || tr('Answer form', 'Svarsformulär')) + ` — ${new Date().toLocaleDateString(LNG === 'sv' ? 'sv-SE' : 'en-GB')}`);
+  if (myName()) lines.push(tr('Name: ', 'Namn: ') + myName());
   lines.push(tr(`Answered: ${S.answered} of ${S.total}`, `Besvarade: ${S.answered} av ${S.total}`) +
     (checked ? tr(` · Right: ${S.right} of ${S.keyed}`, ` · Rätt: ${S.right} av ${S.keyed}`) : ''));
   for (const r of S.rows) {
@@ -1226,7 +1242,7 @@ function speakSummary() {
 function printSummary() {
   const S = summary(R), checked = R.graded && S.keyed > 0;
   const out = $('printOut');
-  out.innerHTML = `<h1>${esc(R.title || tr('Answer form', 'Svarsformulär'))}</h1><p>${esc(summaryText().split('\n')[1])}</p><table><thead><tr><th>${tr('Question', 'Fråga')}</th><th>${tr('Answer', 'Svar')}</th>` +
+  out.innerHTML = `<h1>${esc(R.title || tr('Answer form', 'Svarsformulär'))}</h1>${myName() ? `<p><b>${esc(tr('Name: ', 'Namn: ') + myName())}</b></p>` : ''}<p>${esc(summaryText().split('\n')[myName() ? 2 : 1])}</p><table><thead><tr><th>${tr('Question', 'Fråga')}</th><th>${tr('Answer', 'Svar')}</th>` +
     (checked ? `<th>${tr('Key', 'Facit')}</th><th></th>` : '') + '</tr></thead><tbody>' +
     S.rows.map(r => `<tr><td>${r.n}${R.q[r.n - 1].t ? '. ' + esc(R.q[r.n - 1].t) : ''}</td><td>${esc(r.a == null ? '–' : ansText(R, r.n - 1, r.a))}${r.c ? `<br><i>${CMT} ${esc(r.c)}</i>` : ''}</td>` +
       (checked ? `<td>${esc(r.k == null ? '' : ansText(R, r.n - 1, r.k))}</td><td>${r.ok === true ? '✓' : r.ok === false ? '✗' : ''}</td>` : '') + '</tr>').join('') +
@@ -1558,7 +1574,7 @@ function copyRow(doneText) {
 }
 $('btnSumCopy').onclick = () => copyRow();
 $('btnSumSend').onclick = () => {
-  const url = mailLink(R, summaryText(), R.title || tr('Answers', 'Svar'));
+  const url = mailLink(R, summaryText(), (R.title || tr('Answers', 'Svar')) + (myName() ? ' — ' + myName() : ''));
   if (!url) return;
   location.href = url;
   say(tr(`The mail program is opened with the answers to ${R.to}: press Send there.`, `E-postprogrammet öppnas med svaren till ${R.to}: tryck Skicka där.`), 'good');
@@ -1576,14 +1592,15 @@ $('btnTally').onclick = () => {
   lastTally = T;
   const title = R.title || '';
   $('tallyTitle').innerHTML = icon(SYM.summary) + `<span>${esc(tr('The answers, counted up', 'Svaren, ihopräknade'))}${title ? ' — ' + esc(title) : ''}</span>`;
-  $('tallyStats').textContent = tr(`${T.answers} answers`, `${T.answers} svar`);
+  $('tallyStats').textContent = tr(`${T.answers} answers`, `${T.answers} svar`) + (T.names.length ? ' ' + tr('from', 'från') + ' ' + T.names.join(', ') : '');
   $('tallyList').innerHTML = T.qs.map(q => `<li><span class="q">${q.n}.${q.t ? ' ' + esc(q.t) : ''}</span><span class="bars">` +
     q.counts.map((c, k) => `<span class="bar${k === 0 ? ' top' : ''}">${esc(tallyLabel(c.a))}<b>${c.n}</b></span>`).join('') +
-    (q.none ? `<span class="bar">${esc(tr('no answer', 'inget svar'))}<b>${q.none}</b></span>` : '') + '</span></li>').join('');
+    (q.none ? `<span class="bar">${esc(tr('no answer', 'inget svar'))}<b>${q.none}</b></span>` : '') + '</span>' +
+    q.cmts.map(c => `<span class="cmt">${CMT} ${esc(c)}</span>`).join('') + '</li>').join('');
   $('tallyDlg').showModal();
   $('btnTallyClose').focus();
 };
-const tallyWords = () => ({ answers: tr('answers', 'svar'), none: tr('no answer', 'inget svar') });
+const tallyWords = () => ({ answers: tr('answers', 'svar'), none: tr('no answer', 'inget svar'), from: tr('from', 'från') });
 $('btnTallyCopy').onclick = () => {
   if (!lastTally) return;
   const t = tallyText(lastTally, R.title, tallyWords());
@@ -1592,8 +1609,8 @@ $('btnTallyCopy').onclick = () => {
 };
 $('btnTallyPrint').onclick = () => {
   if (!lastTally) return;
-  $('printOut').innerHTML = `<h1>${esc(R.title || tr('The answers, counted up', 'Svaren, ihopräknade'))}</h1><p>${esc(tr(`${lastTally.answers} answers`, `${lastTally.answers} svar`))}</p><table><tbody>` +
-    lastTally.qs.map(q => `<tr><td>${q.n}${q.t ? '. ' + esc(q.t) : ''}</td><td>${q.counts.map(c => esc(tallyLabel(c.a)) + ' ' + c.n).join(' · ')}${q.none ? ' · ' + esc(tr('no answer', 'inget svar')) + ' ' + q.none : ''}</td></tr>`).join('') +
+  $('printOut').innerHTML = `<h1>${esc(R.title || tr('The answers, counted up', 'Svaren, ihopräknade'))}</h1><p>${esc(tallyText(lastTally, '', tallyWords()).split('\n')[0])}</p><table><tbody>` +
+    lastTally.qs.map(q => `<tr><td>${q.n}${q.t ? '. ' + esc(q.t) : ''}</td><td>${q.counts.map(c => esc(tallyLabel(c.a)) + ' ' + c.n).join(' · ')}${q.none ? ' · ' + esc(tr('no answer', 'inget svar')) + ' ' + q.none : ''}${q.cmts.map(c => `<br><i>${CMT} ${esc(c)}</i>`).join('')}</td></tr>`).join('') +
     '</tbody></table>';
   window.print();
 };

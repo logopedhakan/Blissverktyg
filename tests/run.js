@@ -965,6 +965,9 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: the questions with room for a comment are posted, and read back as numbers or "alla"',
     [cq.get('kommentar'), CB.R.q.slice(0, 3).map(q => q.cm).join(','), CA.R.q.map(q => q.cm).join(','), ctx.clearRow(CA.R) || CA.R.q.some(q => q.cm)],
     ['1, 2', 'true,true,false', 'true,true', false]);
+  const TN = ctx.tallyAnswers('Kurs — 2026-12-17\nNamn: Anna\nBesvarade: 1 av 1\n1. Hur? — Glad\n   💬 Kul\n\nKurs — 2026-12-17\nName: Bo\n1. Hur? — Ledsen\n\n1. Hur? — Glad');
+  check('svara: the names of those who answered are listed when counting up, and a comment carries the name',
+    [TN.names.join(','), TN.answers, TN.qs[0].cmts.join('|'), ctx.tallyText(TN, 'Kurs').split('\n')[0]], ['Anna,Bo', 3, 'Anna: Kul', 'Kurs — 3 svar från Anna, Bo']);
   check('svara: comments under the answers are gathered when counting up',
     [ctx.tallyText(ctx.tallyAnswers('1. Hur var dagen? — 4\n   💬 Roligt\n2. Maten? — 3\n1. Hur var dagen? — 5\n> 💬 Bra')).split('\n').join('|')],
     ['2 svar|1. Hur var dagen? — 4 1 · 5 1|   💬 Roligt|   💬 Bra|2. Maten? — 3 1']);
