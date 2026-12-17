@@ -1048,6 +1048,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [/<div id="strip"[^>]*><\/div>\n\s*<button id="btnNewForm"><span data-en="New form">Nytt formulär<\/span><\/button>\n\s*<button id="btnSum" class="primary">/.test(page), /\$\('btnNewForm'\)\.onclick = \$\('btnNewRow'\)\.onclick = /.test(page)], [true, true]);
   check('svara: in a shared (posted) form the last Next is the summary, not one more question',
     [/toSum = last && !facitMode && R\.src > 0, toAdd = last && !facitMode && !toSum/.test(page), /\$\('btnNext'\)\.disabled = last && \(facitMode \|\| \(toAdd && R\.count >= MAXQ\)\)/.test(page)], [true, true]);
+  check('svara: a form just posted is fetched again on coming back from GitHub, past the ten-minute list',
+    [/postedAt = Date\.now\(\);/.test(page), /document\.addEventListener\('visibilitychange', \(\) => \{\n  if \(document\.hidden \|\| !postedAt[^\n]*\n  refetchedAt = Date\.now\(\);\n  loadPosted\(true\);/.test(page)], [true, true]);
   check('svara: a low window (half the screen) scrolls, and the answers and the free-text box keep their room',
     [/@media \(max-height:620px\) and \(min-width:761px\)\{\n  body\{height:auto;min-height:100vh\}/.test(page), /#answers\{flex:none;height:clamp\(130px,52vh,240px\)\}/.test(page),
      /#freeBox,#cmtBox\{flex:none;max-height:none;overflow:visible\}/.test(page)], [true, true, true]);
