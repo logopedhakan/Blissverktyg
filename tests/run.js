@@ -935,6 +935,10 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [ctx.setComment(CM, 0, 'Roligt'), (ctx.setCommentOn(CM, null, true), ctx.setComment(CM, 0, 'Roligt  men långt')), ctx.setComment(CM, 2, 'x'),
      ctx.cmText(CM), ctx.summary(CM).rows.map(r => r.c).join('|'), ctx.loadRow(JSON.parse(JSON.stringify(CM))).q[0].c, ctx.summary(CM).answered],
     [false, true, false, '1, 2', 'Roligt  men långt||', 'Roligt  men långt', 1]);
+  const CN = ctx.newRow(2, '1-5'); ctx.setCommentOn(CN, null, true); ctx.setCount(CN, 3);
+  const CO = ctx.newRow(2, '1-5'); ctx.setCommentOn(CO, 0, true); ctx.setCount(CO, 3);
+  check('svara: a question added gets room for a comment when every question has it',
+    [CN.q.map(q => q.cm).join(','), CO.q.map(q => q.cm).join(',')], ['true,true,true', 'true,false,false']);
   ctx.setQuestions(CM, 'Hur var dagen?\nMaten?\nNågot mer?');
   const cq = new URL(ctx.postLink(CM, 'Dagen').url).searchParams;
   const CB = ctx.parsePosted(cq.get('title'), `### Mall\n\n${cq.get('mall')}\n\n### Facit\n\nfri:- fri:- fri:-\n\n### Frågor\n\n${cq.get('fragor')}\n\n### Kommentar\n\n${cq.get('kommentar')}`);
@@ -1002,8 +1006,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /<div id="qBliss" role="img"><\/div>/.test(page)], [true, true, true, true]);
   check('svara: the answers can be shared — the device\'s Share with the row as text, else copied',
     [/<button id="btnSumShare"[ >]/.test(page), /navigator\.share\(\{ title, text \}\)/.test(page), /else copyRow\(pasteIt\)/.test(page)], [true, true, true]);
-  check('svara: Next on the last question opens the summary, where checking or sending comes first',
-    [/R\.cur === R\.count - 1 && !facitMode \? openSummary\(false\)/.test(page), /!\$\('btnSumGrade'\)\.hidden \? \$\('btnSumGrade'\) : R\.to \? \$\('btnSumSend'\) : \$\('btnSumShare'\)/.test(page)], [true, true]);
+  check('svara: Next on the last question adds one more question; in the summary checking or sending comes first',
+    [/if \(R\.cur < R\.count - 1 \|\| facitMode\) \{ go\(R\.cur \+ 1\); return; \}\n  \/\/ past the last question: one more, then that question\n  setCount\(R, R\.count \+ 1\);/.test(page), /!\$\('btnSumGrade'\)\.hidden \? \$\('btnSumGrade'\) : R\.to \? \$\('btnSumSend'\) : \$\('btnSumShare'\)/.test(page)], [true, true]);
   check('svara: rows are posted with an issue form that gives them the label',
     [/labels: \["facitrad"\]/.test(read('../.github/ISSUE_TEMPLATE/facitrad.yml')), /issues\?labels=facitrad&state=open/.test(page)], [true, true]);
   check('svara: on the start page, offline, steered by switches like the other parts',

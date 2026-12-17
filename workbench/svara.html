@@ -61,9 +61,8 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
 .ans .lbl.emo{font-size:clamp(34px,9vmin,84px);line-height:1;font-weight:400}
 #tplBtns .emo{font-size:22px;letter-spacing:2px}
 #nav button.arrow{font-size:34px;line-height:1;font-weight:700}
-#nav button.toSum{font-size:17px;font-weight:800;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-#nav button.toSum .sym svg{height:28px;width:auto}
-#nav button.toSum .bfill{fill:currentColor}
+#nav button.toAdd{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:800}
+#nav button.toAdd > span:first-child{font-size:30px;line-height:1}
 .ans[aria-pressed="true"]{box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 45%,transparent)}
 #stage.facit .ans[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
 .ans:focus-visible{outline:4px solid var(--sel);outline-offset:3px}
@@ -525,7 +524,9 @@ function unfit(R) {
 /* fewer questions hide the last ones and keep their answers: more again brings them back */
 function setCount(R, n) {
   n = Math.max(1, Math.min(MAXQ, Math.round(+n) || 1));
-  while (R.q.length < n) R.q.push(blankQ());
+  // a new question has room for a comment when every question has
+  const allCm = R.q.slice(0, R.count).every(q => q.cm);
+  while (R.q.length < n) R.q.push(Object.assign(blankQ(), { cm: allCm }));
   R.count = n;
   if (R.cur >= n) R.cur = n - 1;
   return n;
@@ -962,16 +963,16 @@ function renderQuestion() {
   $('qCmt').checked = !!R.q[i].cm;
   $('qCmtRow').hidden = free;
   $('btnPrev').disabled = i === 0;
-  // the last question: Next becomes the summary, where the form is checked or the answers sent (2026-12-17)
-  const last = i === R.count - 1, toSum = last && !facitMode;
-  $('btnNext').disabled = last && facitMode;
-  $('btnNext').classList.toggle('arrow', !toSum);
-  $('btnNext').classList.toggle('toSum', toSum);
-  if ($('btnNext').dataset.sum !== String(toSum)) {
-    $('btnNext').dataset.sum = String(toSum);
-    $('btnNext').innerHTML = toSum ? icon(SYM.summary) + `<span>${tr('Summary', 'Sammanställning')}</span>` : '<span aria-hidden="true">→</span>';
+  // the last question: Next adds one more question to answer (2026-12-17)
+  const last = i === R.count - 1, toAdd = last && !facitMode;
+  $('btnNext').disabled = last && (facitMode || R.count >= MAXQ);
+  $('btnNext').classList.toggle('arrow', !toAdd);
+  $('btnNext').classList.toggle('toAdd', toAdd);
+  if ($('btnNext').dataset.add !== String(toAdd)) {
+    $('btnNext').dataset.add = String(toAdd);
+    $('btnNext').innerHTML = toAdd ? `<span aria-hidden="true">+</span><span>${tr('One more question', 'En fråga till')}</span>` : '<span aria-hidden="true">→</span>';
   }
-  $('btnNext').setAttribute('aria-label', toSum ? tr('Show the summary', 'Visa sammanställningen') : tr('Next', 'Nästa'));
+  $('btnNext').setAttribute('aria-label', toAdd ? tr('Add one more question', 'Lägg till en fråga till') : tr('Next', 'Nästa'));
   $('btnClear').disabled = v == null;
   $('btnClear').classList.toggle('again', isAgain(i, null));
   if (focusAt >= 0) (box.children[Math.min(focusAt, box.children.length - 1)] || $('btnNext')).focus();
@@ -1515,7 +1516,13 @@ $('optCmtAll').onchange = () => {
 };
 $('btnFreeSpeak').onclick = () => { const t = shown(R, R.cur); if (t) wbSpeak(t); };
 $('btnPrev').onclick = () => go(R.cur - 1);
-$('btnNext').onclick = () => (R.cur === R.count - 1 && !facitMode ? openSummary(false) : go(R.cur + 1));
+$('btnNext').onclick = () => {
+  if (R.cur < R.count - 1 || facitMode) { go(R.cur + 1); return; }
+  // past the last question: one more, then that question
+  setCount(R, R.count + 1);
+  go(R.count - 1);
+  say(tr(`Question ${R.count} is added.`, `Fråga ${R.count} är tillagd.`), 'good');
+};
 $('btnClear').onclick = () => {
   clearTimeout(autoT);
   const i = R.cur, old = shown(R, i, facitMode);
