@@ -31,8 +31,8 @@ winbliss-web-beta/
 │  │                        fritextsvar och kommentarer i Bliss,
 │  │                        sammanställning, rättning mot facit (ett quiz) eller utan facit (en utvärdering).
 │  │                        Ett formulär postas som GitHub-ärende (formuläret "Formulär till Svara", etiketten
-│  │                        facitrad) — från Svara med Posta ett formulär till alla — och erbjuds med Börja /
-│  │                        Senare; facit visas först när formuläret rättas. De fem senaste finns att välja
+│  │                        facitrad) — från Svara med Posta ett formulär till alla — och väljs under Formuläret
+│  │                        (Svara börjar med formuläret man höll på med); facit visas först när formuläret rättas. De fem senaste finns att välja
 │  │                        på; ett sjätte stänger det äldsta (.github/workflows/facitrad.yml). Svaren kan skickas till en adress som
 │  │                        postats med formuläret och räknas ihop under Formulär och facit
 │  ├─ installningar.html    Styrning och kortkommandon — gäller alla delar (js/shared/styrning.js)

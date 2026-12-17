@@ -114,10 +114,6 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 .stepper input{width:5.5em;text-align:center;font-size:18px;font-weight:700;min-height:var(--target,44px)}
 #side textarea{min-height:58px;resize:vertical}
 #side > button,#side [role="tabpanel"] > button{min-height:var(--target,44px)}
-#newRowBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;
-  background:var(--accent-soft);border:2px solid var(--accent);font-size:16px;font-weight:700}
-#newRowBar[hidden]{display:none}
-#newRowBar button{min-height:48px}
 #qText{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;max-height:38%;overflow:auto;padding:4px 6px;
   border-radius:12px;background:var(--panel-2)}
 #qText[hidden]{display:none}
@@ -236,11 +232,6 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 </header>
 <main id="main">
   <section id="play" aria-label="Svarsformuläret" data-en-aria="The answer form">
-    <div id="newRowBar" hidden>
-      <span id="newRowText"></span>
-      <button id="btnNewPosted" class="primary"><span data-en="Start it">Börja</span></button>
-      <button id="btnNewLater" class="quiet"><span data-en="Later">Senare</span></button>
-    </div>
     <div id="rowTitle" hidden></div>
     <div id="stripRow">
       <div id="strip" role="group" aria-label="Frågorna" data-en-aria="The questions"></div>
@@ -1277,24 +1268,14 @@ function renderPosted(note) {
   }
   renderPanel();
   $('postedNote').textContent = note || (posted && posted.length ? '' : tr('No form posted yet.', 'Inget formulär postat ännu.'));
-  offerNew();
 }
-/* a row posted that this person has not started: a bar over the row with Start and Later */
-const LATER_KEY = 'wb-svara-senare';
-function offerNew() {
-  const it = posted && posted[0];
-  let later = 0;
-  try { later = +localStorage.getItem(LATER_KEY) || 0; } catch (_) {}
-  const show = !!it && R.src !== it.n && later !== it.n;
-  $('newRowBar').hidden = !show;
-  if (show) $('newRowText').textContent = tr(`A new form: ${it.title} · ${it.R.count} questions`, `Ett nytt formulär: ${it.title} · ${it.R.count} frågor`);
-}
+/* Svara starts with the form one was at, or a blank one (2026-12-17): a posted form is not
+   offered over it; it is chosen under The form → Ready forms. */
 function usePosted(it) {
   if (R.q.some(q => q.a != null || q.k != null) &&
       !confirm(tr(`Start the form “${it.title}”? The answers and the key you have now are cleared.`, `Börja på formuläret ”${it.title}”? Svaren och facit du har nu töms.`))) return;
   R = loadRow(JSON.parse(JSON.stringify(it.R)));
   facitMode = false; again = null;
-  $('newRowBar').hidden = true;
   render();
   const keyed = R.q.some(q => q.k != null);
   say(tr(`${it.title}: ${R.count} questions, answered with ${tplName(R.tpl)}.`, `${it.title}: ${R.count} frågor som besvaras med ${tplName(R.tpl)}.`) + ' ' +
@@ -1444,7 +1425,7 @@ $('btnClearFacit').onclick = () => {
   say(tr('The answer key is cleared.', 'Facit är rensat.'));
 };
 $('btnGrade').onclick = () => openSummary(true);
-$('btnPosted').onclick = () => loadPosted(true).then(offerNew);
+$('btnPosted').onclick = () => loadPosted(true);
 let qTextT = null;
 $('qTextIn').addEventListener('input', () => {
   R.q[R.cur].t = $('qTextIn').value.replace(/\s*\n\s*/g, ' ').slice(0, 300);
@@ -1478,12 +1459,6 @@ function renderPostStatus() {
 }
 // the title is the form's own: shown over the questions, posted with it
 $('postTitle').addEventListener('input', () => { R.title = $('postTitle').value.trim().slice(0, 100); renderPanel(); renderPostStatus(); save(); });
-$('btnNewPosted').onclick = () => { if (posted && posted[0]) usePosted(posted[0]); };
-$('btnNewLater').onclick = () => {
-  try { localStorage.setItem(LATER_KEY, String(posted && posted[0] ? posted[0].n : 0)); } catch (_) {}
-  $('newRowBar').hidden = true;
-  focusAnswer();
-};
 $('btnPost').onclick = () => {
   const p = postLink(R, $('postTitle').value);
   const why = {
@@ -1633,8 +1608,7 @@ document.addEventListener('keydown', (ev) => {
 /* a switch steps through the answers, Previous, Next and the summary — not the chips
    or the panel (Tab still reaches everything); an open dialog keeps its own stops */
 if (window.wbSwitch) wbSwitch.scope = () => document.querySelector('dialog[open]') ? null
-  : ($('newRowBar').hidden ? [] : [$('btnNewPosted'), $('btnNewLater')])
-    .concat(isFree(R, R.cur) ? [$('freeAns')].concat($('btnFreeSpeak').hidden ? [] : [$('btnFreeSpeak')]) : [...$('answers').children].concat($('cmtBox').hidden ? [] : [$('cmtAns')]), $('qText').hidden || $('btnQSpeak').hidden ? [] : [$('btnQSpeak')], $('btnPrev'), $('btnNext'), $('btnSum')).filter(el => !el.disabled);
+  : [].concat(isFree(R, R.cur) ? [$('freeAns')].concat($('btnFreeSpeak').hidden ? [] : [$('btnFreeSpeak')]) : [...$('answers').children].concat($('cmtBox').hidden ? [] : [$('cmtAns')]), $('qText').hidden || $('btnQSpeak').hidden ? [] : [$('btnQSpeak')], $('btnPrev'), $('btnNext'), $('btnSum')).filter(el => !el.disabled);
 
 /* ---- keys: on the buttons, in their tooltips, and all of them under Help ---- */
 let SC = null;
@@ -1660,8 +1634,6 @@ $('btnKeys').onclick = () => SC && SC.openList();
 
 render();
 say(tr(`Question ${R.cur + 1} of ${R.count}. Choose an answer.`, `Fråga ${R.cur + 1} av ${R.count}. Välj ett svar.`));
-// the newest posted row: offered in a bar over the row (from the list fetched in the last ten minutes, else GitHub)
-loadPosted();
 // a link to a posted row: svara.html?facit=12
 {
   const want = +(new URLSearchParams(location.search).get('facit') || 0);
@@ -1696,7 +1668,6 @@ wbIcons.put({
   '#btnFreeSpeak': '16728',
   '#optShowQ': '16445',
   '#optLabels': '18272',
-  '#btnNewPosted': '15710',
   '#btnUseFacit': SYM.key,
   '#btnGrade': SYM.right,
   '#btnClearFacit': '15474,13416',
