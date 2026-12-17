@@ -49,6 +49,14 @@ body:
     validations:
       required: false
   - type: input
+    id: kommentar
+    attributes:
+      label: Kommentar
+      description: Frivilligt. Frågor där den som svarar också kan skriva en kommentar i fritext — "alla", eller frågornas nummer (till exempel 2, 5).
+      placeholder: alla
+    validations:
+      required: false
+  - type: input
     id: mottagare
     attributes:
       label: Mottagare

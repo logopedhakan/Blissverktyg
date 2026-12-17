@@ -61,6 +61,8 @@ main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px
 .ans .lbl.emo{font-size:clamp(34px,9vmin,84px);line-height:1;font-weight:400}
 #tplBtns .emo{font-size:22px;letter-spacing:2px}
 #nav button.arrow{font-size:34px;line-height:1;font-weight:700}
+#nav button.toAdd{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:800}
+#nav button.toAdd > span:first-child{font-size:30px;line-height:1}
 .ans[aria-pressed="true"]{box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 45%,transparent)}
 #stage.facit .ans[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
 .ans:focus-visible{outline:4px solid var(--sel);outline-offset:3px}
@@ -129,16 +131,24 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 #freeBliss{flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:6px 14px;color:var(--ink);padding:6px;border-radius:12px;background:var(--panel)}
 #freeBliss:not([hidden]){display:flex}
 #freeBox #btnFreeSpeak{align-self:center}
+/* a comment to the answer (2026-12-17): a small box under the buttons, the comment in Bliss under it */
+#cmtBox{display:flex;flex-direction:column;gap:6px;max-height:40%;overflow:auto}
+#cmtBox[hidden],#cmtBliss[hidden]{display:none}
+#cmtBox .freeHead{font-size:14px;font-weight:700;color:var(--dim)}
+#cmtAns{font:inherit;font-size:clamp(16px,2.4vmin,20px);line-height:1.3;min-height:2.2em;padding:8px 10px;border:2px solid var(--line);border-radius:12px;
+  background:var(--panel);color:var(--ink);resize:vertical}
+#cmtBliss{flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:4px 10px;color:var(--ink);padding:4px;border-radius:12px;background:var(--panel)}
+#cmtBliss:not([hidden]){display:flex}
 #freeNoKey{margin:auto;font-size:17px;color:var(--dim);text-align:center}
 /* the key: a free-text question has none, only the hint is shown */
 #freeBox.keyMode > :not(#freeNoKey){display:none}
 #qBliss{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:6px 14px;color:var(--ink)}
-#freeBliss .qw,#qBliss .qw{display:inline-flex;flex-direction:column;align-items:center;max-width:100%}
-#freeBliss .qs,#qBliss .qs{display:flex;align-items:flex-end}
-#freeBliss .qs svg,#qBliss .qs svg{display:block;max-width:100%;height:auto}
-#freeBliss .qp,#qBliss .qp{margin-left:-0.15em}
-#freeBliss .ql,#qBliss .ql{font-size:var(--qfs);line-height:1.15;font-weight:700;text-align:center;white-space:nowrap;margin-top:2px}
-#freeBliss .plain,#qBliss .plain{font-size:clamp(18px,3vmin,28px);font-weight:700}
+#cmtBliss .qw,#freeBliss .qw,#qBliss .qw{display:inline-flex;flex-direction:column;align-items:center;max-width:100%}
+#cmtBliss .qs,#freeBliss .qs,#qBliss .qs{display:flex;align-items:flex-end}
+#cmtBliss .qs svg,#freeBliss .qs svg,#qBliss .qs svg{display:block;max-width:100%;height:auto}
+#cmtBliss .qp,#freeBliss .qp,#qBliss .qp{margin-left:-0.15em}
+#cmtBliss .ql,#freeBliss .ql,#qBliss .ql{font-size:var(--qfs);line-height:1.15;font-weight:700;text-align:center;white-space:nowrap;margin-top:2px}
+#cmtBliss .plain,#freeBliss .plain,#qBliss .plain{font-size:clamp(18px,3vmin,28px);font-weight:700}
 #btnQSpeak{min-height:var(--target,44px)}
 #pPost{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel-2)}
 #pPost[hidden]{display:none}
@@ -169,6 +179,8 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 #sumRows li{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:10px;border:2px solid var(--rule);font-size:15px}
 #sumRows li .n{color:var(--dim);min-width:2.2em}
 #sumRows li .a{font-weight:800;overflow-wrap:anywhere}
+#sumRows li{flex-wrap:wrap}
+#sumRows li .c{flex-basis:100%;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
 #sumRows li .k{margin-left:auto;font-size:13px;color:var(--dim)}
 #sumRows li.none .a{color:var(--dim);font-weight:400}
 #sumRows li.right{border-color:var(--ok)}
@@ -258,6 +270,11 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <p id="freeNoKey" hidden data-en="A free-text answer has no key.">Ett fritextsvar har inget facit.</p>
       </div>
       <p id="noOpts" hidden data-en="Write the answers to choose from under “Own answers” in the panel.">Skriv svaren att välja mellan under ”Egna svar” i panelen.</p>
+      <div id="cmtBox" hidden>
+        <label for="cmtAns" class="freeHead" data-en="Comment (optional)">Kommentar (frivilligt)</label>
+        <textarea id="cmtAns" rows="1" maxlength="500"></textarea>
+        <div id="cmtBliss" role="img" hidden></div>
+      </div>
       <div id="nav">
         <!-- arrows only: no symbol, no word (2026-12-16); the name is in aria-label -->
         <button id="btnPrev" class="arrow" aria-label="Föregående" data-en-aria="Previous"><span aria-hidden="true">←</span></button>
@@ -285,6 +302,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <select id="optFmt" aria-labelledby="fmtHead"></select><span id="fmtHead" hidden></span></label>
       <span class="hint" id="qFreeHint" hidden data-en="The one answering writes the answer; it is shown in Bliss. Free text has no key.">Den som svarar skriver svaret; det visas i Bliss. Fritext har inget facit.</span>
       <span class="hint" id="qOwnHint" hidden data-en="Write the own answers under The form.">Skriv de egna svaren under Formuläret.</span>
+      <label class="chk" id="qCmtRow"><input type="checkbox" id="qCmt"> <span data-en="Room for a comment in free text">Plats för en kommentar i fritext</span></label>
       <label><span data-en="Right answer (for a quiz)">Rätt svar (för quiz)</span>
         <select id="qKeySel"></select></label>
       <span class="hint" id="qKeyHidden" hidden data-en="The key of this form is hidden until it is checked.">Facit för det här formuläret är dolt tills det rättas.</span>
@@ -304,6 +322,8 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
           <textarea id="ownAns" placeholder="Bra, Okej, Dåligt" data-en-ph="Good, OK, Bad"></textarea></label>
         <span class="hint" data-en="Comma between them, at most 12. Shown in Bliss when a word has a symbol.">Komma emellan, högst 12. Visas i Bliss när ordet har en symbol.</span>
       </div>
+      <label class="chk"><input type="checkbox" id="optCmtAll"> <span data-en="Room for a comment on every question">Plats för en kommentar på alla frågor</span></label>
+      <span class="hint" data-en="The one answering chooses an answer and may also write a comment, shown in Bliss. Good for evaluations.">Den som svarar väljer ett svar och kan också skriva en kommentar, som visas i Bliss. Bra för utvärderingar.</span>
       <span class="optHead" id="countHead" data-en="Number of questions">Antal frågor</span>
       <div class="stepper" role="group" aria-labelledby="countHead">
         <button id="btnLess" aria-label="En fråga färre" data-en-aria="One question fewer">−</button>
@@ -373,13 +393,14 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
   <ol id="sumRows"></ol>
   <div id="sumTally"></div>
   <div class="sumBtns">
-    <button id="btnSumGrade"><span data-en="Check against the key">Rätta mot facit</span></button>
-    <button id="btnSumSpeak"><span data-en="Read aloud">Läs upp</span></button>
+    <!-- what comes next first (2026-12-17): check against the key, or send the answers -->
+    <button id="btnSumGrade" class="primary"><span data-en="Check against the key">Rätta mot facit</span></button>
     <button id="btnSumSend" class="primary" hidden></button>
-    <button id="btnSumShare"><span data-en="Share the answers">Dela svaren</span></button>
+    <button id="btnSumShare" class="primary"><span data-en="Send the answers…">Skicka svaren…</span></button>
+    <button id="btnSumSpeak"><span data-en="Read aloud">Läs upp</span></button>
     <button id="btnSumCopy"><span data-en="Copy">Kopiera</span></button>
     <button id="btnSumPrint"><span data-en="Print">Skriv ut</span></button>
-    <button id="btnSumClose" class="primary"><span data-en="Close">Stäng</span></button>
+    <button id="btnSumClose"><span data-en="Close">Stäng</span></button>
   </div>
 </dialog>
 <dialog id="tallyDlg" aria-labelledby="tallyTitle">
@@ -472,7 +493,8 @@ function optsFor(fmt, own) {
 }
 // fmt: the question's own template; pin: it was set to keep an answer's template, not chosen
 // t: the question in text (shown in Bliss), empty when the questions are elsewhere
-const blankQ = () => ({ fmt: null, a: null, k: null, pin: false, t: '' });
+// cm: the one answering may add a comment in free text (2026-12-17), c: that comment
+const blankQ = () => ({ fmt: null, a: null, k: null, pin: false, t: '', cm: false, c: '' });
 function newRow(count, tpl) {
   const n = Math.max(1, Math.min(MAXQ, Math.round(+count) || 1));
   // title, src, hideKey: a posted answer-key row — its name, its issue number, the key kept out of sight until checked
@@ -502,7 +524,9 @@ function unfit(R) {
 /* fewer questions hide the last ones and keep their answers: more again brings them back */
 function setCount(R, n) {
   n = Math.max(1, Math.min(MAXQ, Math.round(+n) || 1));
-  while (R.q.length < n) R.q.push(blankQ());
+  // a new question has room for a comment when every question has
+  const allCm = R.q.slice(0, R.count).every(q => q.cm);
+  while (R.q.length < n) R.q.push(Object.assign(blankQ(), { cm: allCm }));
   R.count = n;
   if (R.cur >= n) R.cur = n - 1;
   return n;
@@ -553,11 +577,24 @@ function setFree(R, i, text) {
   unpin(R.q[i]);
   return true;
 }
+/* A comment to an answer (2026-12-17): a question can give room for one, written in free text
+   beside the answer (1–5, a smiley …). A free-text question has none: its answer is text already. */
+const cmtOn = (R, i) => !!(R.q[i] && R.q[i].cm) && !isFree(R, i);
+const cmtOf = (R, i) => (cmtOn(R, i) ? String(R.q[i].c || '').trim() : '');
+function setComment(R, i, text) {
+  if (i < 0 || i >= R.count || !cmtOn(R, i)) return false;
+  R.q[i].c = String(text || '').slice(0, FREE_MAX);
+  return true;
+}
+// room for a comment on one question, or on all of them (i null); the comment written is kept
+function setCommentOn(R, i, on) {
+  for (let n = 0; n < R.count; n++) if (i == null || n === i) R.q[n].cm = !!on;
+}
 // a question with neither answer nor key left follows the template of all questions again
 function unpin(q) { if (q.pin && q.a == null && q.k == null) { q.fmt = null; q.pin = false; } }
 function clearAnswer(R, i, facit) { const q = R.q[i]; if (q) { q[facit ? 'k' : 'a'] = null; unpin(q); } }
 // a new row: no answers and no key
-function clearRow(R) { for (const q of R.q) { q.a = null; q.k = null; q.t = ''; unpin(q); } R.graded = false; R.cur = 0; R.title = ''; R.src = 0; R.hideKey = false; R.to = ''; }
+function clearRow(R) { for (const q of R.q) { q.a = null; q.k = null; q.t = ''; q.cm = false; q.c = ''; unpin(q); } R.graded = false; R.cur = 0; R.title = ''; R.src = 0; R.hideKey = false; R.to = ''; }
 // the questions in text, one per line, from question 1 on; more lines than questions add questions
 function setQuestions(R, text) {
   const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.trim().slice(0, 300));
@@ -577,7 +614,7 @@ function summary(R) {
     const ok = q.k == null ? null : q.a === q.k;
     if (q.a != null) answered++;
     if (q.k != null) { keyed++; if (ok) right++; }
-    rows.push({ n: i + 1, fmt, a: q.a, k: q.k, ok });
+    rows.push({ n: i + 1, fmt, a: q.a, k: q.k, ok, c: cmtOf(R, i) });
     let t = tally.find(x => x.fmt === fmt);
     if (!t) { t = { fmt, counts: optsFor(fmt, R.own).map(o => ({ v: o.v, n: 0 })) }; tally.push(t); }
     const c = q.a != null && t.counts.find(x => x.v === q.a);
@@ -629,7 +666,9 @@ function loadRow(o) {
     a: q && typeof q.a === 'string' ? q.a.slice(0, FREE_MAX) : null,
     k: q && typeof q.k === 'string' ? q.k.slice(0, 40) : null,
     pin: !!(q && q.pin && q.fmt),
-    t: q && typeof q.t === 'string' ? q.t.slice(0, 300) : '' }));
+    t: q && typeof q.t === 'string' ? q.t.slice(0, 300) : '',
+    cm: !!(q && q.cm),
+    c: q && typeof q.c === 'string' ? q.c.slice(0, FREE_MAX) : '' }));
   setCount(R, o.count);
   R.cur = Math.max(0, Math.min(R.count - 1, Math.round(+o.cur) || 0));
   R.graded = !!o.graded;
@@ -685,6 +724,10 @@ function parsePosted(title, body) {
   R.hideKey = p.keys.some(k => k != null);
   const to = none(sec('Mottagare')).trim();
   R.to = validMail(to) ? to : '';
+  // the questions with room for a comment: "alla", or their numbers
+  const cm = none(sec('Kommentar')).trim();
+  if (/^(alla|all)$/i.test(cm)) setCommentOn(R, null, true);
+  else for (const n of cm.match(/\d+/g) || []) if (+n >= 1 && +n <= R.count) R.q[+n - 1].cm = true;
   return { R, bad: p.bad };
 }
 /* The link that posts this row's key (2026-12-16): GitHub's new-issue page with the form
@@ -698,6 +741,12 @@ function keyText(R) {
   const one = !mixed && optsFor(R.tpl, R.own).every(o => String(o.v).length === 1);
   return qs.map((q, i) => { const k = shown(R, i, true), v = k == null ? '-' : k; return q.fmt ? `${q.fmt}:${v}` : v; }).join(one ? '' : ' ');
 }
+// the questions with room for a comment, as posted: "alla", their numbers, or '' for none
+function cmText(R) {
+  const ns = [];
+  for (let i = 0; i < R.count; i++) if (cmtOn(R, i)) ns.push(i + 1);
+  return !ns.length ? '' : ns.length === R.count ? 'alla' : ns.join(', ');
+}
 function postLink(R, title) {
   const t = String(title || '').trim().slice(0, 100);
   if (!t) return { error: 'title' };
@@ -710,7 +759,7 @@ function postLink(R, title) {
   const lines = hasQ ? qs.map(q => q.t || '-') : [];
   return { url: `${POST_BASE}?template=facitrad.yml&title=${enc('Formulär: ' + t)}&mall=${enc(tplOf(R.tpl).sv)}` +
     (hasKey ? `&facit=${enc(keyText(R))}` : '') + (hasQ ? `&fragor=${enc(lines.join('\n'))}` : '') +
-    (R.to ? `&mottagare=${enc(R.to)}` : '') };
+    (R.to ? `&mottagare=${enc(R.to)}` : '') + (cmText(R) ? `&kommentar=${enc(cmText(R))}` : '') };
 }
 /* Send the answers (2026-12-16): a mail to the row's address, the subject and the text filled
    in — one press, no choosing in a share list (easier with a switch or the eyes). */
@@ -721,29 +770,38 @@ function mailLink(R, text, title) {
 }
 /* Count up the answers received (2026-12-16): the texts from Share, Copy or a mail, pasted
    together. A line "3. The question — Answer" is question 3's answer (✓ / ✗ and the key after
-   it are left out; "–" is no answer). How many answered: the most times a question is met. */
+   it are left out; "–" is no answer). How many answered: the most times a question is met.
+   A line "💬 …" under it is a comment to that answer. */
+const CMT = '💬';
 function tallyAnswers(text) {
   const qs = new Map();
+  let last = null;
   for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
+    const cm = raw.match(/^\s*>?\s*💬\s*(.+)$/);
+    if (cm) { if (last) last.cmts.push(cm[1].trim()); continue; }
     const m = raw.match(/^\s*>?\s*(\d{1,3})\.\s+(.*)$/);
     if (!m) continue;
     const rest = m[2].replace(/\s+✓\s*$/, '').replace(/\s+✗.*$/, '').trim();
     const cut = rest.lastIndexOf(' — ');
     const t = cut >= 0 ? rest.slice(0, cut).trim() : '', a = (cut >= 0 ? rest.slice(cut + 3) : rest).trim();
     const no = +m[1];
-    if (!qs.has(no)) qs.set(no, { n: no, t: '', none: 0, seen: 0, counts: new Map() });
+    if (!qs.has(no)) qs.set(no, { n: no, t: '', none: 0, seen: 0, counts: new Map(), cmts: [] });
     const q = qs.get(no);
+    last = q;
     if (!q.t && t) q.t = t;
     q.seen++;
     if (!a || a === '–' || a === '-') q.none++; else q.counts.set(a, (q.counts.get(a) || 0) + 1);
   }
   const all = [...qs.values()].sort((x, y) => x.n - y.n);
   return { answers: all.reduce((m, q) => Math.max(m, q.seen), 0),
-    qs: all.map(q => ({ n: q.n, t: q.t, none: q.none, counts: [...q.counts].map(([a, n]) => ({ a, n })).sort((x, y) => y.n - x.n) })) };
+    qs: all.map(q => ({ n: q.n, t: q.t, none: q.none, counts: [...q.counts].map(([a, n]) => ({ a, n })).sort((x, y) => y.n - x.n), cmts: q.cmts })) };
 }
 function tallyText(T, title, words = { answers: 'svar', none: 'inget svar' }) {
   const lines = [(title ? title + ' — ' : '') + `${T.answers} ${words.answers}`];
-  for (const q of T.qs) lines.push(`${q.n}. ${q.t ? q.t + ' — ' : ''}` + q.counts.map(c => `${c.a} ${c.n}`).join(' · ') + (q.none ? ` · ${words.none} ${q.none}` : ''));
+  for (const q of T.qs) {
+    lines.push(`${q.n}. ${q.t ? q.t + ' — ' : ''}` + q.counts.map(c => `${c.a} ${c.n}`).join(' · ') + (q.none ? ` · ${words.none} ${q.none}` : ''));
+    for (const c of q.cmts || []) lines.push(`   ${CMT} ${c}`);
+  }
   return lines.join('\n');
 }
 // only rows posted by the repository's own people are offered
@@ -817,6 +875,7 @@ function renderStrip() {
     let what = v == null ? tr('no answer', 'inget svar') : ansText(R, i, v);
     if (ok === true) what += ', ' + tr('right', 'rätt');
     if (ok === false) what += ', ' + tr('wrong', 'fel');
+    if (!facitMode && cmtOf(R, i)) what += ', ' + tr('with a comment', 'med kommentar');
     b.setAttribute('aria-label', tr(`Question ${i + 1}: `, `Fråga ${i + 1}: `) + what);
     if (i === R.cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
   });
@@ -893,8 +952,27 @@ function renderQuestion() {
     box.append(b);
   });
   $('noOpts').hidden = opts.length > 0 || free;
+  // room for a comment: not while the key is chosen
+  const cm = cmtOn(R, i) && !facitMode;
+  $('cmtBox').hidden = !cm;
+  if (cm) {
+    const ca = $('cmtAns');
+    if (document.activeElement !== ca || ca.dataset.i !== String(i)) { ca.value = R.q[i].c || ''; ca.dataset.i = String(i); }
+    drawCmt();
+  }
+  $('qCmt').checked = !!R.q[i].cm;
+  $('qCmtRow').hidden = free;
   $('btnPrev').disabled = i === 0;
-  $('btnNext').disabled = i === R.count - 1;
+  // the last question: Next adds one more question to answer (2026-12-17)
+  const last = i === R.count - 1, toAdd = last && !facitMode;
+  $('btnNext').disabled = last && (facitMode || R.count >= MAXQ);
+  $('btnNext').classList.toggle('arrow', !toAdd);
+  $('btnNext').classList.toggle('toAdd', toAdd);
+  if ($('btnNext').dataset.add !== String(toAdd)) {
+    $('btnNext').dataset.add = String(toAdd);
+    $('btnNext').innerHTML = toAdd ? `<span aria-hidden="true">+</span><span>${tr('One more question', 'En fråga till')}</span>` : '<span aria-hidden="true">→</span>';
+  }
+  $('btnNext').setAttribute('aria-label', toAdd ? tr('Add one more question', 'Lägg till en fråga till') : tr('Next', 'Nästa'));
   $('btnClear').disabled = v == null;
   $('btnClear').classList.toggle('again', isAgain(i, null));
   if (focusAt >= 0) (box.children[Math.min(focusAt, box.children.length - 1)] || $('btnNext')).focus();
@@ -908,6 +986,9 @@ function renderPanel() {
   if (document.activeElement !== $('ownAns')) $('ownAns').value = R.own;
   if (document.activeElement !== $('optCount')) $('optCount').value = R.count;
   $('btnLess').disabled = R.count <= 1;
+  const nCm = R.q.slice(0, R.count).filter(q => q.cm).length;
+  $('optCmtAll').checked = nCm === R.count;
+  $('optCmtAll').indeterminate = nCm > 0 && nCm < R.count;
   $('btnMore').disabled = R.count >= MAXQ;
   // the short name (the smileys) where the words do not fit
   const nm = tplOf(R.tpl).short || tplName(R.tpl);
@@ -999,6 +1080,15 @@ function drawFree() {
   box.hidden = !t;
   $('btnFreeSpeak').hidden = !t || !WB_SPEECH;
 }
+// the comment in Bliss, as the free-text answer is drawn
+function drawCmt() {
+  const t = cmtOf(R, R.cur), box = $('cmtBliss'), k = ($('optLabels').checked ? 'L' : '-') + Math.round(($('cmtBox').clientWidth || 600) / 80) + t;
+  if (box.dataset.t === k) return;
+  box.dataset.t = k;
+  box.innerHTML = t ? qBlissHTML(t, ($('cmtBox').clientWidth || 600) * 0.8) : '';
+  box.setAttribute('aria-label', t);
+  box.hidden = !t;
+}
 // the first thing to answer with: the first button, or the box of a free-text question
 function focusAnswer() {
   const el = isFree(R, R.cur) ? $('freeAns') : $('answers').children[0];
@@ -1041,6 +1131,8 @@ function pick(v) {
                 : tr(`Question ${i + 1}: ${words}`, `Fråga ${i + 1}: ${words}`), 'good');
   speak(words);
   // the chosen answer is seen a moment, then the next question
+  // room for a comment: it is written next, so the next question does not come by itself
+  if (cmtOn(R, i) && !facitMode) { $('cmtAns').focus({ preventScroll: true }); return; }
   if ($('optAuto').checked && i < R.count - 1) autoT = setTimeout(() => go(i + 1, true), 700);
   else if ($('optAuto').checked && i === R.count - 1 && !facitMode)
     say(tr('That was the last question. Press Summary to see the whole form.', 'Det var sista frågan. Tryck på Sammanställning för att se hela formuläret.'), 'good');
@@ -1073,7 +1165,8 @@ function openSummary(grade) {
     if (R.q[r.n - 1].t) li.title = R.q[r.n - 1].t;
     li.innerHTML = `<span class="n">${r.n}.</span><span class="a">${esc(a)}</span>` +
       (ok === true ? `<span class="mark" aria-label="${tr('right', 'rätt')}">✓</span>` : '') +
-      (ok === false ? `<span class="mark" aria-label="${tr('wrong', 'fel')}">✗</span><span class="k">${tr('key', 'facit')}: ${esc(ansText(R, r.n - 1, r.k))}</span>` : '');
+      (ok === false ? `<span class="mark" aria-label="${tr('wrong', 'fel')}">✗</span><span class="k">${tr('key', 'facit')}: ${esc(ansText(R, r.n - 1, r.k))}</span>` : '') +
+      (r.c ? `<span class="c"><span aria-hidden="true">${CMT}</span> ${esc(r.c)}</span>` : '');
     list.append(li);
   }
   // how many of each answer, per template
@@ -1084,9 +1177,12 @@ function openSummary(grade) {
   $('btnSumGrade').hidden = checked || !S.keyed;
   $('btnSumSend').hidden = !R.to;
   if (R.to) $('btnSumSend').innerHTML = icon('29845') + `<span>${esc(tr('Send to ', 'Skicka till ') + R.to)}</span>`;
+  // with an address that is the way to send; else the device's Share (or Copy)
+  $('btnSumShare').classList.toggle('primary', !R.to);
   if (!$('sumDlg').open) $('sumDlg').showModal();
   // an evaluation with an address: sending is what comes next
-  (R.to ? $('btnSumSend') : $('btnSumClose')).focus();
+  // the first thing to do next: check against the key, else send the answers
+  (!$('btnSumGrade').hidden ? $('btnSumGrade') : R.to ? $('btnSumSend') : $('btnSumShare')).focus();
 }
 function summaryText() {
   const S = summary(R), checked = R.graded && S.keyed > 0, lines = [];
@@ -1099,6 +1195,7 @@ function summaryText() {
     if (checked && r.ok === true) l += ' ✓';
     if (checked && r.ok === false) l += ` ✗ (${tr('key', 'facit')}: ${ansText(R, r.n - 1, r.k)})`;
     lines.push(l);
+    if (r.c) lines.push(`   ${CMT} ${r.c.replace(/\s+/g, ' ')}`);
   }
   return lines.join('\n');
 }
@@ -1107,7 +1204,8 @@ function speakSummary() {
   const parts = [tr(`${S.answered} of ${S.total} answered.`, `${S.answered} av ${S.total} besvarade.`)];
   if (checked) parts.push(tr(`${S.right} of ${S.keyed} right.`, `${S.right} av ${S.keyed} rätt.`));
   for (const r of S.rows) parts.push(`${r.n}: ${r.a == null ? tr('no answer', 'inget svar') : ansText(R, r.n - 1, r.a)}` +
-    (checked && r.ok != null ? ', ' + (r.ok ? tr('right', 'rätt') : tr('wrong', 'fel')) : '') + '.');
+    (checked && r.ok != null ? ', ' + (r.ok ? tr('right', 'rätt') : tr('wrong', 'fel')) : '') + '.' +
+    (r.c ? ' ' + tr('Comment: ', 'Kommentar: ') + r.c : ''));
   wbSpeak(parts.join(' '));
 }
 function printSummary() {
@@ -1115,7 +1213,7 @@ function printSummary() {
   const out = $('printOut');
   out.innerHTML = `<h1>${esc(R.title || tr('Answer form', 'Svarsformulär'))}</h1><p>${esc(summaryText().split('\n')[1])}</p><table><thead><tr><th>${tr('Question', 'Fråga')}</th><th>${tr('Answer', 'Svar')}</th>` +
     (checked ? `<th>${tr('Key', 'Facit')}</th><th></th>` : '') + '</tr></thead><tbody>' +
-    S.rows.map(r => `<tr><td>${r.n}${R.q[r.n - 1].t ? '. ' + esc(R.q[r.n - 1].t) : ''}</td><td>${esc(r.a == null ? '–' : ansText(R, r.n - 1, r.a))}</td>` +
+    S.rows.map(r => `<tr><td>${r.n}${R.q[r.n - 1].t ? '. ' + esc(R.q[r.n - 1].t) : ''}</td><td>${esc(r.a == null ? '–' : ansText(R, r.n - 1, r.a))}${r.c ? `<br><i>${CMT} ${esc(r.c)}</i>` : ''}</td>` +
       (checked ? `<td>${esc(r.k == null ? '' : ansText(R, r.n - 1, r.k))}</td><td>${r.ok === true ? '✓' : r.ok === false ? '✗' : ''}</td>` : '') + '</tr>').join('') +
     '</tbody></table>';
   window.print();
@@ -1359,6 +1457,8 @@ function renderPostStatus() {
     line(!!$('postTitle').value.trim(), $('postTitle').value.trim() ? tr('Title', 'Titel') + ': ' + $('postTitle').value.trim() : tr('No title yet', 'Ingen titel ännu')) +
     line(withT > 0, tr(`${R.count} questions, ${withT} in text`, `${R.count} frågor, ${withT} i text`)) +
     line(keyed > 0, keyed ? tr(`A key for ${keyed} questions`, `Facit för ${keyed} frågor`) : tr('No key: an evaluation', 'Inget facit: en utvärdering')) +
+    (cmText(R) ? line(true, cmText(R) === 'alla' ? tr('Room for a comment on every question', 'Plats för kommentar på alla frågor')
+                                                : tr(`Room for a comment on question ${cmText(R)}`, `Plats för kommentar på fråga ${cmText(R)}`)) : '') +
     line(!!R.to, R.to ? tr(`The answers are sent to ${R.to}`, `Svaren skickas till ${R.to}`) : tr('No address: the answers are shared as people choose', 'Ingen adress: svaren delas som var och en vill'));
 }
 // the title is the form's own: shown over the questions, posted with it
@@ -1395,9 +1495,34 @@ $('freeAns').addEventListener('input', () => {
   clearTimeout(freeT);
   freeT = setTimeout(drawFree, 350);
 });
+let cmtT = null;
+$('cmtAns').addEventListener('input', () => {
+  if (!setComment(R, R.cur, $('cmtAns').value)) return;
+  renderStrip(); save();
+  clearTimeout(cmtT);
+  cmtT = setTimeout(drawCmt, 350);
+});
+$('qCmt').onchange = () => {
+  setCommentOn(R, R.cur, $('qCmt').checked);
+  render();
+  say($('qCmt').checked ? tr(`Question ${R.cur + 1} has room for a comment.`, `Fråga ${R.cur + 1} har plats för en kommentar.`)
+                        : tr(`Question ${R.cur + 1} has no comment.`, `Fråga ${R.cur + 1} har ingen kommentar.`));
+};
+$('optCmtAll').onchange = () => {
+  setCommentOn(R, null, $('optCmtAll').checked);
+  render();
+  say($('optCmtAll').checked ? tr('Every question has room for a comment.', 'Alla frågor har plats för en kommentar.')
+                             : tr('No question has a comment.', 'Ingen fråga har kommentar.'));
+};
 $('btnFreeSpeak').onclick = () => { const t = shown(R, R.cur); if (t) wbSpeak(t); };
 $('btnPrev').onclick = () => go(R.cur - 1);
-$('btnNext').onclick = () => go(R.cur + 1);
+$('btnNext').onclick = () => {
+  if (R.cur < R.count - 1 || facitMode) { go(R.cur + 1); return; }
+  // past the last question: one more, then that question
+  setCount(R, R.count + 1);
+  go(R.count - 1);
+  say(tr(`Question ${R.count} is added.`, `Fråga ${R.count} är tillagd.`), 'good');
+};
 $('btnClear').onclick = () => {
   clearTimeout(autoT);
   const i = R.cur, old = shown(R, i, facitMode);
@@ -1495,7 +1620,7 @@ document.addEventListener('keydown', (ev) => {
    or the panel (Tab still reaches everything); an open dialog keeps its own stops */
 if (window.wbSwitch) wbSwitch.scope = () => document.querySelector('dialog[open]') ? null
   : ($('newRowBar').hidden ? [] : [$('btnNewPosted'), $('btnNewLater')])
-    .concat(isFree(R, R.cur) ? [$('freeAns')].concat($('btnFreeSpeak').hidden ? [] : [$('btnFreeSpeak')]) : [...$('answers').children], $('qText').hidden || $('btnQSpeak').hidden ? [] : [$('btnQSpeak')], $('btnPrev'), $('btnNext'), $('btnSum')).filter(el => !el.disabled);
+    .concat(isFree(R, R.cur) ? [$('freeAns')].concat($('btnFreeSpeak').hidden ? [] : [$('btnFreeSpeak')]) : [...$('answers').children].concat($('cmtBox').hidden ? [] : [$('cmtAns')]), $('qText').hidden || $('btnQSpeak').hidden ? [] : [$('btnQSpeak')], $('btnPrev'), $('btnNext'), $('btnSum')).filter(el => !el.disabled);
 
 /* ---- keys: on the buttons, in their tooltips, and all of them under Help ---- */
 let SC = null;
