@@ -10,7 +10,7 @@ body:
     attributes:
       value: |
         Titeln blir formulärets namn i Svara (till exempel "Formulär: Musikquiz vecka 51").
-        Formuläret syns i Svara så fort ärendet är skapat och ersätter formuläret som postades förut.
+        Formuläret syns i Svara så fort ärendet är skapat De fem senaste finns att välja på; ett sjätte stänger det äldsta.
         Enklast är att göra formuläret i Svara och trycka Posta: då är allt ifyllt här.
   - type: dropdown
     id: mall

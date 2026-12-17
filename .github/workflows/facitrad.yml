@@ -1,6 +1,7 @@
-# One answer-key row at a time for Svara (workbench/svara.html, 2026-12-16): when the
-# repository's own people post a new row (an issue with the label "facitrad"), the
-# rows posted before are closed. Svara itself also shows only the newest row.
+# The five newest forms for Svara (workbench/svara.html; one at a time 2026-12-16, five
+# 2026-12-17): when the repository's own people post a new form (an issue with the label
+# "facitrad"), the forms of theirs beyond the five newest are closed. Svara itself also
+# shows only the five newest. Issues by others with the label are not counted.
 name: facitrad
 on:
   issues:
@@ -9,19 +10,21 @@ permissions:
   issues: write
 concurrency: facitrad
 jobs:
-  en-rad:
+  fem-formular:
     if: >-
       contains(github.event.issue.labels.*.name, 'facitrad') &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-latest
     steps:
-      - name: Close the rows posted before
+      - name: Close the forms beyond the five newest
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           NEW: ${{ github.event.issue.number }}
         run: |
-          for n in $(gh issue list -R "$REPO" --label facitrad --state open --limit 100 --json number -q '.[].number'); do
-            [ "$n" = "$NEW" ] && continue
-            gh issue close "$n" -R "$REPO" --comment "Ersatt av #$NEW — ett formulär åt gången."
+          old=$(gh api --paginate "repos/$REPO/issues?labels=facitrad&state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | .number' \
+            | sort -rn | tail -n +6)
+          for n in $old; do
+            gh issue close "$n" -R "$REPO" --comment "Ersatt av #$NEW — de fem senaste formulären finns kvar i Svara."
           done
