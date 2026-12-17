@@ -323,15 +323,15 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <label class="chk"><input type="checkbox" id="optAuto" checked> <span data-en="Go to the next question after answering">Gå till nästa fråga efter svaret</span></label>
         <label class="chk"><input type="checkbox" id="optSpeak" checked> <span data-en="Read aloud">Läs upp</span></label>
       </details>
-      <span class="optHead" id="postedHead" data-en="A ready form">Färdigt formulär</span>
-      <span class="hint" data-en="The latest form posted for everyone: a quiz with a key, or an evaluation without one.">Det senaste formuläret som postats till alla: ett quiz med facit eller en utvärdering utan.</span>
+      <span class="optHead" id="postedHead" data-en="Ready forms">Färdiga formulär</span>
+      <span class="hint" data-en="The five latest forms posted for everyone, the newest first: a quiz with a key, or an evaluation without one.">De fem senaste formulären som postats till alla, det nyaste först: ett quiz med facit eller en utvärdering utan.</span>
       <div id="postedList" role="group" aria-labelledby="postedHead"></div>
       <span class="hint" id="postedNote" aria-live="polite"></span>
       <button id="btnPosted" class="quiet"><span data-en="Fetch it again">Hämta igen</span></button>
       <span class="optHead" data-en="Sharing the form">Dela formuläret</span>
       <button id="btnOpenPost" class="quiet" aria-expanded="false" aria-controls="pPost"><span data-en="Post the form for everyone…">Posta formuläret till alla…</span></button>
     <div id="pPost" role="region" aria-label="Posta formuläret" data-en-aria="Post the form" hidden>
-      <span class="hint" data-en="Everyone who opens Svara is offered the form. It replaces the form posted before.">Alla som öppnar Svara erbjuds formuläret. Det ersätter formuläret som postades förut.</span>
+      <span class="hint" data-en="Everyone who opens Svara is offered the form. The five latest are kept to choose from; a sixth takes the oldest away.">Alla som öppnar Svara erbjuds formuläret. De fem senaste finns kvar att välja på; ett sjätte tar bort det äldsta.</span>
       <label><span data-en="Send the answers to (mail, optional)">Skicka svaren till (e-post, frivilligt)</span>
         <input id="postTo" type="email" maxlength="120" autocomplete="off" placeholder="utvardering@skolan.se" data-en-ph="evaluation@school.org"></label>
       <span class="hint" data-en="Those who answer get a button that sends you the answers. The address is shown to everyone: use one that may be public.">De som svarar får en knapp som skickar svaren till dig. Adressen syns för alla: använd en som får vara offentlig.</span>
@@ -747,7 +747,7 @@ function tallyText(T, title, words = { answers: 'svar', none: 'inget svar' }) {
   return lines.join('\n');
 }
 // only rows posted by the repository's own people are offered
-const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'], POSTED_MAX = 5;
 function postedRows(issues) {
   const out = [];
   for (const i of Array.isArray(issues) ? issues : []) {
@@ -757,8 +757,8 @@ function postedRows(issues) {
     p.R.src = i.number;
     out.push({ n: i.number, title: p.R.title || ('#' + i.number), date: String(i.created_at || '').slice(0, 10), R: p.R });
   }
-  // one row at a time: the newest replaces the ones before (.github/workflows/facitrad.yml closes them)
-  return out.sort((x, y) => y.n - x.n).slice(0, 1);
+  // the five newest to choose from (2026-12-17): a sixth closes the oldest (.github/workflows/facitrad.yml)
+  return out.sort((x, y) => y.n - x.n).slice(0, POSTED_MAX);
 }
 /* ---- end of the answer row ---- */
 
@@ -1122,7 +1122,7 @@ function printSummary() {
 }
 
 /* ---- posted answer-key rows: read from the repository's issues, the last list kept for offline ---- */
-const POSTED_URL = 'https://api.github.com/repos/logopedhakan/Blissverktyg/issues?labels=facitrad&state=open&per_page=30&sort=created&direction=desc';
+const POSTED_URL = 'https://api.github.com/repos/logopedhakan/Blissverktyg/issues?labels=facitrad&state=open&per_page=50&sort=created&direction=desc';
 const POSTED_KEY = 'wb-svara-facitrader';
 let posted = null;
 const POSTED_FRESH = 10 * 60 * 1000;
@@ -1136,7 +1136,7 @@ async function loadPosted(force) {
   if (!force && Date.now() - at < POSTED_FRESH) {
     try { posted = postedRows(JSON.parse(localStorage.getItem(POSTED_KEY) || '[]')); renderPosted(''); return posted; } catch (_) {}
   }
-  $('postedNote').textContent = tr('Fetching the form…', 'Hämtar formuläret…');
+  $('postedNote').textContent = tr('Fetching the forms…', 'Hämtar formulären…');
   try {
     const r = await fetch(POSTED_URL, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
     if (!r.ok) throw new Error(String(r.status));
@@ -1146,7 +1146,7 @@ async function loadPosted(force) {
       localStorage.setItem(POSTED_KEY + '-tid', String(Date.now())); } catch (_) {}
   } catch (_) {
     try { posted = postedRows(JSON.parse(localStorage.getItem(POSTED_KEY) || '[]')); } catch (_) { posted = []; }
-    note = tr('The list could not be fetched now; this is the form fetched last.', 'Listan gick inte att hämta nu; det här är formuläret som hämtades senast.');
+    note = tr('The list could not be fetched now; these are the forms fetched last.', 'Listan gick inte att hämta nu; det här är formulären som hämtades senast.');
   }
   renderPosted(note);
   return posted;
@@ -1379,8 +1379,8 @@ $('btnPost').onclick = () => {
   };
   if (p.error) { say(why[p.error], 'bad'); if (p.error === 'title') openSide('tabRow', $('postTitle')); return; }
   window.open(p.url, '_blank', 'noopener');
-  say(tr('GitHub is opened with the form. Press Create there; the form is then shown to everyone instead of the one before.',
-         'GitHub öppnas med formuläret. Tryck på Create där; sedan visas formuläret för alla i stället för det förra.'), 'good');
+  say(tr('GitHub is opened with the form. Press Create there; the form is then shown to everyone, with the four before it.',
+         'GitHub öppnas med formuläret. Tryck på Create där; sedan visas formuläret för alla, tillsammans med de fyra före.'), 'good');
 };
 
 /* ---- the row ---- */

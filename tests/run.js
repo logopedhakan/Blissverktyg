@@ -887,9 +887,11 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   ctx.clearRow(L);
   check('svara: a posted row is kept with its name; a new row clears it',
     [ctx.loadRow(JSON.parse(JSON.stringify(rows[0].R))).title, ctx.loadRow(JSON.parse(JSON.stringify(rows[0].R))).hideKey, L.title, L.src, L.hideKey], ['Quiz', true, '', 0, false]);
-  check('svara: one row at a time — the newest posted row is the one offered',
-    ctx.postedRows([{ number: 7, title: 'A', body: '1X2', author_association: 'OWNER' }, { number: 9, title: 'B', body: 'AB', author_association: 'OWNER' },
-                    { number: 8, title: 'C', body: '12', author_association: 'OWNER' }]).map(r => r.n), [9]);
+  check('svara: the five newest posted forms are offered, the newest first',
+    [ctx.postedRows([{ number: 7, title: 'A', body: '1X2', author_association: 'OWNER' }, { number: 9, title: 'B', body: 'AB', author_association: 'OWNER' },
+                     { number: 8, title: 'C', body: '12', author_association: 'OWNER' }]).map(r => r.n),
+     ctx.postedRows([1, 2, 3, 4, 5, 6, 7].map(n => ({ number: n, title: 'F' + n, body: '1X2', author_association: n === 7 ? 'NONE' : 'MEMBER' }))).map(r => r.n)],
+    [[9, 8, 7], [6, 5, 4, 3, 2]]);
   // posting from Svara: the form filled in, and read back as the same row
   const PR = ctx.newRow(5, '1x2'); ctx.useFacit(PR, ['1', 'X', null, '2', '1']);
   const link = ctx.postLink(PR, ' Musikquiz v51 ');
@@ -951,9 +953,10 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      JSON.stringify(ctx.parseFacit(ctx.newRow(3, '1x2'), 'ABCD:c 1-5:- ja').fmts), ctx.parseFacit(ctx.newRow(3, '1x2'), 'ABCD:c 1-5:- ja').bad.join()],
     ['X abcd:C 2 1-5:- jn:nej', '1x2', ',abcd,,1-5,jn', 'X,C,2,-,nej', '["abcd","1-5",null]', '3']);
   const wf = read('../.github/workflows/facitrad.yml');
-  check('svara: a new row closes the rows posted before, only when the repository\'s own people post it',
-    [/types: \[opened, labeled, reopened\]/.test(wf), /issues: write/.test(wf), /\["OWNER","MEMBER","COLLABORATOR"\]/.test(wf), /gh issue close "\$n"/.test(wf), /\[ "\$n" = "\$NEW" \] && continue/.test(wf)],
-    [true, true, true, true, true]);
+  check('svara: a new form closes the own people\'s forms beyond the five newest, only when they post it',
+    [/types: \[opened, labeled, reopened\]/.test(wf), /issues: write/.test(wf), /\["OWNER","MEMBER","COLLABORATOR"\]/.test(wf), /gh issue close "\$n"/.test(wf),
+     /sort -rn \| tail -n \+6/.test(wf), /select\(\.author_association == "OWNER" or \.author_association == "MEMBER" or \.author_association == "COLLABORATOR"\)/.test(wf)],
+    [true, true, true, true, true, true]);
   // an evaluation sent to an address, and the answers counted up
   const EV = ctx.newRow(3, 'glad');
   ctx.setQuestions(EV, 'Tycker du om att måla?\nÄr maten god?\nVill du åka buss?');
