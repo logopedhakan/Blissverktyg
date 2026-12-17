@@ -906,9 +906,28 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const P5 = ctx.newRow(2, '1-10'); ctx.useFacit(P5, ['10', '3']);
   const PO = ctx.newRow(2, 'egen'); PO.own = 'Bra, Dåligt'; ctx.useFacit(PO, ['Bra', null]);
   const PM = ctx.newRow(2, '1x2'); ctx.useFacit(PM, ['1', null]); ctx.setFormat(PM, 1, 'abc');
-  check('svara: a key with longer answers is spaced; no title, own answers or neither key nor questions cannot be posted',
-    [new URL(ctx.postLink(P5, 'x').url).searchParams.get('facit'), ctx.postLink(PR, ' ').error, ctx.postLink(PO, 'x').error, !!ctx.postLink(PM, 'x').url,
-     ctx.postLink(ctx.newRow(3, 'abc'), 'x').error], ['10 3', 'title', 'own', true, 'empty']);
+  check('svara: a key with longer answers is spaced; no title, or neither key nor questions, cannot be posted',
+    [new URL(ctx.postLink(P5, 'x').url).searchParams.get('facit'), ctx.postLink(PR, ' ').error, !!ctx.postLink(PO, 'x').url, !!ctx.postLink(PM, 'x').url,
+     ctx.postLink(ctx.newRow(3, 'abc'), 'x').error], ['10 3', 'title', true, true, 'empty']);
+  // each question's template is posted and read back; answers never are, the key only when there is one (2026-12-17)
+  const PX = ctx.newRow(4, 'glad'); PX.own = 'Bra, Okej, Dåligt';
+  ctx.setFormat(PX, 2, '1-5'); ctx.setFormat(PX, 3, 'egen');
+  ctx.setQuestions(PX, 'Hur var det?\nMaten?\nBetyg?\nKänslan?');
+  ['glad', 'ledsen', '4', 'Okej'].forEach((v, i) => ctx.choose(PX, i, v));
+  const px = new URL(ctx.postLink(PX, 'Kurs').url).searchParams;
+  const pbody = (u) => ['Mall', 'Mallar', 'Egna svar', 'Facit', 'Frågor'].map(h => `### ${h}\n\n${u.get({ Mall: 'mall', Mallar: 'mallar', 'Egna svar': 'egna', Facit: 'facit', 'Frågor': 'fragor' }[h]) || '_No response_'}`).join('\n\n');
+  const PB = ctx.parsePosted(px.get('title'), pbody(px));
+  check('svara: each question\'s template and the own answers are posted, no answers and no key without one, and read back',
+    [px.get('mall'), px.get('mallar'), px.get('egna'), px.get('facit'), [...px.keys()].join(','),
+     PB.R.tpl, PB.R.q.map(q => q.fmt || '').join(','), PB.R.own, PB.R.q.every(q => q.a == null && q.k == null), PB.R.q.map(q => q.t).join('|')],
+    ['Glad · Mitt emellan · Ledsen', 'glad glad 1-5 egen', 'Bra, Okej, Dåligt', null, 'template,title,mall,mallar,egna,fragor',
+     'glad', ',,1-5,egen', 'Bra, Okej, Dåligt', true, 'Hur var det?|Maten?|Betyg?|Känslan?']);
+  ctx.useFacit(PX, ['glad', null, '5', 'Bra']);
+  const pk = new URL(ctx.postLink(PX, 'Quiz').url).searchParams, PK = ctx.parsePosted(pk.get('title'), pbody(pk));
+  check('svara: with a key the key is posted and read back against each question\'s template',
+    [PK.R.q.map(q => q.k).join(','), PK.bad.length, PK.R.hideKey, PK.R.q.every(q => q.a == null)], ['glad,,5,Bra', 0, true, true]);
+  check('svara: a form posted with only each question\'s template and no Mall takes the template most questions have',
+    [ctx.parsePosted('Formulär: X', '### Mallar\n\n1-5 glad glad\n\n### Frågor\n\nA\nB\nC').R.tpl], ['glad']);
   // free text (2026-12-17): any written answer, no key, kept as written, posted as the template Fritext
   const FR = ctx.newRow(3, 'abcd'); ctx.choose(FR, 0, 'B'); ctx.setFormat(FR, 1, 'fri');
   check('svara: a free-text question takes any written answer, no key, and empty text is no answer',

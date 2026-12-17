@@ -686,7 +686,7 @@ function loadRow(o) {
 const flat = (s) => String(s || '').toLowerCase().replace(/[\s·\-–—]+/g, '');
 function tplByName(name) {
   const n = flat(name);
-  const t = n && TPL.find(x => (x.o || x.free) && [x.id, x.sv, x.en].some(y => flat(y) === n));
+  const t = n && TPL.find(x => [x.id, x.sv, x.en].some(y => flat(y) === n));
   return t ? t.id : null;
 }
 function guessTpl(text) {
@@ -702,7 +702,10 @@ function parsePosted(title, body) {
   const sec = (h) => { const m = b.match(new RegExp('(?:^|\\n)###[ \\t]*' + h + '[ \\t]*\\n([\\s\\S]*?)(?=\\n###|$)', 'i')); return m ? m[1].trim() : null; };
   let name = '', key = '', qs = [];
   const none = (v) => (/^_no response_$/i.test(String(v || '').trim()) ? '' : String(v || ''));
-  if (sec('Facit') != null || sec('Frågor') != null) {
+  /* each question's template (2026-12-17), "glad glad 1-5 fri", and the own answers of "egen" */
+  const fmts = none(sec('Mallar')).split(/[\s,;]+/).filter(Boolean).slice(0, MAXQ).map(tplByName);
+  const own = none(sec('Egna svar')).trim().slice(0, 600);
+  if (sec('Facit') != null || sec('Frågor') != null || fmts.length) {
     key = none(sec('Facit')); name = sec('Mall') || '';
     qs = none(sec('Frågor')).split('\n').map(l => l.trim()).filter(Boolean).slice(0, MAXQ);
   }
@@ -713,11 +716,20 @@ function parsePosted(title, body) {
   }
   key = key.replace(/```/g, '').trim();
   if (/^_no response_$/i.test(key)) key = '';
-  const tpl = tplByName(name) || (key ? guessTpl(key) : null);
-  if (!tpl || (!key && !qs.length)) return null;
-  const p = key ? parseFacit(newRow(MAXQ, tpl), key) : { keys: [], fmts: [], bad: [] };
-  if (!p.keys.length && !qs.length) return null;
-  const R = newRow(Math.max(p.keys.length, qs.length), tpl);
+  // the template of the form: as named, else the one most questions have, else what the key fits
+  const most = fmts.filter(Boolean).sort((x, y) => fmts.filter(f => f === y).length - fmts.filter(f => f === x).length)[0];
+  const tpl = tplByName(name) || most || (key ? guessTpl(key) : null);
+  if (!tpl || (!key && !qs.length && !fmts.length)) return null;
+  // the questions' templates first: the key is read against them
+  const shape = (n) => {
+    const X = newRow(n, tpl);
+    X.own = own;
+    fmts.forEach((f, i) => { if (f && f !== tpl && X.q[i]) X.q[i].fmt = f; });
+    return X;
+  };
+  const p = key ? parseFacit(shape(MAXQ), key) : { keys: [], fmts: [], bad: [] };
+  if (!p.keys.length && !qs.length && !fmts.length) return null;
+  const R = shape(Math.max(p.keys.length, qs.length, fmts.length));
   useFacit(R, p.keys, p.fmts);
   qs.forEach((t, i) => { R.q[i].t = t === '-' ? '' : t.slice(0, 300); });
   R.title = String(title || '').replace(/^\s*(facitrad|formulär)\s*:\s*/i, '').trim().slice(0, 120);
@@ -750,14 +762,17 @@ function cmText(R) {
 function postLink(R, title) {
   const t = String(title || '').trim().slice(0, 100);
   if (!t) return { error: 'title' };
-  if (R.tpl === 'egen' || R.q.slice(0, R.count).some(q => q.fmt === 'egen')) return { error: 'own' };
   const qs = R.q.slice(0, R.count), hasKey = qs.some((q, i) => shown(R, i, true) != null), hasQ = qs.some(q => q.t);
   if (!hasKey && !hasQ) return { error: 'empty' };
   if (R.to && !validMail(R.to)) return { error: 'to' };
   const enc = encodeURIComponent;
   // the questions: one per line, an empty question as "-" so the numbers stay right
   const lines = hasQ ? qs.map(q => q.t || '-') : [];
+  /* never the answers (2026-12-17): the questions, each question's template, the own answers
+     when a question has them, and the key when there is one */
+  const fmts = qs.map((q, i) => fmtOf(R, i)), useOwn = fmts.includes('egen') && parseOwn(R.own).length;
   return { url: `${POST_BASE}?template=facitrad.yml&title=${enc('Formulär: ' + t)}&mall=${enc(tplOf(R.tpl).sv)}` +
+    `&mallar=${enc(fmts.join(' '))}` + (useOwn ? `&egna=${enc(parseOwn(R.own).join(', '))}` : '') +
     (hasKey ? `&facit=${enc(keyText(R))}` : '') + (hasQ ? `&fragor=${enc(lines.join('\n'))}` : '') +
     (R.to ? `&mottagare=${enc(R.to)}` : '') + (cmText(R) ? `&kommentar=${enc(cmText(R))}` : '') };
 }
@@ -1473,7 +1488,6 @@ $('btnPost').onclick = () => {
   const p = postLink(R, $('postTitle').value);
   const why = {
     title: tr('Give the form a title first.', 'Ge formuläret en titel först.'),
-    own: tr('A form with own answers cannot be posted. Choose one of the other templates.', 'Ett formulär med egna svar kan inte postas. Välj en av de andra mallarna.'),
     empty: tr('Write the questions or enter the answer key first.', 'Skriv frågorna eller facit först.'),
     to: tr('The mail address is not right. Write it as name@place.se, or leave it empty.', 'E-postadressen stämmer inte. Skriv den som namn@plats.se, eller lämna den tom.'),
   };
