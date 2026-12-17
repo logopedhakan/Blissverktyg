@@ -27,7 +27,7 @@ winbliss-web-beta/
 │  ├─ gissa.html            Hänga gubbe
 │  ├─ memory.html           Memory — hitta paren: samma symbol, eller symbol och ord; 1–4 spelare
 │  ├─ svara.html            Svara — quiz, enkäter, utvärderingar: stora svarsknappar (1 X 2,
-│  │                        A B C D, 1–5, Ja/Nej, smileys …) per frågenummer, frågor i text som visas i Bliss,
+│  │                        A B C D, 1–5, Ja/Nej, smileys, egna svar …) eller fritext per fråga, frågor och fritextsvar i Bliss,
 │  │                        sammanställning, rättning mot facit (ett quiz) eller utan facit (en utvärdering).
 │  │                        Ett formulär postas som GitHub-ärende (formuläret "Formulär till Svara", etiketten
 │  │                        facitrad) — från Svara med Posta ett formulär till alla — och erbjuds med Börja /
