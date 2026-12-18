@@ -92,12 +92,10 @@ body > header:not(.hero){display:flex;align-items:center;flex-wrap:wrap;gap:var(
 body > header .wbHoverBtn{margin-left:auto}
 body > header:not(.hero) h1{font-size:20px;line-height:1.15;font-weight:700;white-space:nowrap;margin:0}
 body > header:not(.hero)[hidden]{display:none}
-/* the top bar at the bottom, under the writing (Styrning → Hjälpmedel, 2026-12-17): every part's
-   body is a column, so the bar is moved last; the part keeps its own room above it */
-/* the start page is no part to write in: its bar stays at the top */
-html[data-wb-meny="under"] body:not(.wbStart) > header:not(.hero){order:99;border-top:1px solid var(--rule)}
-html[data-wb-meny="under"] body:not(.wbStart) > footer{order:100}
-html[data-wb-meny="under"] body:not(.wbStart) > main{padding-top:14px}
+/* the part's own menu under the work area (Styrning → Hjälpmedel, 2026-12-18): Start and the top
+   bar always stay at the top; what sits over the work area ([data-wb-verktyg], e.g. the question
+   buttons, Nytt formulär and Sammanställning in Svara) moves under it — its box is a column */
+html[data-wb-meny="under"] [data-wb-verktyg]{order:99}
 body > header .grow{flex:1 1 0;min-width:0}
 /* the name and, small under it, what the part is for — never a row of its own */
 .wbTitle{display:flex;flex-direction:column;justify-content:center;min-width:0;flex:0 1 auto}

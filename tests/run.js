@@ -1062,12 +1062,12 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /sym: size\.sym, txt: size\.txt \}/.test(page), /#qNum\{font-size:clamp\(28px,5vmin,48px\)/.test(page)], [true, true, true, true, true]);
   check('the start page calls the settings Inställningar (2026-12-18)',
     /<a id="btnSwitch" href="installningar\.html" data-sv="⚙ Inställningar" data-en="⚙ Settings">⚙ Inställningar<\/a>/.test(read('start.html')), true);
-  check('the top bar can sit at the bottom of every part (Styrning → Hjälpmedel)', (() => {
+  check('the part\'s menu can sit under the work area; Start and the top bar stay at the top (Styrning → Hjälpmedel)', (() => {
     const css = read('css/wb-base.css'), st = read('js/shared/styrning.js'), set = read('installningar.html');
     return [/menu: o\.menu === 'under' \? 'under' : 'over'/.test(st), /setAttribute\('data-wb-meny', 'under'\)/.test(st),
-      /html\[data-wb-meny="under"\] body:not\(\.wbStart\) > header:not\(\.hero\)\{order:99/.test(css),
-      /<body class="wbStart">/.test(read('start.html')), /put\(\{ menu: b\.dataset\.v \}\)/.test(set)];
-  })(), [true, true, true, true, true]);
+      /html\[data-wb-meny="under"\] \[data-wb-verktyg\]\{order:99\}/.test(css), /data-wb-meny="under"\][^{]*header/.test(css),
+      /<div id="stripRow" data-wb-verktyg>/.test(page), /<div id="edTools" data-wb-verktyg/.test(read('index.html')), /put\(\{ menu: b\.dataset\.v \}\)/.test(set)];
+  })(), [true, true, true, false, true, true, true]);
   check('svara: a form just posted is fetched again on coming back from GitHub, past the ten-minute list',
     [/postedAt = Date\.now\(\);/.test(page), /document\.addEventListener\('visibilitychange', \(\) => \{\n  if \(document\.hidden \|\| !postedAt[^\n]*\n  refetchedAt = Date\.now\(\);\n  loadPosted\(true\);/.test(page)], [true, true]);
   check('svara: the panel for making forms is closed from the start and when a shared form is started; Ändra only with it open',
