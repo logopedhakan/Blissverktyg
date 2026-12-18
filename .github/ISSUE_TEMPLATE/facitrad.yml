@@ -10,7 +10,8 @@ body:
     attributes:
       value: |
         Titeln blir formulärets namn i Svara (till exempel "Formulär: Musikquiz vecka 51").
-        Formuläret syns i Svara så fort ärendet är skapat. De fem senaste finns att välja på; ett sjätte stänger det äldsta.
+        Formuläret syns i Svara så fort ärendet är skapat. Var och ens fem senaste finns att välja på; ett sjätte flyttar det äldsta till Äldre formulär.
+        Samma titel som ett av dina formulär ersätter det. Märk ett formulär behåll för att ha kvar det. Inget raderas.
         Enklast är att göra formuläret i Svara och trycka Posta: då är allt ifyllt här, utan några svar (bara facit, om det finns).
   # Mall was a required dropdown: GitHub did not take it from the link, so posting stopped
   # there (2026-12-17). Svara fills in both fields; neither is required.

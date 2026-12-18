@@ -1,30 +1,58 @@
-# The five newest forms for Svara (workbench/svara.html; one at a time 2026-12-16, five
-# 2026-12-17): when the repository's own people post a new form (an issue with the label
-# "facitrad"), the forms of theirs beyond the five newest are closed. Svara itself also
-# shows only the five newest. Issues by others with the label are not counted.
+# The posted forms for Svara (workbench/svara.html), kept in order (2026-12-18). When one of the
+# repository's own people posts a form (an issue with the label "facitrad"):
+#   1. the same title as an open form of their own replaces it: the old one is closed
+#      (a "behåll" mark moves to the new one);
+#   2. each person keeps their five newest open forms; older ones are closed. A form marked
+#      "behåll" is never closed and is not counted.
+# Nothing is deleted: a closed form is shown in Svara under "Äldre formulär", and can be
+# opened again (mark it "behåll" first, or it is closed again as one beyond the five).
+# Issues by others with the label are not counted.
 name: facitrad
 on:
   issues:
-    types: [opened, labeled, reopened]
+    types: [opened, labeled, unlabeled, reopened]
 permissions:
   issues: write
 concurrency: facitrad
 jobs:
-  fem-formular:
+  formular:
     if: >-
       contains(github.event.issue.labels.*.name, 'facitrad') &&
       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-latest
     steps:
-      - name: Close the forms beyond the five newest
+      - name: Same title replaces, five per person, behåll is kept
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           NEW: ${{ github.event.issue.number }}
+          WHO: ${{ github.event.issue.user.login }}
+          TITLE: ${{ github.event.issue.title }}
+          STATE: ${{ github.event.issue.state }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
         run: |
-          old=$(gh api --paginate "repos/$REPO/issues?labels=facitrad&state=open&per_page=100" \
-            --jq '.[] | select(.pull_request == null) | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | .number' \
-            | sort -rn | tail -n +6)
-          for n in $old; do
-            gh issue close "$n" -R "$REPO" --comment "Ersatt av #$NEW — de fem senaste formulären finns kvar i Svara."
+          set -euo pipefail
+          KEEP='behåll'
+          # the open forms of the own people: number, who, title (trimmed, small letters), kept or not
+          forms() {
+            gh api --paginate "repos/$REPO/issues?labels=facitrad&state=open&per_page=100" \
+              --jq '.[] | select(.pull_request == null)
+                | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR")
+                | {n: .number, who: .user.login, t: (.title | ascii_downcase | gsub("^\\s+|\\s+$"; "")), keep: ([.labels[].name] | index("'"$KEEP"'") != null)}'
+          }
+          # 1. a new form with the same title as an older open one of the same person replaces it
+          if [ "$STATE" = "open" ] && { [ "$ACTION" = "opened" ] || { [ "$ACTION" = "labeled" ] && [ "$LABEL" = "facitrad" ]; }; }; then
+            t=$(printf '%s' "$TITLE" | jq -Rr 'ascii_downcase | gsub("^\\s+|\\s+$"; "")')
+            forms | jq -c --arg who "$WHO" --arg t "$t" --argjson new "$NEW" 'select(.who == $who and .t == $t and .n < $new)' |
+            while read -r f; do
+              n=$(jq -r .n <<<"$f")
+              if [ "$(jq -r .keep <<<"$f")" = "true" ]; then gh issue edit "$NEW" -R "$REPO" --add-label "$KEEP"; fi
+              gh issue close "$n" -R "$REPO" --comment "Ersatt av #$NEW, som har samma titel. Det här finns kvar i Svara under Äldre formulär."
+            done
+          fi
+          # 2. five per person: the ones beyond the five newest that are not marked behåll are closed
+          forms | jq -r --arg who "$WHO" 'select(.who == $who and (.keep | not)) | .n' | sort -rn | tail -n +6 |
+          while read -r n; do
+            gh issue close "$n" -R "$REPO" --comment "Stängt: det är inte längre bland de fem senaste formulären från samma person. Det finns kvar i Svara under Äldre formulär. Märk det behåll och öppna det igen för att ha kvar det."
           done
