@@ -517,7 +517,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
   </section>
 
   <section id="editor" aria-label="Symbol editor">
-    <div id="edMeta">
+    <div id="edMeta" data-wb-verktyg>
       <label>Gloss <input id="gloss" placeholder="new_symbol"><span id="glossXl" style="display:none"></span></label>
       <label>BCI id <input id="symId" class="mono" placeholder="—" title="Only BCI assigns standard ids"></label>
       <label>Word class <select id="wclass">
@@ -540,7 +540,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
     <!-- Toolbar ABOVE the canvas (PeO, 2026-08-25): tab order runs
          meta -> tools -> canvas shapes -> palette, so moving between the
          shapes and the palette never crosses the whole toolbar. -->
-    <div id="edTools" data-wb-group aria-label="Tools">
+    <div id="edTools" data-wb-verktyg data-wb-group aria-label="Tools">
       <!-- embed mode hides the header, so "open in editor" needs a way back (Håkan, 2026-09-24) -->
       <button id="edBackWrite">← Write</button>
       <span class="sep" id="edBackSep"></span>

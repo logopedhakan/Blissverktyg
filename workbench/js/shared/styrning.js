@@ -168,7 +168,7 @@ const wbStyr = (() => {
       dwell: { ms: num(dw.ms, 400, 4000, 1000), ring: dw.ring !== false, pause: dw.pause !== false },
       strong: o.strong === true,
       hover: o.hover === true,
-      // the top bar (Start, the part's name and buttons) at the top or at the bottom of every part (2026-12-17)
+      // the part's own menu over its work area, or under it (2026-12-17; the top bar stays at the top, 2026-12-18)
       menu: o.menu === 'under' ? 'under' : 'over',          // read aloud what the mouse points at (hovertal.js, 2026-11-26)
       // the step-by-step key (2026-12-09): + by default — printed on the key right of 0 and one
       // press on a Swedish Mac or PC keyboard ($ needs Option+4 on a Mac, § is not on every Mac

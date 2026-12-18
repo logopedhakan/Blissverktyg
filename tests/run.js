@@ -1060,12 +1060,12 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: the size of the symbols and the text is set on this computer (60–200 %), the question heading is small',
     [/const SIZE_MIN = 0\.6, SIZE_MAX = 2/.test(page), /unit = base \* size\.sym/.test(page), /fs = Math\.max\(12, Math\.round\(base \* 3\.4 \* size\.txt\)\)/.test(page),
      /sym: size\.sym, txt: size\.txt \}/.test(page), /#qNum\{font-size:clamp\(28px,5vmin,48px\)/.test(page)], [true, true, true, true, true]);
-  check('the top bar can sit at the bottom of every part (Styrning → Hjälpmedel)', (() => {
+  check('the part\'s menu can sit under the work area; Start and the top bar stay at the top (Styrning → Hjälpmedel)', (() => {
     const css = read('css/wb-base.css'), st = read('js/shared/styrning.js'), set = read('installningar.html');
     return [/menu: o\.menu === 'under' \? 'under' : 'over'/.test(st), /setAttribute\('data-wb-meny', 'under'\)/.test(st),
-      /html\[data-wb-meny="under"\] body:not\(\.wbStart\) > header:not\(\.hero\)\{order:99/.test(css),
-      /<body class="wbStart">/.test(read('start.html')), /put\(\{ menu: b\.dataset\.v \}\)/.test(set)];
-  })(), [true, true, true, true, true]);
+      /html\[data-wb-meny="under"\] \[data-wb-verktyg\]\{order:99\}/.test(css), /data-wb-meny="under"\][^{]*header/.test(css),
+      /<div id="stripRow" data-wb-verktyg>/.test(page), /<div id="edTools" data-wb-verktyg/.test(read('index.html')), /put\(\{ menu: b\.dataset\.v \}\)/.test(set)];
+  })(), [true, true, true, false, true, true, true]);
   check('svara: a form just posted is fetched again on coming back from GitHub, past the ten-minute list',
     [/postedAt = Date\.now\(\);/.test(page), /document\.addEventListener\('visibilitychange', \(\) => \{\n  if \(document\.hidden \|\| !postedAt[^\n]*\n  refetchedAt = Date\.now\(\);\n  loadPosted\(true\);/.test(page)], [true, true]);
   check('svara: the panel for making forms is closed from the start and when a shared form is started; Ändra only with it open',
