@@ -901,6 +901,11 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
                      { number: 8, title: 'C', body: '12', author_association: 'OWNER', labels: ['facitrad'] }]).map(r => [r.n, r.keep]),
      ctx.postedRows([1, 2, 3, 4, 5, 6, 7].map(n => ({ number: n, title: 'F' + n, body: '1X2', author_association: n === 7 ? 'NONE' : 'MEMBER' }))).map(r => r.n)],
     [[[9, true], [8, false], [7, false]], [6, 5, 4, 3, 2, 1]]);
+  check('svara: the X of 1 X 2 is read aloud as kryss, shown as X',
+    [/const sayAns = \(R, i, v\) => \{ const t = ansText\(R, i, v\); return !isFree\(R, i\) && LNG === 'sv' && t === 'X' \? 'kryss' : t; \};/.test(page),
+     /speak\(sayAns\(R, i, v\)\)/.test(page), /speak\(msg\(sayAns\)\)/.test(page), /: sayAns\(R, r\.n - 1, r\.a\)/.test(page),
+     /let name = sayAns\(R, i, o\.v\);/.test(page), /speak\(words\)/.test(page)],
+    [true, true, true, true, true, false]);
   // posting from Svara: the form filled in, and read back as the same row
   const PR = ctx.newRow(5, '1x2'); ctx.useFacit(PR, ['1', 'X', null, '2', '1']);
   const link = ctx.postLink(PR, ' Musikquiz v51 ');
