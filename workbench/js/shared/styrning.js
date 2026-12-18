@@ -167,7 +167,9 @@ const wbStyr = (() => {
       scan: { ms: num(sc.ms, 500, 6000, 1500), rounds: num(sc.rounds, 1, 9, 3), restart: sc.restart === true },
       dwell: { ms: num(dw.ms, 400, 4000, 1000), ring: dw.ring !== false, pause: dw.pause !== false },
       strong: o.strong === true,
-      hover: o.hover === true,          // read aloud what the mouse points at (hovertal.js, 2026-11-26)
+      hover: o.hover === true,
+      // the top bar (Start, the part's name and buttons) at the top or at the bottom of every part (2026-12-17)
+      menu: o.menu === 'under' ? 'under' : 'over',          // read aloud what the mouse points at (hovertal.js, 2026-11-26)
       // the step-by-step key (2026-12-09): + by default — printed on the key right of 0 and one
       // press on a Swedish Mac or PC keyboard ($ needs Option+4 on a Mac, § is not on every Mac
       // keyboard). < and - can be chosen; $ always works too.
@@ -283,6 +285,7 @@ const wbStyr = (() => {
     html.classList.toggle('wb-strong', S.strong);
     html.classList.toggle('wb-scan', S.mode === 'brytare1' || S.mode === 'brytare2');
     html.classList.toggle('wb-oga', S.mode === 'oga');
+    if (S.menu === 'under') html.setAttribute('data-wb-meny', 'under'); else html.removeAttribute('data-wb-meny');
     dwellSetup();
   }
 

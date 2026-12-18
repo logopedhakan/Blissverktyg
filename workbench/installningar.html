@@ -152,6 +152,14 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
     <div class="row"><label><input type="checkbox" id="optStrong"><span class="bi" data-bliss="18291,16675"></span><span id="lStrong"></span></label></div>
   </section>
 
+  <!-- 2026-12-17: the top bar at the top or at the bottom, in every part -->
+  <section aria-labelledby="hMenu">
+    <h2><span class="bi" data-bliss="16747"></span><span id="hMenu"></span></h2>
+    <div class="row"><span id="lMenu"></span><div id="menuBtns" class="seg" role="group" aria-labelledby="lMenu">
+      <button type="button" data-v="over" id="bMenuOver"></button><button type="button" data-v="under" id="bMenuUnder"></button></div></div>
+    <p class="intro" id="nMenu"></p>
+  </section>
+
   <!-- 2026-11-26: aids that hold in every part — read aloud what the mouse (or the eyes) point at -->
   <section aria-labelledby="hAids">
     <h2><span class="bi" data-bliss="16728"></span><span id="hAids"></span></h2>
@@ -253,6 +261,11 @@ const TEXT = {
   lTryEye: tr('Try', 'Prova'),
   hLook: tr('See where you are', 'Se var du är'),
   lStrong: tr('Clear marking (a yellow ring)', 'Tydlig markering (gul ring)'),
+  hMenu: tr('The top bar', 'Sidhuvudet'),
+  lMenu: tr('The row with Start and the part\'s buttons is', 'Raden med Start och verktygets knappar ligger'),
+  bMenuOver: tr('At the top', 'Överst'),
+  bMenuUnder: tr('At the bottom, under the writing', 'Nederst, under skrivfälten'),
+  nMenu: tr('Holds in every part, at once.', 'Gäller alla verktyg, direkt.'),
   hAids: tr('Aids', 'Hjälpmedel'),
   lHover: tr('Read on mouse-over', 'Läs vid muspekare'),
   nHover: tr('What the mouse or the eyes point at is read aloud, in every part.', 'Det musen eller blicken pekar på läses upp, i alla delar.'),
@@ -383,6 +396,7 @@ for (const k of ST.STEP_KEYS) {
   $('stepBtns').appendChild(b);
 }
 $('optHover').onchange = () => wbHover.set($('optHover').checked);
+for (const b of $('menuBtns').children) b.onclick = () => put({ menu: b.dataset.v });
 if (!WB_SPEECH) $('optHover').closest('section').hidden = true;
 /* the tabs: the chosen one is remembered */
 $('setTabs').setAttribute('aria-label', tr('Parts of the settings', 'Inställningarnas delar'));
@@ -474,6 +488,7 @@ function render() {
   $('nStep').textContent = tr(`Press ${s.step}, let go, then a letter: ${s.step} S saves, ${s.step} ? shows all. $ works too.`,
     `Tryck ${s.step}, släpp, sedan en bokstav: ${s.step} S sparar, ${s.step} ? visar alla. $ fungerar också.`);
   $('optHover').checked = !!s.hover;
+  for (const b of $('menuBtns').children) b.setAttribute('aria-pressed', String(b.dataset.v === s.menu));
   if (!busy) { renderRoles(); renderKeys(); }
 }
 ST.onChange(render);
