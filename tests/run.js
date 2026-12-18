@@ -1060,6 +1060,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('svara: the size of the symbols and the text is set on this computer (60–200 %), the question heading is small',
     [/const SIZE_MIN = 0\.6, SIZE_MAX = 2/.test(page), /unit = base \* size\.sym/.test(page), /fs = Math\.max\(12, Math\.round\(base \* 3\.4 \* size\.txt\)\)/.test(page),
      /sym: size\.sym, txt: size\.txt \}/.test(page), /#qNum\{font-size:clamp\(28px,5vmin,48px\)/.test(page)], [true, true, true, true, true]);
+  check('the start page calls the settings Inställningar (2026-12-18)',
+    /<a id="btnSwitch" href="installningar\.html" data-sv="⚙ Inställningar" data-en="⚙ Settings">⚙ Inställningar<\/a>/.test(read('start.html')), true);
   check('the part\'s menu can sit under the work area; Start and the top bar stay at the top (Styrning → Hjälpmedel)', (() => {
     const css = read('css/wb-base.css'), st = read('js/shared/styrning.js'), set = read('installningar.html');
     return [/menu: o\.menu === 'under' \? 'under' : 'over'/.test(st), /setAttribute\('data-wb-meny', 'under'\)/.test(st),
