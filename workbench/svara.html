@@ -917,6 +917,8 @@ const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const label = (o) => (LNG === 'sv' ? o.sv : o.en) || o.v;
 const tplName = (id) => { const t = tplOf(id); return LNG === 'sv' ? t.sv : t.en; };
 // an answer value in words, for a question
+/* the answer as read aloud (2026-12-18): the X of 1 X 2 is said "kryss" in Swedish, as one says it */
+const sayAns = (R, i, v) => { const t = ansText(R, i, v); return !isFree(R, i) && LNG === 'sv' && t === 'X' ? 'kryss' : t; };
 const ansText = (R, i, v) => { if (isFree(R, i)) return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); const o = optsOf(R, i).find(x => x.v === v); return o ? label(o) : ''; };
 
 let R = null;
@@ -966,7 +968,7 @@ function renderStrip() {
     b.querySelector('.a').textContent = v == null ? '' : ansText(R, i, v);
     const ok = R.graded && q.k != null ? q.a === q.k : null;
     b.className = 'qc' + (v != null ? ' done' : '') + (i === R.cur ? ' cur' : '') + (ok === true ? ' right' : ok === false ? ' wrong' : '');
-    let what = v == null ? tr('no answer', 'inget svar') : ansText(R, i, v);
+    let what = v == null ? tr('no answer', 'inget svar') : sayAns(R, i, v);
     if (ok === true) what += ', ' + tr('right', 'rätt');
     if (ok === false) what += ', ' + tr('wrong', 'fel');
     if (!facitMode && cmtOf(R, i)) what += ', ' + tr('with a comment', 'med kommentar');
@@ -1038,7 +1040,8 @@ function renderQuestion() {
       (o.e ? `<span class="lbl emo" aria-hidden="true">${o.e}</span>` : `<span class="lbl">${esc(label(o))}</span>`);
     if (o.e) b.title = label(o);
     const key = keyOf(opts, n);
-    let name = label(o);
+    // the X of 1 X 2 is named "kryss", for screen readers and Läs vid muspekare
+    let name = sayAns(R, i, o.v);
     if (showKey && o.v === q.k) name += ', ' + tr('the right answer', 'rätt svar');
     b.setAttribute('aria-label', name);
     if (key) b.setAttribute('aria-keyshortcuts', key);
@@ -1125,11 +1128,11 @@ function askAgain(i, v, old) {
   render();
   // the mark goes when the time is up
   setTimeout(() => { if (again && Date.now() - again.t >= AGAIN_MS) { again = null; render(); } }, AGAIN_MS + 50);
-  const was = ansText(R, i, old);
-  const t = v == null ? tr(`Question ${i + 1} has the answer ${was}. Press Remove again to remove it.`, `Fråga ${i + 1} har svaret ${was}. Tryck på Ta bort svaret igen för att ta bort det.`)
-    : tr(`Question ${i + 1} already has the answer ${was}. Press ${ansText(R, i, v)} again to change it.`, `Fråga ${i + 1} har redan svaret ${was}. Tryck på ${ansText(R, i, v)} igen för att byta.`);
-  say(t, 'bad');
-  speak(t);
+  const msg = (f) => { const was = f(R, i, old);
+    return v == null ? tr(`Question ${i + 1} has the answer ${was}. Press Remove again to remove it.`, `Fråga ${i + 1} har svaret ${was}. Tryck på Ta bort svaret igen för att ta bort det.`)
+      : tr(`Question ${i + 1} already has the answer ${was}. Press ${f(R, i, v)} again to change it.`, `Fråga ${i + 1} har redan svaret ${was}. Tryck på ${f(R, i, v)} igen för att byta.`); };
+  say(msg(ansText), 'bad');
+  speak(msg(sayAns));
 }
 /* ---- the question in Bliss (2026-12-16): its text through the word machinery of Skriv
    (js/shared/blisstext.js), a symbol per word with the word under it, wrapping as text does ---- */
@@ -1229,7 +1232,7 @@ function pick(v) {
   const words = ansText(R, i, v);
   say(facitMode ? tr(`Key for question ${i + 1}: ${words}`, `Facit för fråga ${i + 1}: ${words}`)
                 : tr(`Question ${i + 1}: ${words}`, `Fråga ${i + 1}: ${words}`), 'good');
-  speak(words);
+  speak(sayAns(R, i, v));
   // the chosen answer is seen a moment, then the next question
   // room for a comment: it is written next, so the next question does not come by itself
   if (cmtOn(R, i) && !facitMode) { $('cmtAns').focus({ preventScroll: true }); return; }
@@ -1308,7 +1311,7 @@ function speakSummary() {
   const S = summary(R), checked = R.graded && S.keyed > 0;
   const parts = [tr(`${S.answered} of ${S.total} answered.`, `${S.answered} av ${S.total} besvarade.`)];
   if (checked) parts.push(tr(`${S.right} of ${S.keyed} right.`, `${S.right} av ${S.keyed} rätt.`));
-  for (const r of S.rows) parts.push(`${r.n}: ${r.a == null ? tr('no answer', 'inget svar') : ansText(R, r.n - 1, r.a)}` +
+  for (const r of S.rows) parts.push(`${r.n}: ${r.a == null ? tr('no answer', 'inget svar') : sayAns(R, r.n - 1, r.a)}` +
     (checked && r.ok != null ? ', ' + (r.ok ? tr('right', 'rätt') : tr('wrong', 'fel')) : '') + '.' +
     (r.c ? ' ' + tr('Comment: ', 'Kommentar: ') + r.c : ''));
   wbSpeak(parts.join(' '));
