@@ -166,6 +166,8 @@ details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px
 .posted .t{font-weight:800;font-size:14.5px}
 .posted .d{font-size:12px;color:var(--dim)}
 .posted.on{border-color:var(--accent);background:var(--accent-soft)}
+.posted .keep{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--ink);vertical-align:1px}
+#archList{display:flex;flex-direction:column;gap:5px;margin-top:6px}
 #btnFacit[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
 .hint{font-size:11.5px;color:var(--dim)}
 /* the summary */
@@ -384,14 +386,20 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
         <label class="chk"><input type="checkbox" id="optSpeak" checked> <span data-en="Read aloud">Läs upp</span></label>
       </details>
       <span class="optHead" id="postedHead" data-en="Ready forms">Färdiga formulär</span>
-      <span class="hint" data-en="The five latest forms posted for everyone, the newest first: a quiz with a key, or an evaluation without one.">De fem senaste formulären som postats till alla, det nyaste först: ett quiz med facit eller en utvärdering utan.</span>
+      <span class="hint" data-en="The forms posted for everyone, the newest first: a quiz with a key, or an evaluation without one. Each person's five latest are here, and the ones marked behåll.">Formulären som postats till alla, det nyaste först: ett quiz med facit eller en utvärdering utan. Var och ens fem senaste finns här, och de som är märkta behåll.</span>
       <div id="postedList" role="group" aria-labelledby="postedHead"></div>
       <span class="hint" id="postedNote" aria-live="polite"></span>
       <button id="btnPosted" class="quiet"><span data-en="Fetch it again">Hämta igen</span></button>
+      <details id="archSec" class="sec">
+        <summary data-en="Older forms">Äldre formulär</summary>
+        <span class="hint" data-en="Replaced or older than a person's five latest. Nothing is deleted: they can be started here too.">Ersatta, eller äldre än någons fem senaste. Inget raderas: de går att börja på här också.</span>
+        <div id="archList" role="group" aria-label="Äldre formulär" data-en-aria="Older forms"></div>
+        <span class="hint" id="archNote" aria-live="polite"></span>
+      </details>
       <span class="optHead" data-en="Sharing the form">Dela formuläret</span>
       <button id="btnOpenPost" class="quiet" aria-expanded="false" aria-controls="pPost"><span data-en="Post the form for everyone…">Posta formuläret till alla…</span></button>
     <div id="pPost" role="region" aria-label="Posta formuläret" data-en-aria="Post the form" hidden>
-      <span class="hint" data-en="Everyone who opens Svara is offered the form. The five latest are kept to choose from; a sixth takes the oldest away.">Alla som öppnar Svara erbjuds formuläret. De fem senaste finns kvar att välja på; ett sjätte tar bort det äldsta.</span>
+      <span class="hint" data-en="Everyone who opens Svara is offered the form. Your five latest are kept; a sixth moves your oldest to Older forms, and the same title as one of yours replaces it. Mark a form behåll on GitHub to keep it.">Alla som öppnar Svara erbjuds formuläret. Dina fem senaste finns kvar; ett sjätte flyttar ditt äldsta till Äldre formulär, och samma titel som ett av dina ersätter det. Märk ett formulär behåll på GitHub för att ha kvar det.</span>
       <label><span data-en="Send the answers to (mail, optional)">Skicka svaren till (e-post, frivilligt)</span>
         <input id="postTo" type="email" maxlength="120" autocomplete="off" placeholder="utvardering@skolan.se" data-en-ph="evaluation@school.org"></label>
       <span class="hint" data-en="Those who answer get a button that sends you the answers. The address is shown to everyone: use one that may be public.">De som svarar får en knapp som skickar svaren till dig. Adressen syns för alla: använd en som får vara offentlig.</span>
@@ -883,7 +891,7 @@ function tallyText(T, title, words = { answers: 'svar', none: 'inget svar', from
   return lines.join('\n');
 }
 // only rows posted by the repository's own people are offered
-const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'], POSTED_MAX = 5;
+const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'], POSTED_MAX = 40, KEEP_LABEL = 'behåll';
 function postedRows(issues) {
   const out = [];
   for (const i of Array.isArray(issues) ? issues : []) {
@@ -891,9 +899,11 @@ function postedRows(issues) {
     const p = parsePosted(i.title, i.body);
     if (!p) continue;
     p.R.src = i.number;
-    out.push({ n: i.number, title: p.R.title || ('#' + i.number), date: String(i.created_at || '').slice(0, 10), R: p.R });
+    const keep = Array.isArray(i.labels) && i.labels.some(l => (l && typeof l === 'object' ? l.name : l) === KEEP_LABEL);
+    out.push({ n: i.number, title: p.R.title || ('#' + i.number), date: String(i.created_at || '').slice(0, 10), keep, R: p.R });
   }
-  // the five newest to choose from (2026-12-17): a sixth closes the oldest (.github/workflows/facitrad.yml)
+  /* every open form, the newest first (2026-12-18): each person keeps five, and the ones marked
+     "behåll" stay (.github/workflows/facitrad.yml); closed ones are under Äldre formulär */
   return out.sort((x, y) => y.n - x.n).slice(0, POSTED_MAX);
 }
 /* ---- end of the answer row ---- */
@@ -1319,6 +1329,9 @@ const POSTED_URL = 'https://api.github.com/repos/logopedhakan/Blissverktyg/issue
 const POSTED_KEY = 'wb-svara-facitrader';
 let posted = null;
 const POSTED_FRESH = 10 * 60 * 1000;
+// what is kept of an issue on this computer
+const slim = (i) => ({ number: i.number, title: i.title, body: i.body, created_at: i.created_at, author_association: i.author_association,
+  pull_request: i.pull_request, labels: Array.isArray(i.labels) ? i.labels.map(l => (l && typeof l === 'object' ? l.name : l)) : [] });
 async function loadPosted(force) {
   posted = posted || [];
   let note = '';
@@ -1335,7 +1348,7 @@ async function loadPosted(force) {
     if (!r.ok) throw new Error(String(r.status));
     const js = await r.json();
     posted = postedRows(js);
-    try { localStorage.setItem(POSTED_KEY, JSON.stringify(js.map(i => ({ number: i.number, title: i.title, body: i.body, created_at: i.created_at, author_association: i.author_association, pull_request: i.pull_request }))));
+    try { localStorage.setItem(POSTED_KEY, JSON.stringify(js.map(slim)));
       localStorage.setItem(POSTED_KEY + '-tid', String(Date.now())); } catch (_) {}
   } catch (_) {
     try { posted = postedRows(JSON.parse(localStorage.getItem(POSTED_KEY) || '[]')); } catch (_) { posted = []; }
@@ -1344,21 +1357,57 @@ async function loadPosted(force) {
   renderPosted(note);
   return posted;
 }
+function postedBtn(it) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'posted'; b.dataset.n = it.n;
+  const kind = it.R.q.some(q => q.k != null) ? tr('quiz', 'quiz') : tr('evaluation', 'utvärdering');
+  b.innerHTML = `<span class="t">${esc(it.title)}${it.keep ? ` <span class="keep">${tr('kept', 'behålls')}</span>` : ''}</span>` +
+    `<span class="d">${kind} · ${it.R.count} ${tr('questions', 'frågor')} · ${esc(tplName(it.R.tpl))} · ${esc(it.date)}</span>`;
+  b.onclick = () => usePosted(it);
+  return b;
+}
 function renderPosted(note) {
   const box = $('postedList');
   box.innerHTML = '';
-  for (const it of posted || []) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'posted'; b.dataset.n = it.n;
-    const kind = it.R.q.some(q => q.k != null) ? tr('quiz', 'quiz') : tr('evaluation', 'utvärdering');
-    b.innerHTML = `<span class="t">${esc(it.title)}</span><span class="d">${kind} · ${it.R.count} ${tr('questions', 'frågor')} · ${esc(tplName(it.R.tpl))} · ${esc(it.date)}</span>`;
-    b.onclick = () => usePosted(it);
-    box.append(b);
-  }
+  for (const it of posted || []) box.append(postedBtn(it));
   renderPanel();
   $('postedNote').textContent = note || (posted && posted.length ? '' : tr('No form posted yet.', 'Inget formulär postat ännu.'));
   offerNew();
 }
+/* Äldre formulär (2026-12-18): the closed forms, fetched when the list is opened — nothing posted
+   is lost; one can start them as the open ones */
+const ARCH_URL = 'https://api.github.com/repos/logopedhakan/Blissverktyg/issues?labels=facitrad&state=closed&per_page=30&sort=created&direction=desc';
+const ARCH_KEY = 'wb-svara-arkiv';
+let arch = null;
+async function loadArchive(force) {
+  let at = 0, note = '';
+  try { at = +localStorage.getItem(ARCH_KEY + '-tid') || 0; } catch (_) {}
+  if (!force && Date.now() - at < POSTED_FRESH) {
+    try { arch = postedRows(JSON.parse(localStorage.getItem(ARCH_KEY) || '[]')); renderArchive(''); return arch; } catch (_) {}
+  }
+  $('archNote').textContent = tr('Fetching the older forms…', 'Hämtar de äldre formulären…');
+  try {
+    const r = await fetch(ARCH_URL, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!r.ok) throw new Error(String(r.status));
+    const js = await r.json();
+    arch = postedRows(js);
+    try { localStorage.setItem(ARCH_KEY, JSON.stringify(js.map(slim))); localStorage.setItem(ARCH_KEY + '-tid', String(Date.now())); } catch (_) {}
+  } catch (_) {
+    try { arch = postedRows(JSON.parse(localStorage.getItem(ARCH_KEY) || '[]')); } catch (_) { arch = []; }
+    note = tr('The list could not be fetched now; these are the ones fetched last.', 'Listan gick inte att hämta nu; det här är de som hämtades senast.');
+  }
+  renderArchive(note);
+  return arch;
+}
+function renderArchive(note) {
+  const box = $('archList');
+  box.innerHTML = '';
+  for (const it of arch || []) box.append(postedBtn(it));
+  for (const b of box.children) b.classList.toggle('on', +b.dataset.n === R.src);
+  $('archNote').textContent = note || (arch && arch.length ? '' : tr('No older forms.', 'Inga äldre formulär.'));
+}
+$('archSec').addEventListener('toggle', () => { if ($('archSec').open && !arch) loadArchive(); });
+
 /* a row posted that this person has not started: a bar over the row with Start and Cancel (Senare before 2026-12-17); Cancel keeps the form one is at and does not offer that one again */
 const LATER_KEY = 'wb-svara-senare';
 function offerNew() {
@@ -1813,7 +1862,12 @@ loadPosted();
   const want = +(new URLSearchParams(location.search).get('facit') || 0);
   if (Number.isInteger(want) && want > 0 && R.src !== want) loadPosted(true).then(list => {
     const it = list.find(x => x.n === want);
-    if (it) usePosted(it); else say(tr(`There is no posted form number ${want}.`, `Det finns inget postat formulär nummer ${want}.`), 'bad');
+    if (it) { usePosted(it); return; }
+    loadArchive(true).then(old => {
+      const o = old.find(x => x.n === want);
+      if (o) { usePosted(o); return; }
+      say(tr(`There is no posted form number ${want}.`, `Det finns inget postat formulär nummer ${want}.`), 'bad');
+    });
   });
 }
 
