@@ -666,8 +666,17 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('switch: the stick setting is kept', S.config.stick, false);
   const X = '<img src=x onerror=alert(1)>';
   check('switch: a bad stored setting is dropped, never markup', JSON.stringify(load({ step: { key: X + X + X }, confirm: { pad: 'button', i: -1 }, back: { pad: 'axis', i: 0, dir: 2 }, junk: 1 }).S.config),
-    JSON.stringify({ stick: true }));
-  check('switch: nothing stored, nothing learned', JSON.stringify(load().S.config), JSON.stringify({ stick: true }));
+    JSON.stringify({ stick: true, groups: true }));
+  check('switch: nothing stored, nothing learned', JSON.stringify(load().S.config), JSON.stringify({ stick: true, groups: true }));
+  // the parts first (2026-12-18): on unless turned off, and kept when the switches are forgotten
+  check('switch: stepping in parts first is kept off when turned off, also after forgetting the switches',
+    (() => { const { S: G } = load({ groups: false }); const a = G.config.groups; G.forget(); return [a, G.config.groups]; })(), [false, false]);
+  check('switch: the parts are the top bar, the work area and the panel; the settings page can turn it off', (() => {
+    const sw = read('js/shared/switch.js'), set = read('installningar.html');
+    return [/const GROUP_SEL = 'body > header, main > \*, body > aside, \[data-wb-group\]'/.test(sw), /T\('⤴ Back out to the parts', '⤴ Tillbaka ut till delarna'\)/.test(sw),
+      /SW\.setGroups\(\$\('optGroups'\)\.checked\)/.test(set), /row\.setAttribute\('data-wb-group', ''\)/.test(read('former.html')),
+      /<div id="palette" data-wb-group/.test(read('gissa.html')), /<div id="cards" aria-label="Verktygen">/.test(read('start.html'))];
+  })(), [true, true, true, true, true, true]);
   check('switch: keys are heard before the page, keyups too', Object.keys(load().handlers).sort(), ['gamepadconnected', 'gamepaddisconnected', 'keydown', 'keyup', 'storage']);
   // in every part, and in the app offline
   const parts = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'start.html'];

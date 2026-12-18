@@ -296,6 +296,9 @@ function buildPalette() {
     pal.appendChild(head);
     const row = document.createElement('div');
     row.className = 'famrow';
+    // a switch steps to the family's forms as one part, and goes in for one form (2026-12-18)
+    row.setAttribute('data-wb-group', '');
+    row.setAttribute('aria-label', tr('The forms of family ', 'Formerna i familj ') + fam);
     for (const sub of byFam.get(fam).sort((a, b) => a - b)) {
       const key = fam + sub;
       const chip = document.createElement('div');

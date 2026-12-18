@@ -240,6 +240,9 @@ function applyLang() {
   const setL = sv ? 'Inställningar' : 'Settings';
   $('btnSettings').title = setL; $('btnSettings').setAttribute('aria-label', setL);
   $('wSettings').title = setL; $('wSettings').setAttribute('aria-label', setL);
+  // the parts a switch steps through (js/shared/switch.js, 2026-12-18)
+  for (const [id, en, svL] of [['wTools', 'Save, share and send', 'Spara, dela och skicka'], ['edTools', 'Tools', 'Verktyg'],
+    ['palette', 'The shapes to draw with', 'Formerna att rita med']]) if ($(id)) $(id).setAttribute('aria-label', sv ? svL : en);
   $('settingsDlg').setAttribute('aria-label', setL); $('setTabs').setAttribute('aria-label', setL);
   const addL = sv ? 'Lägg till de markerade symbolerna i meningen' : 'Append the selected symbols to the sentence';
   $('wAddA').title = addL; $('wAddB').title = addL;

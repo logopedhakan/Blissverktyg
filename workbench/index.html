@@ -473,7 +473,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
     <div id="wPreviewWrap"><div id="wPreview"></div></div>
     <!-- the tools under the page, in named groups (2026-11-26): the small visible
          name is for the eye, the group's aria-label for a screen reader -->
-    <div id="wTools">
+    <div id="wTools" data-wb-group aria-label="Save, share and send">
       <div class="tGroup" id="wgDoc" role="group" aria-label="Document">
         <span class="tLbl" id="wgDocL" aria-hidden="true">Document</span>
         <div class="tBtns">
@@ -540,7 +540,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
     <!-- Toolbar ABOVE the canvas (PeO, 2026-08-25): tab order runs
          meta -> tools -> canvas shapes -> palette, so moving between the
          shapes and the palette never crosses the whole toolbar. -->
-    <div id="edTools">
+    <div id="edTools" data-wb-group aria-label="Tools">
       <!-- embed mode hides the header, so "open in editor" needs a way back (Håkan, 2026-09-24) -->
       <button id="edBackWrite">← Write</button>
       <span class="sep" id="edBackSep"></span>
@@ -565,7 +565,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
       <span id="hint">drag shapes in · Shift = fine grid</span>
     </div>
     <div id="stageWrap"><svg id="stage" tabindex="0" aria-label="Editing canvas"></svg></div>
-    <div id="palette">
+    <div id="palette" data-wb-group aria-label="The shapes to draw with">
       <div id="famRow" role="tablist" aria-label="Shape families"></div>
       <div id="variantRow"></div>
     </div>
