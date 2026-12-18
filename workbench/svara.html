@@ -99,6 +99,7 @@ header .tools{display:flex;gap:8px}
 header .tools button{display:inline-flex;align-items:center;gap:6px;font-weight:700}
 header .tools button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
 #btnEditQ{min-height:36px;padding:4px 12px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+#btnEditQ[hidden]{display:none}
 .qStep{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qStep button{min-height:var(--target,44px);font-size:24px;font-weight:700}
 #thisQ{display:flex;flex-direction:column;gap:6px;margin:4px 0 0;padding:8px 10px 10px;border:2px solid var(--line);border-radius:12px;min-width:0}
@@ -913,7 +914,8 @@ try { R = loadRow(JSON.parse(localStorage.getItem(STORE) || 'null')); } catch (_
 if (!R) R = newRow(13, '1x2');
 let facitMode = false, autoT = null;
 // the panel open (making the form) or closed (only answering)
-let sideOpen = true;
+// closed from the start (2026-12-18): whoever only answers never needs it; Frågan and Formuläret open it
+let sideOpen = false;
 /* the size of the symbols and of the text, on this computer (2026-12-17): 60 % to 200 % */
 const SIZE_MIN = 0.6, SIZE_MAX = 2, size = { sym: 1, txt: 1 };
 const sizeOk = (v) => Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round((+v || 1) * 10) / 10));
@@ -1373,6 +1375,8 @@ function usePosted(it) {
   R = loadRow(JSON.parse(JSON.stringify(it.R)));
   facitMode = false; again = null;
   $('newRowBar').hidden = true;
+  // a shared form is answered: the panel for making forms goes away
+  sideOpen = false; renderSideBtns();
   render();
   const keyed = R.q.some(q => q.k != null);
   say(tr(`${it.title}: ${R.count} questions, answered with ${tplName(R.tpl)}.`, `${it.title}: ${R.count} frågor som besvaras med ${tplName(R.tpl)}.`) + ' ' +
@@ -1403,6 +1407,8 @@ const tabs = wbTabs(document.querySelector('#side .wbTabs'), { key: 'wb-svara-ta
    already open there; Ändra at the question opens Frågan with the text to write */
 function renderSideBtns() {
   $('main').classList.toggle('noSide', !sideOpen);
+  // Ändra at the question belongs to making the form: only with the panel open
+  $('btnEditQ').hidden = !sideOpen;
   $('btnSideQ').setAttribute('aria-pressed', String(sideOpen && curTab === 'tabQ'));
   $('btnSideForm').setAttribute('aria-pressed', String(sideOpen && curTab === 'tabRow'));
 }
