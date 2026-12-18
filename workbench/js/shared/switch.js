@@ -36,7 +36,8 @@ const wbSwitch = (() => {
     return null;
   }
   function clean(o) {
-    const out = { stick: !(o && o.stick === false) };
+    // groups: step through the parts of the page first (2026-12-18), on unless turned off
+    const out = { stick: !(o && o.stick === false), groups: !(o && o.groups === false) };
     for (const r of ROLES) { const v = cleanInput(o && o[r]); if (v) out[r] = v; }
     return out;
   }
@@ -76,12 +77,111 @@ const wbSwitch = (() => {
   // without it the stepping stood still on a folded part's heading (2026-11-26)
   const shown = (el) => !el.disabled && el.tabIndex >= 0 && !el.closest('[inert]') && el.getClientRects().length > 0 &&
     getComputedStyle(el).visibility !== 'hidden' && (!el.checkVisibility || el.checkVisibility());
+  /* ---- the parts first (2026-12-18) ----
+     A page with many buttons is stepped through part by part: first the parts — the top bar
+     with Start, the work area, the panel with the choices — and a press goes into one. In a
+     part its buttons come one by one, and last the part itself again: a press there goes back
+     out to the parts. A part can hold parts of its own ([data-wb-group]). A part with a single
+     button is that button. The page's own stops (wbSwitch.scope) are what its part steps
+     through, and stepping starts there; an open dialog keeps its own stops. */
+  const GROUP_SEL = 'body > header, main > *, body > aside, [data-wb-group]';
+  const GROUP_MIN = 10;                             // fewer stops than this: one after the other
+  let inGroup = null;                               // the part stepped in now (null: the parts)
+  const groupOf = (el) => {
+    for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement)
+      if (p.matches(GROUP_SEL)) return p;
+    return null;
+  };
+  const isGroup = (el) => !!el && el.classList && el.classList.contains('wbGrp');
+  /** What is stepped through in a part (null: the page): its parts and its own buttons. */
+  function childrenOf(g, items) {
+    const out = [];
+    for (const el of items) {
+      let c = el, p = groupOf(c);
+      while (p && p !== g) { c = p; p = groupOf(p); }
+      if (p === g && !out.includes(c)) out.push(c);
+    }
+    // a part with one button is that button
+    return out.map(c => (items.includes(c) ? c : (() => { const own = items.filter(el => c.contains(el)); return own.length === 1 ? own[0] : c; })()));
+  }
   function stops() {
     const s = api.scope ? api.scope() : null;
-    if (s) return (Array.isArray(s) ? s : [...s.querySelectorAll(FOCUSABLE)]).filter(el => el && shown(el));
+    const scoped = s ? (Array.isArray(s) ? s : [...s.querySelectorAll(FOCUSABLE)]).filter(el => el && shown(el)) : null;
     let root = document;
     try { root = [...document.querySelectorAll('dialog[open]')].filter(d => d.matches(':modal')).pop() || document; } catch (_) {}
-    return [...root.querySelectorAll(FOCUSABLE)].filter(shown);
+    if (root !== document) { inGroup = null; return scoped || [...root.querySelectorAll(FOCUSABLE)].filter(shown); }
+    // the foot of the page (links out) is left to Tab when stepping in parts
+    const all = [...document.querySelectorAll(FOCUSABLE)].filter(shown);
+    // the page's own stops in no part (a show on the whole screen): as they are
+    const home = scoped && scoped.length ? groupOf(scoped[0]) : null;
+    if (!cfg.groups || all.length < GROUP_MIN || (scoped && !home)) { inGroup = null; return scoped || all; }
+    // every stop, but in the page's own part only the ones it steps through
+    const items = (home ? all.filter(el => !home.contains(el) || scoped.includes(el)) : all).filter(el => !el.closest('body > footer'));
+    const level = (g) => { const c = childrenOf(g, items); return g ? c.concat(g) : c; };
+    let top = childrenOf(null, items);
+    // one part only: that part is the page
+    const base = top.length === 1 && !items.includes(top[0]) ? top[0] : null;
+    if (inGroup && (!document.contains(inGroup) || !items.some(el => inGroup.contains(el)))) inGroup = null;
+    // follow the focus: where it is now is the part being stepped in
+    const a = document.activeElement;
+    if (a && a !== document.body && !(isGroup(a) && a === inGroup)) {
+      if (items.includes(a) || isGroup(a)) {
+        // the outermost part that steps to it (a part with one button is that button, a level up)
+        let found, g = groupOf(a);
+        for (;;) { if (childrenOf(g, items).includes(a)) found = g; if (!g) break; g = groupOf(g); }
+        if (found !== undefined) inGroup = found;
+      }
+    } else if (!a || a === document.body) inGroup = home || base;
+    if (!inGroup && base) inGroup = base;
+    return inGroup === base && base ? childrenOf(base, items) : level(inGroup);
+  }
+  /** The name of a part, for its tag: its label, its first heading, or what it is. */
+  function groupName(g) {
+    if (g.matches('body > header')) return T('Top bar: Start and the buttons', 'Sidhuvudet: Start och knapparna');
+    const lab = g.getAttribute('aria-label') || '';
+    if (lab) return lab;
+    // its own heading — not one inside a button or a link (a card's name)
+    const h = [...g.querySelectorAll('h1,h2,h3,legend,.optHead,[role=heading]')].find(x => !x.closest('a[href],button'));
+    const ht = h ? (h.innerText || '').trim().replace(/\s+/g, ' ') : '';
+    if (ht) return ht.slice(0, 40);
+    if (g.matches('body > aside')) return T('The panel', 'Panelen');
+    return T('The work area', 'Arbetsytan');
+  }
+  // the tag on a part in focus: what it is, and that a press goes in — or back out
+  let tag = null;
+  function showTag(g) {
+    if (!tag) {
+      tag = document.createElement('div');
+      tag.id = 'wbGrpTag'; tag.setAttribute('aria-hidden', 'true');
+      const st = document.createElement('style');
+      st.textContent = '.wbGrp.wbGrpOn{outline:5px solid var(--accent,#28558C) !important;outline-offset:-5px !important;' +
+        'box-shadow:inset 0 0 0 9999px color-mix(in srgb,var(--accent,#28558C) 8%,transparent) !important}' +
+        'html.wb-strong .wbGrp.wbGrpOn{outline-color:#FFD400 !important}' +
+        '#wbGrpTag{position:fixed;z-index:2147482998;pointer-events:none;font:700 17px system-ui,sans-serif;padding:6px 14px;border-radius:12px;' +
+        'background:var(--accent,#28558C);color:var(--on-accent,#fff);box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:80vw}' +
+        '#wbGrpTag[hidden]{display:none}';
+      document.head.appendChild(st);
+      document.body.appendChild(tag);
+    }
+    const r = g.getBoundingClientRect();
+    tag.textContent = g === inGroup ? T('⤴ Back out to the parts', '⤴ Tillbaka ut till delarna') : '▸ ' + groupName(g);
+    tag.hidden = false;
+    tag.style.left = Math.max(6, Math.min(innerWidth - 260, r.left + 8)) + 'px';
+    tag.style.top = Math.max(6, Math.min(innerHeight - 44, r.top + 8)) + 'px';
+  }
+  // marked with a class, not :focus — the ring shows also when another window has the focus
+  if (typeof document !== 'undefined') document.addEventListener('focusout', (ev) => {
+    if (tag) tag.hidden = true;
+    if (ev.target && ev.target.classList) ev.target.classList.remove('wbGrpOn');
+  });
+  function focusStop(el) {
+    if (!el.matches(FOCUSABLE) || el.tabIndex < 0) {
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      el.classList.add('wbGrp');
+    }
+    el.focus({ preventScroll: true });
+    if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (isGroup(el)) { el.classList.add('wbGrpOn'); showTag(el); }
   }
   function move(d) {
     const list = stops();
@@ -89,12 +189,25 @@ const wbSwitch = (() => {
     const a = document.activeElement;
     const i = list.findIndex(el => el === a || el.contains(a));
     const el = list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length];
-    el.focus();
-    if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    focusStop(el);
   }
   function press() {
     const el = document.activeElement;
     if (!el || el === document.body || el === document.documentElement) { move(1); return; }
+    // a part: go in (to its first stop), or — the last stop in it — back out to the parts
+    if (isGroup(el)) {
+      if (el === inGroup) {
+        let g = groupOf(el);
+        inGroup = g;
+        el.blur(); focusStop(el);
+        if (styr()) styr().say(T('Back at the parts', 'Tillbaka vid delarna'));
+        return;
+      }
+      inGroup = el;
+      const list = stops();
+      if (list.length && list[0] !== el) focusStop(list[0]);
+      return;
+    }
     if (el.tagName === 'SELECT') { try { el.showPicker(); } catch (_) {} return; }
     if (typing(el)) return;
     el.click();                                     // detail 0: as from a key or a switch
@@ -168,8 +281,9 @@ const wbSwitch = (() => {
     if (x) cfg[role] = cleanInput(x); else delete cfg[role];
     save();
   }
-  function forget() { cfg = clean({ stick: cfg.stick }); save(); }
+  function forget() { cfg = clean({ stick: cfg.stick, groups: cfg.groups }); save(); }
   function setStick(on) { cfg.stick = !!on; save(); }
+  function setGroups(on) { cfg.groups = !!on; save(); }
 
   /* ---- keys ---- */
   addEventListener('keydown', (ev) => {
@@ -250,7 +364,7 @@ const wbSwitch = (() => {
   function open() { if (styr()) styr().open(); }
 
   const api = { open, nameOf, clean, get config() { return cfg; }, scope: null, hook: null,
-    ROLES, ROLE_NAME, capture, cancelCapture, setRole, forget, setStick, padName, onPadChange: (f) => padListeners.push(f),
+    ROLES, ROLE_NAME, capture, cancelCapture, setRole, forget, setStick, setGroups, padName, onPadChange: (f) => padListeners.push(f),
     native, typesChar, move, press };
   return api;
 })();
