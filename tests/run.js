@@ -1068,6 +1068,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   })(), [true, true, true, true, true]);
   check('svara: a form just posted is fetched again on coming back from GitHub, past the ten-minute list',
     [/postedAt = Date\.now\(\);/.test(page), /document\.addEventListener\('visibilitychange', \(\) => \{\n  if \(document\.hidden \|\| !postedAt[^\n]*\n  refetchedAt = Date\.now\(\);\n  loadPosted\(true\);/.test(page)], [true, true]);
+  check('svara: the panel for making forms is closed from the start and when a shared form is started; Ändra only with it open',
+    [/let sideOpen = false;/.test(page), /sideOpen = false; renderSideBtns\(\);\n  render\(\);\n  const keyed/.test(page), /\$\('btnEditQ'\)\.hidden = !sideOpen;/.test(page), /#btnEditQ\[hidden\]\{display:none\}/.test(page)], [true, true, true, true]);
   check('svara: a low window (half the screen) scrolls, and the answers and the free-text box keep their room',
     [/@media \(max-height:620px\) and \(min-width:761px\)\{\n  body\{height:auto;min-height:100vh\}/.test(page), /#answers\{flex:none;height:clamp\(130px,52vh,240px\)\}/.test(page),
      /#freeBox,#cmtBox\{flex:none;max-height:none;overflow:visible\}/.test(page)], [true, true, true]);
