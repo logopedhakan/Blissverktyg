@@ -1549,9 +1549,18 @@ $('btnPost').onclick = () => {
   };
   if (p.error) { say(why[p.error], 'bad'); if (p.error === 'title') openSide('tabRow', $('postTitle')); return; }
   window.open(p.url, '_blank', 'noopener');
+  postedAt = Date.now();
   say(tr('GitHub is opened with the form. Press Create there; the form is then shown to everyone, with the four before it.',
          'GitHub öppnas med formuläret. Tryck på Create där; sedan visas formuläret för alla, tillsammans med de fyra före.'), 'good');
 };
+/* just posted (2026-12-17): the list kept for ten minutes does not have the new form yet, so it is
+   fetched again on coming back from GitHub — for half an hour, at most every half minute */
+let postedAt = 0, refetchedAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !postedAt || Date.now() - postedAt > 30 * 60 * 1000 || Date.now() - refetchedAt < 30 * 1000) return;
+  refetchedAt = Date.now();
+  loadPosted(true);
+});
 
 /* ---- the row ---- */
 // writing a free-text answer: kept as it is written, drawn in Bliss when the writing pauses
