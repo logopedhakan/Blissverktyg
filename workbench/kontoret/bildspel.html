@@ -37,6 +37,17 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .slide.s .tx{font-size:3.4cqw}.slide.m .tx{font-size:4.6cqw}.slide.l .tx{font-size:6cqw}.slide.xl .tx{font-size:8cqw}
 .slide.text.s .tx{font-size:4.6cqw}.slide.text.m .tx{font-size:6.2cqw}.slide.text.l .tx{font-size:8cqw}.slide.text.xl .tx{font-size:10.5cqw}
 .slide .tx mark{background:#FFE066;color:#111;border-radius:.4cqw;box-shadow:0 0 0 .4cqw #FFE066}
+/* on the stage the text is written right on the slide: a text field that looks like the
+   slide's own text (same place, size, colour and thickness), with a dashed edge while you write */
+.slide textarea.tx{display:block;width:100%;min-height:1.25em;margin:0;padding:0;border:0;border-radius:.6cqw;
+  background:transparent;color:inherit;font-family:inherit;line-height:inherit;letter-spacing:inherit;resize:none;
+  outline:.3cqw dashed transparent;outline-offset:.9cqw;cursor:text}
+#stageBox .slide textarea.tx{overflow-y:auto}
+.slide textarea.tx:hover{outline-color:color-mix(in srgb,currentColor 35%,transparent)}
+.slide textarea.tx:focus{outline-color:currentColor}
+.slide textarea.tx::placeholder{color:inherit;opacity:.45}
+.slide.text textarea.tx{flex:1 1 0}
+.hint{margin:0;font-size:14.5px;line-height:1.4;color:var(--dim)}
 /* the list of slides */
 #list{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;padding:3px 6px 3px 3px}
 .thumb{display:flex;gap:6px;align-items:flex-start;padding:4px;border-radius:10px;border:2px solid transparent;background:transparent;min-height:0;text-align:left}
@@ -55,7 +66,6 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 #side{display:flex;flex-direction:column;gap:8px;min-height:0}
 #panels{flex:1;min-height:0;overflow-y:auto;padding:2px}
 .pane{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r2);padding:12px}
-.pane textarea{width:100%;min-height:120px;font-size:19px;resize:vertical}
 .lbl{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600}
 .lbl .ic svg{width:20px;height:20px}
 .btnRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -150,8 +160,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
     </div>
     <div id="panels">
       <div id="pContent" class="pane" role="tabpanel" aria-labelledby="tabContent">
-        <label class="lbl" for="txt"><span class="ic" data-ic="text"></span><span data-en="Text">Text</span></label>
-        <textarea id="txt" spellcheck="true" placeholder="Skriv sidans text…" data-en-ph="Write the slide's text…"></textarea>
+        <p class="hint" data-en="Write the text right on the slide: click where it says “Write here…”.">Skriv texten direkt på sidan: klicka där det står ”Skriv här…”.</p>
         <span class="lbl"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span>
         <div class="btnRow">
           <button id="btnImg" type="button" class="kb" data-ic="picture" data-en="Choose"><span class="w">Välj bild</span></button>
@@ -242,7 +251,7 @@ function autosave() {
 }
 
 /* ---- drawing a slide ---- */
-function slideEl(s, i, { marks } = {}) {
+function slideEl(s, i, { marks, edit } = {}) {
   const el = document.createElement('div');
   el.className = `slide ${s.layout} ${s.size}` + (show.format === '4:3' ? ' f43' : '');
   el.style.background = s.bg; el.style.color = B.inkFor(s.bg);
@@ -256,13 +265,22 @@ function slideEl(s, i, { marks } = {}) {
     else im.innerHTML = ktIcon('picture', 48);
     inner.appendChild(im);
   }
-  if (s.layout !== 'pic' && (s.text || !marks)) {
+  if (s.layout !== 'pic' && edit) {
+    const tx = document.createElement('textarea');
+    tx.id = 'txt'; tx.className = 'tx'; tx.rows = 1; tx.maxLength = 2000; tx.spellcheck = true;
+    tx.value = s.text;
+    tx.placeholder = ktT('Skriv här…', 'Write here…');
+    tx.setAttribute('aria-label', ktT(`Text på sida ${i + 1}`, `Text on slide ${i + 1}`));
+    ktWeight(tx, s.weight);
+    inner.appendChild(tx);
+  } else if (s.layout !== 'pic' && (s.text || !marks)) {
     const tx = document.createElement('div');
     tx.className = 'tx';
     tx.textContent = s.text;
     ktWeight(tx, s.weight);
     inner.appendChild(tx);
   }
+  if (edit) return el;
   el.setAttribute('role', 'img');
   el.setAttribute('aria-label', ktT(`Sida ${i + 1}: `, `Slide ${i + 1}: `) + (B.spoken(s) || ktT('ingen text', 'no text')));
   return el;
@@ -283,18 +301,32 @@ function renderList() {
   const at = list.children[cur];
   if (at) at.scrollIntoView({ block: 'nearest' });
 }
+let reading = false;                  // while the slide is read aloud, the stage shows the text with the word marked
 function renderStage() {
-  const box = $('stageBox'); box.innerHTML = '';
-  box.appendChild(slideEl(show.slides[cur], cur));
-  // the slide as big as the stage allows, in its own shape
-  const st = $('stage'), [fw, fh] = B.FORMATS[show.format];
+  const box = $('stageBox'), t = $('txt');
+  // the text field is made anew: keep the cursor where it was
+  const was = t && document.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
+  box.innerHTML = '';
+  box.appendChild(slideEl(show.slides[cur], cur, { edit: !reading }));
+  sizeStage();
+  if (was && $('txt')) { $('txt').focus(); $('txt').setSelectionRange(...was); }
+  $('pos').textContent = ktT(`Sida ${cur + 1} av ${show.slides.length}`, `Slide ${cur + 1} of ${show.slides.length}`);
+}
+// the slide as big as the stage allows, in its own shape; the text field as high as its text
+function sizeStage() {
+  const box = $('stageBox'), st = $('stage'), [fw, fh] = B.FORMATS[show.format];
   const w = Math.min(st.clientWidth - 28, (st.clientHeight - 28) * fw / fh);
   box.style.width = Math.max(120, w) + 'px';
-  $('pos').textContent = ktT(`Sida ${cur + 1} av ${show.slides.length}`, `Slide ${cur + 1} of ${show.slides.length}`);
+  grow();
+}
+function grow() {
+  const t = $('txt');
+  if (!t) return;
+  t.style.height = 'auto';
+  t.style.height = t.scrollHeight + 'px';
 }
 function renderOptions() {
   const s = show.slides[cur];
-  if (document.activeElement !== $('txt')) $('txt').value = s.text;
   for (const b of document.querySelectorAll('[data-bg]')) b.setAttribute('aria-pressed', String(b.dataset.bg === s.bg));
   for (const b of document.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed', String(b.dataset.layout === s.layout));
   for (const b of document.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', String(b.dataset.size === s.size));
@@ -308,11 +340,11 @@ function renderOptions() {
 }
 function renderAll() { renderList(); renderStage(); renderOptions(); }
 function changed() { renderAll(); autosave(); }
-function go(i) { ktTal.stop(); cur = Math.max(0, Math.min(show.slides.length - 1, i)); renderAll(); }
-new ResizeObserver(() => renderStage()).observe($('stage'));
+function go(i) { stopReading(); cur = Math.max(0, Math.min(show.slides.length - 1, i)); renderAll(); }
+new ResizeObserver(() => sizeStage()).observe($('stage'));
 
 /* ---- the slides ---- */
-$('btnAdd').onclick = () => { show.slides.splice(cur + 1, 0, B.newSlide(show.slides[cur])); cur++; changed(); $('txt').focus(); };
+$('btnAdd').onclick = () => { show.slides.splice(cur + 1, 0, B.newSlide(show.slides[cur])); cur++; changed(); if ($('txt')) $('txt').focus(); };
 $('btnDup').onclick = () => { show.slides.splice(cur + 1, 0, Object.assign({}, show.slides[cur])); cur++; changed(); };
 $('btnUp').onclick = () => { if (cur < 1) return; const s = show.slides.splice(cur, 1)[0]; show.slides.splice(--cur, 0, s); changed(); };
 $('btnDown').onclick = () => { if (cur >= show.slides.length - 1) return; const s = show.slides.splice(cur, 1)[0]; show.slides.splice(++cur, 0, s); changed(); };
@@ -326,7 +358,16 @@ $('btnDel').onclick = () => {
 };
 
 /* ---- text ---- */
-$('txt').addEventListener('input', () => { show.slides[cur].text = $('txt').value.slice(0, 2000); renderStage(); renderList(); autosave(); });
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'txt') return;
+  show.slides[cur].text = e.target.value.slice(0, 2000); grow(); renderList(); autosave();
+});
+// a click on the slide while it is read aloud: stop reading, and write
+$('stage').addEventListener('click', () => {
+  if (!reading) return;
+  stopReading(); renderStage();
+  const t = $('txt'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+});
 
 /* ---- pictures: a file, dropped on the stage, or pasted. Big pictures are made at most 1600 px ---- */
 function readImage(file) {
@@ -429,10 +470,16 @@ function markIn(box, s) {
   return (a, e) => { tx.innerHTML = ktEsc(s.text.slice(0, a)) + '<mark>' + ktEsc(s.text.slice(a, e)) + '</mark>' + ktEsc(s.text.slice(e)); };
 }
 function unmark(box, s) { const tx = box.querySelector('.tx'); if (tx) tx.textContent = s.text; }
-ktTal.button($('btnSpeak'), () => show.slides[cur].text, {
-  onword: (a, e) => markIn($('stageBox'), show.slides[cur])(a, e),
-  onend: () => unmark($('stageBox'), show.slides[cur]),
+const speakBtn = ktTal.button($('btnSpeak'), () => show.slides[cur].text, {
+  onword: (a, e) => { if (!reading) { reading = true; renderStage(); } markIn($('stageBox'), show.slides[cur])(a, e); },
+  onend: () => { if (reading) { reading = false; renderStage(); } },
 });
+// stopped some other way (another slide, a click on the slide): the button goes back to "Läs upp"
+function stopReading() {
+  ktTal.stop();
+  if (speakBtn) speakBtn.reset();
+  reading = false;
+}
 
 /* ---- the show ---- */
 let showAt = 0, autoT = null;
@@ -492,7 +539,11 @@ document.addEventListener('keydown', (e) => {
   else if (k.toLowerCase() === 'l') { e.preventDefault(); $('showSpeak').click(); }
 });
 ktTal.hotkey(() => ($('showView').hidden ? $('btnSpeak') : $('showSpeak')).click());
-ktDikt.button($('btnDict'), () => $('txt'));
+ktDikt.button($('btnDict'), () => {
+  if ($('txt')) return $('txt');
+  ktToast(ktT('Den här sidan har bara en bild. Välj en layout med text under Layout.', 'This slide has only a picture. Choose a layout with text under Layout.'), 4500);
+  return null;
+});
 
 /* ---- files: .ktbild (JSON; the pictures travel inside the file) ---- */
 $('btnSave').onclick = () => {

@@ -70,6 +70,13 @@ const KtGravyr = (() => {
     for (let h = max; h >= 2; h -= 0.5) { t.txtH = h; if (layout(t, measure, hasPic).fits) return h; }
     return 2;
   }
+  /** where the text block starts: x (its middle, or its left edge beside a picture), y its top */
+  function textAt(s, L) {
+    const cx = (L.x0 + L.x1) / 2;
+    if (!L.pic) return { x: cx, y: L.top, anchor: 'middle' };
+    if (s.place === 'left') return { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0), y: L.top + (L.h - L.textH) / 2, anchor: 'start' };
+    return { x: cx, y: L.top + s.picH + (L.rows.length ? s.gap : 0), anchor: 'middle' };
+  }
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const f2 = (n) => (Math.round(n * 100) / 100).toString();
   /** the card as an SVG; iconBody(id) → the picture's drawing on a 24-unit grid */
@@ -78,18 +85,11 @@ const KtGravyr = (() => {
     const L = layout(s, measure, !!body);
     const cx = (L.x0 + L.x1) / 2;
     let engrave = '';
-    let tx = cx, ty = L.top, anchor = 'middle';
+    const { x: tx, y: ty, anchor } = textAt(s, L);
     if (L.pic) {
       const k = s.picH / 24;
-      let px, py;
-      if (s.place === 'left') {
-        px = cx - L.w / 2; py = L.top + (L.h - s.picH) / 2;
-        tx = px + s.picH + (L.rows.length ? s.gap : 0); anchor = 'start';
-        ty = L.top + (L.h - L.textH) / 2;
-      } else {
-        px = cx - s.picH / 2; py = L.top;
-        ty = L.top + s.picH + (L.rows.length ? s.gap : 0);
-      }
+      const px = s.place === 'left' ? cx - L.w / 2 : cx - s.picH / 2;
+      const py = s.place === 'left' ? L.top + (L.h - s.picH) / 2 : L.top;
       engrave += `<g id="bild" transform="translate(${f2(px)} ${f2(py)}) scale(${(Math.round(k * 1e5) / 1e5)})" stroke-width="${f2(s.penW / k)}">${body}</g>`;
     }
     L.rows.forEach((r, i) => {
@@ -108,6 +108,6 @@ const KtGravyr = (() => {
         `<g id="skar" fill="none" stroke="#FF0000" stroke-width="0.1">${cut}</g></svg>`,
     };
   }
-  return { FONTS, FORMATS, DEFAULT, clean, rows, room, layout, fitText, svg };
+  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, room, layout, textAt, fitText, svg };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtGravyr;

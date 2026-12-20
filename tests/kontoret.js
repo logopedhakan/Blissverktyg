@@ -145,6 +145,9 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('card: made to fit (as from Skriv)', [h < 20, KtGravyr.layout(Object.assign({}, big, { txtH: h }), measure, false).fits,
     KtGravyr.layout(Object.assign({}, big, { txtH: h + 0.5 }), measure, false).fits], [true, true, false]);
   check('card: the room inside holes and margin', KtGravyr.room(KtGravyr.clean({ W: 85, H: 55, holes: ['top'], holeD: 4 })), [2, 8.5, 83, 53]);
+  { const L = KtGravyr.layout(card, measure, true);
+    check('card: where the text starts (the field on the card lies there)', [KtGravyr.textAt(card, L).anchor, KtGravyr.textAt(Object.assign({}, card, { place: 'left' }), KtGravyr.layout(Object.assign({}, card, { place: 'left' }), measure, true)).anchor,
+      Math.round(KtGravyr.textAt(card, L).y * 10) / 10 === Math.round((L.top + 20 + 3) * 10) / 10], ['middle', 'start', true]); }
   check('card: values kept within limits', [KtGravyr.clean({ W: 9999 }).W, KtGravyr.clean({ txtH: -5 }).txtH, KtGravyr.clean({ font: 'Comic' }).font], [600, 2, 'atkinson']);
 }
 
@@ -245,6 +248,9 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   // every part where you write has a Diktera button
   const parts = ['skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html'];
   check('dictation: in every part where you write', parts.filter(p => !/id="btnDict"/.test(read(p)) || !/src="js\/diktering\.js"/.test(read(p)) || !/ktDikt\.button\(/.test(read(p))), []);
+  const bild = read('bildspel.html');
+  check('engraving: the text is written on the card, not in a box at the side', [/<textarea id="txt"[^>]*wrap="off"/.test(read('gravyr.html')), /id="pText"[\s\S]*?<textarea/.test(read('gravyr.html'))], [true, false]);
+  check('slideshow: the text is written on the slide, not in a box at the side', [/<textarea/.test(bild), /createElement\('textarea'\)/.test(bild), /\{ edit: !reading \}/.test(bild)], [false, true, true]);
   check('close buttons: settings, and the booking and file dialogs', [/id="btnClose"/.test(read('installningar.html')), /id="btnBookX"/.test(read('almanacka.html')), /id="btnFileX"/.test(read('almanacka.html'))], [true, true, true]);
 }
 /* ---- 9d. The almanac on mouse-over: the times say the times, the name says the name ---- */
