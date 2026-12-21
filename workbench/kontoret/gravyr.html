@@ -55,10 +55,26 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 .seg button{min-width:0;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-color:transparent;background:transparent;font-size:14px}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 select{width:100%}
-#pics{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-#pics button{padding:0;min-height:44px;display:flex;align-items:center;justify-content:center}
-#pics button .ic svg{width:26px;height:26px}
-#pics button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px;background:var(--accent-soft)}
+/* the picture: what is chosen now, and three ways to choose */
+#picNow{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel-2);min-height:72px}
+#picNow .ph{width:56px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:8px;color:#000}
+#picNow .ph svg{width:40px;height:40px}
+#picNow .ph img{width:56px;height:56px;object-fit:contain;border-radius:8px}
+#picNow b{flex:1;min-width:0;font-size:15px}
+#picNow button{flex:none}
+.picBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.picBtns .kb{min-width:0;padding-left:2px;padding-right:2px}
+/* the dialog with the pictures */
+#picDlg{width:min(720px,94vw)}
+#picDlg h3{font-size:15.5px;margin:4px 0 8px}
+.picGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-bottom:12px}
+.picGrid button{padding:0;min-height:64px;display:flex;align-items:center;justify-content:center;position:relative}
+.picGrid button .ic svg{width:36px;height:36px}
+.picGrid button img{width:54px;height:54px;object-fit:contain;border-radius:6px;background:#fff}
+.picGrid button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px;background:var(--accent-soft)}
+/* taking a photo */
+#camDlg{width:min(680px,94vw)}
+#camVideo{display:block;width:100%;max-height:60vh;background:#000;border-radius:var(--r2)}
 .holeSides{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .holeSides button{font-size:20px}
 #btnSvg{flex:none;min-height:56px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
@@ -108,8 +124,14 @@ select{width:100%}
         <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read aloud"><span class="w">Läs upp</span></button>
       </div>
       <div id="pPic" class="pane" role="tabpanel" aria-labelledby="tabPic" hidden>
-        <span class="lbl" id="picsHead"><span class="ic" data-ic="picture"></span><span data-en="Choose a picture">Välj en bild</span></span>
-        <div id="pics" role="group" aria-labelledby="picsHead"></div>
+        <span class="lbl"><span class="ic" data-ic="picture"></span><span data-en="Picture on the tag">Bild på kortet</span></span>
+        <div id="picNow" aria-live="polite"><span class="ph" aria-hidden="true"></span><b></b>
+          <button id="btnPicOff" type="button" class="sq" data-ic="close" aria-label="Ingen bild" data-en-label="No picture" data-tip="Ingen bild" data-en-tip="No picture"></button></div>
+        <div class="picBtns">
+          <button id="btnPics" type="button" class="kb" data-ic="picture" data-en="Pictures"><span class="w">Bilder</span></button>
+          <button id="btnOwnPic" type="button" class="kb" data-ic="folder" data-en="Own picture" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="w">Egen bild</span></button>
+          <button id="btnPhoto" type="button" class="kb" data-ic="camera" data-en="Take photo" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="w">Ta foto</span></button>
+        </div>
         <div class="sl" data-id="picH" data-icon="size" data-sv="Bildens höjd (mm)" data-en-t="Picture height (mm)" data-min="5" data-max="200" data-step="1"></div>
         <div class="seg" role="group" aria-label="Var bilden står" data-en-label="Where the picture is">
           <button type="button" data-place="above" data-en="above the text">ovanför texten</button>
@@ -149,6 +171,23 @@ select{width:100%}
     <button id="btnSvg" type="button" class="primary" data-ic="download" data-en="Save for the laser (SVG)" title="Svart graveras, rött skärs" data-en-title="Black is engraved, red is cut"><span class="w">Spara för lasern (SVG)</span></button>
   </aside>
 </main>
+
+<dialog id="picDlg" aria-labelledby="picHead">
+  <h2><span class="ic" data-ic="picture"></span><span id="picHead" data-en="Choose a picture">Välj en bild</span><button type="button" class="sq dlgX" id="btnPicX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
+  <div id="ownWrap"><h3 data-en="Your own pictures">Dina egna bilder</h3><div class="picGrid" id="ownPics"></div></div>
+  <h3 data-en="Kontoret's pictures">Kontorets bilder</h3>
+  <div class="picGrid" id="pics"></div>
+</dialog>
+<dialog id="camDlg" aria-labelledby="camHead">
+  <h2><span class="ic" data-ic="camera"></span><span id="camHead" data-en="Take a photo">Ta foto</span><button type="button" class="sq dlgX" id="btnCamX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div class="dlgBtns">
+    <button id="btnCamFlip" type="button" class="kr" data-ic="camera" data-en="Other camera" hidden><span class="w">Byt kamera</span></button>
+    <span class="grow"></span>
+    <button id="btnCamCancel" type="button" class="kr" data-en="Cancel">Avbryt</button>
+    <button id="btnSnap" type="button" class="kr primary" data-ic="camera" data-en="Take the photo"><span class="w">Ta bilden</span></button>
+  </div>
+</dialog>
 
 <script src="js/ikoner.js"></script>
 <script src="js/kt.js"></script>
@@ -199,7 +238,7 @@ function syncControls() {
   for (const id of SLIDERS) { $(id).value = String(card[id]); $(id + 'Out').textContent = fmtNum(card[id]); }
   for (const b of document.querySelectorAll('[data-place]')) b.setAttribute('aria-pressed', String(card.place === b.dataset.place));
   for (const b of document.querySelectorAll('[data-side]')) b.setAttribute('aria-pressed', String(card.holes.includes(b.dataset.side)));
-  for (const b of document.querySelectorAll('#pics button')) b.setAttribute('aria-pressed', String((b.dataset.pic || '') === card.pic));
+  showPic();
 }
 function render() {
   const out = G.svg(card, measure, ktIconBody);
@@ -224,7 +263,7 @@ function placeText(k) {
   const t = $('txt');
   if (!(k > 0)) return;
   const h = card.txtH, fam = G.FONTS[card.font];
-  const L = G.layout(card, measure, !!(card.pic && ktIconBody(card.pic)));
+  const L = G.layout(card, measure, G.hasPic(card, ktIconBody));
   const at = G.textAt(card, L);
   ctx.font = `${h * 10}px ${fam}`;
   const m = ctx.measureText('Hg');
@@ -270,20 +309,134 @@ $('btnFit').onclick = () => {
   set({ txtH: G.fitText(card, measure, !!card.pic), posY: 0 });
   ktToast(ktT('Texten är anpassad till kortet', 'The text now fits the tag'));
 };
-// the pictures: "none" first
-(() => {
-  const box = $('pics');
-  const add = (id, name) => {
+/* ---- the picture: Kontoret's pictures, own pictures, a photo ---- */
+const picName = (id) => { const p = KT_PICTOS.find(x => x.id === id); return p ? (sv ? p.sv : p.en) : ''; };
+function showPic() {
+  const ph = $('picNow').querySelector('.ph'), name = $('picNow').querySelector('b');
+  if (card.pic === 'own') { ph.innerHTML = `<img src="${card.img}" alt="">`; name.textContent = ktT('Egen bild', 'Own picture'); }
+  else if (card.pic) { ph.innerHTML = ktIcon(card.pic); name.textContent = picName(card.pic); }
+  else { ph.innerHTML = ''; name.textContent = ktT('Ingen bild', 'No picture'); }
+  $('btnPicOff').hidden = !card.pic;
+}
+$('btnPicOff').onclick = () => set({ pic: '' });
+// own pictures used before, kept in this browser (at most 12)
+const OWN_KEY = 'kt-gravyr-egna';
+let own = (() => { try { const a = JSON.parse(localStorage.getItem(OWN_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && G.clean({ pic: 'own', img: x }).img) : []; } catch (_) { return []; } })();
+function keepOwn(img) {
+  own = [img].concat(own.filter(x => x !== img)).slice(0, 12);
+  for (let n = own.length; n > 0; n--) {
+    try { localStorage.setItem(OWN_KEY, JSON.stringify(own.slice(0, n))); own = own.slice(0, n); return; } catch (_) {}
+  }
+}
+function useOwn(img) {
+  keepOwn(img);
+  // a photo first goes above the text, a size that fits
+  set({ pic: 'own', img, picH: Math.max(card.picH, 22) });
+  // smaller until it fits the card with the text
+  let h = card.picH;
+  while (h > 5 && !G.svg(Object.assign({}, card, { picH: h }), measure, ktIconBody).fits) h--;
+  if (h !== card.picH) set({ picH: h });
+  try { localStorage.setItem(KEY, JSON.stringify(card)); } catch (_) {
+    ktToast(ktT('Bilden är för stor för att sparas i webbläsaren. Spara filen för lasern nu.', 'The picture is too big to keep in the browser. Save the file for the laser now.'), 5000);
+  }
+}
+/* a picture for the laser: at most 600 px, in grey, on white (a laser engraves grey as dots) */
+function forLaser(src, w, h) {
+  const k = Math.min(1, 600 / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.filter = 'grayscale(1)';
+  g.drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type)) return reject(new Error('type'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(forLaser(img, img.naturalWidth, img.naturalHeight)); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('read')); };
+    img.src = url;
+  });
+}
+async function ownFromFile(file) {
+  try { useOwn(await readFile(file)); ktToast(ktT('Bilden är på kortet', 'The picture is on the tag')); }
+  catch (_) { ktToast(ktT('Det gick inte att läsa bilden. Välj en bild (png, jpg, gif eller webp).', 'The picture could not be read. Choose a picture (png, jpg, gif or webp).')); }
+}
+$('btnOwnPic').onclick = async () => { const [f] = await ktPickImages(); if (f) ownFromFile(f); };
+// a picture dropped on the card, or pasted
+$('stage').addEventListener('dragover', (e) => e.preventDefault());
+$('stage').addEventListener('drop', (e) => {
+  const f = [...(e.dataTransfer.files || [])].find(x => x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); ownFromFile(f); }
+});
+document.addEventListener('paste', (e) => {
+  const f = [...(e.clipboardData && e.clipboardData.files || [])].find(x => x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); ownFromFile(f); }
+});
+
+// the dialog with the pictures: own pictures first, then Kontoret's
+function fillPics() {
+  const mk = (box, label, inner, pressed, pick) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.dataset.pic = id;
-    b.innerHTML = `<span class="ic">${ktIcon(id || 'close')}</span>`;
-    b.setAttribute('aria-label', name); b.title = name;
-    b.onclick = () => set({ pic: id });
+    b.type = 'button'; b.innerHTML = inner;
+    b.setAttribute('aria-label', label); b.title = label;
+    b.setAttribute('aria-pressed', String(pressed));
+    b.onclick = () => { pick(); $('picDlg').close(); };
     box.appendChild(b);
   };
-  add('', ktT('Ingen bild', 'No picture'));
-  for (const p of KT_PICTOS) add(p.id, sv ? p.sv : p.en);
-})();
+  $('ownPics').innerHTML = '';
+  own.forEach((img, i) => mk($('ownPics'), ktT(`Egen bild ${i + 1}`, `Own picture ${i + 1}`), `<img src="${img}" alt="">`, card.pic === 'own' && card.img === img, () => useOwn(img)));
+  $('ownWrap').hidden = !own.length;
+  $('pics').innerHTML = '';
+  for (const p of KT_PICTOS) mk($('pics'), sv ? p.sv : p.en, `<span class="ic">${ktIcon(p.id)}</span>`, card.pic === p.id, () => set({ pic: p.id }));
+}
+$('btnPics').onclick = () => {
+  fillPics(); $('picDlg').showModal();
+  const on = $('picDlg').querySelector('[aria-pressed="true"]') || $('picDlg').querySelector('.picGrid button');
+  if (on) { on.focus(); on.scrollIntoView({ block: 'nearest' }); }
+};
+$('btnPicX').onclick = () => $('picDlg').close();
+
+// taking a photo: the camera in a window; a phone without it opens its own camera
+let camStream = null, camFacing = 'environment';
+function camStop() { if (camStream) for (const t of camStream.getTracks()) t.stop(); camStream = null; }
+async function camStart() {
+  camStop();
+  camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 } }, audio: false });
+  $('camVideo').srcObject = camStream;
+}
+function phoneCamera() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*'; inp.capture = 'environment';
+  inp.onchange = () => { if (inp.files[0]) ownFromFile(inp.files[0]); };
+  inp.click();
+}
+$('btnPhoto').onclick = async () => {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { phoneCamera(); return; }
+  try {
+    await camStart();
+    $('camDlg').showModal(); $('btnSnap').focus();
+    navigator.mediaDevices.enumerateDevices().then(d => { $('btnCamFlip').hidden = d.filter(x => x.kind === 'videoinput').length < 2; }).catch(() => {});
+  } catch (e) {
+    camStop();
+    const no = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    ktToast(no ? ktT('Kameran är inte tillåten. Tillåt den för den här sidan i webbläsaren.', 'The camera is not allowed. Allow it for this page in the browser.')
+      : ktT('Ingen kamera hittades.', 'No camera was found.'), 5000);
+  }
+};
+$('btnCamFlip').onclick = () => { camFacing = camFacing === 'environment' ? 'user' : 'environment'; camStart().catch(() => {}); };
+$('btnSnap').onclick = () => {
+  const v = $('camVideo');
+  if (!v.videoWidth) return;
+  const img = forLaser(v, v.videoWidth, v.videoHeight);
+  $('camDlg').close();
+  useOwn(img);
+  ktToast(ktT('Fotot är på kortet', 'The photo is on the tag'));
+};
+for (const id of ['btnCamX', 'btnCamCancel']) $(id).onclick = () => $('camDlg').close();
+$('camDlg').addEventListener('close', camStop);
 ktTal.button($('btnSpeak'), () => G.rows(card).join('. '));
 ktTal.hotkey(() => $('btnSpeak').click());
 
