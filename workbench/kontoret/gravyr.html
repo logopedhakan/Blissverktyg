@@ -25,7 +25,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 #cardBox{position:relative}
 #cardSvg{cursor:text}
 #txt{position:absolute;margin:0;padding:0;border:0;border-radius:2px;background:transparent;color:transparent;caret-color:#000;
-  white-space:pre;overflow:hidden;resize:none;text-align:center;letter-spacing:0;font-weight:400;
+  white-space:pre-wrap;overflow:hidden;resize:none;text-align:center;letter-spacing:0;font-weight:400;
   outline:2px dashed transparent;outline-offset:4px;cursor:text}
 #txt.start{text-align:left}
 #txt:hover{outline-color:color-mix(in srgb,var(--accent) 45%,transparent)}
@@ -335,12 +335,14 @@ function placeText(k) {
   // the field shows every line, also empty ones the card leaves out; rows before the first word move it up
   const lines = t.value.split('\n'), lead = lines.findIndex(r => r.trim());
   const top = first - (lead > 0 ? lead : 0) * lh;
-  const wide = Math.max(L.textW, ...lines.map(r => measure(r, h, fam)), measure(ktT('Skriv här…', 'Write here…'), h, fam)) + h;
+  // a row too wide for the card breaks as on the card: the field is no wider than the card's text room
+  const wide = Math.min(Math.max(L.textW, ...lines.map(r => measure(r, h, fam)), measure(ktT('Skriv här…', 'Write here…'), h, fam)) + h, L.maxW + 0.2);
+  const shown = lines.reduce((n, r) => n + Math.max(1, G.wrapRow(r, L.maxW, (x) => measure(x, h, fam)).length), 0);
   t.classList.toggle('start', at.anchor === 'start');
   Object.assign(t.style, {
     fontFamily: fam, fontSize: h * k + 'px', lineHeight: lh * k + 'px',
     left: (at.anchor === 'start' ? at.x : at.x - wide / 2) * k + 'px', top: top * k + 'px',
-    width: wide * k + 'px', height: Math.max(1, lines.length) * lh * k + 'px',
+    width: wide * k + 'px', height: Math.max(1, shown) * lh * k + 'px',
   });
 }
 function set(patch) { card = G.clean(Object.assign({}, card, patch)); keepTextOn(); syncControls(); render(); }

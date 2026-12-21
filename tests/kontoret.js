@@ -167,6 +167,9 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
       return [Math.abs(at(r.y[1]) - L.y0) < 0.6, Math.abs(at(r.y[0]) + L.textH - L.y1) < 0.6, at(r.y[0] + 0.5) < at(r.y[0])]; };
     check('card: the text moves up and down over the whole card, wherever the picture is', [huge, base, KtGravyr.clean(Object.assign({}, base, { picY: 20 })), KtGravyr.clean(Object.assign({}, base, { place: 'left' }))].map(ends),
       [[true, true, true], [true, true, true], [true, true, true], [true, true, true]]);
+    { const long = KtGravyr.clean(Object.assign({}, base, { text: 'Lisa Andersson bor i rum tolv på andra våningen\nRum 12' })), Ll = KtGravyr.layout(long, measure, true);
+      check('card: a row too wide for the card breaks between words, a new row stays a new row', [Ll.rows.length > 2, Ll.rows[Ll.rows.length - 1], Ll.rows.every(r => measure(r, long.txtH, KtGravyr.FONTS[long.font]) <= Ll.maxW + 0.01), Ll.rows.join(' ').replace(' Rum 12', ''), KtGravyr.layout(base, measure, true).rows],
+        [true, 'Rum 12', true, 'Lisa Andersson bor i rum tolv på andra våningen', ['Lisa']]); }
     check('card: a picture over the whole card, the text stays on it, in front', [th.y >= Lh.y0 - 0.01 && th.y + Lh.textH <= Lh.y1 + 0.01, svh.indexOf('<text') > svh.indexOf('id="bild"'), /<text [^>]*stroke="#FFF"[^>]*paint-order="stroke"/.test(svh), /<text [^>]*stroke="#FFF"/.test(KtGravyr.svg(base, measure, ktIconBody).svg)], [true, true, true, false]); }
   { const base = KtGravyr.clean({ text: 'Lisa', pic: 'home', W: 85, H: 55, txtH: 8, picH: 20 });
     const L0 = KtGravyr.layout(base, measure, true);

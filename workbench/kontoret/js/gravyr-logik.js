@@ -59,10 +59,29 @@ const KtGravyr = (() => {
     return [s.holes.includes('left') ? keep : MARGIN, s.holes.includes('top') ? keep : MARGIN,
       s.W - (s.holes.includes('right') ? keep : MARGIN), s.H - (s.holes.includes('bottom') ? keep : MARGIN)];
   }
+  /** one row broken into rows no wider than maxW (mm), between words; a single word wider stays whole */
+  function wrapRow(row, maxW, width) {
+    const out = [];
+    let cur = '';
+    for (const word of String(row).replace(/\s+/g, ' ').trim().split(' ')) {
+      if (!word) continue;
+      const next = cur ? cur + ' ' + word : word;
+      if (!cur || width(next) <= maxW + 0.01) cur = next; else { out.push(cur); cur = word; }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  /** how wide a row of text may be: the room, less the picture beside it */
+  function textRoom(s, pic) {
+    const [x0, , x1] = room(s);
+    return Math.max(s.txtH * 2, x1 - x0 - (pic && s.place === 'left' ? s.picH + s.gap : 0));
+  }
   /** where everything goes, and whether it fits */
   function layout(s, measure, hasPic) {
-    const rs = rows(s);
     const pic = !!(s.pic && hasPic);
+    // a row too wide for the card is broken into more rows
+    const maxW = textRoom(s, pic), width = (r) => measure(r, s.txtH, FONTS[s.font]);
+    const rs = rows(s).flatMap(r => wrapRow(r, maxW, width));
     const textW = rs.length ? Math.max(...rs.map(r => measure(r, s.txtH, FONTS[s.font]))) : 0;
     const textH = rs.length ? s.txtH + (rs.length - 1) * s.txtH * LINE : 0;
     const both = pic && rs.length;
@@ -71,7 +90,7 @@ const KtGravyr = (() => {
     else { w = Math.max(pic ? s.picH : 0, textW); h = (pic ? s.picH : 0) + (both ? s.gap : 0) + textH; }
     const [x0, y0, x1, y1] = room(s);
     const top = y0 + (y1 - y0 - h) / 2 - s.posY;
-    const L = { rows: rs, pic, textW, textH, w, h, x0, y0, x1, y1, top, overCard: w > s.W + 0.01 || h > s.H + 0.01 };
+    const L = { rows: rs, maxW, pic, textW, textH, w, h, x0, y0, x1, y1, top, overCard: w > s.W + 0.01 || h > s.H + 0.01 };
     const inRoom = (x, y, ww, hh) => x >= x0 - 0.01 && x + ww <= x1 + 0.01 && y >= y0 - 0.01 && y + hh <= y1 + 0.01;
     L.fits = w <= x1 - x0 + 0.01 && top >= y0 - 0.01 && top + h <= y1 + 0.01;
     if (s.txtX || s.txtY || s.picX || s.picY) {
@@ -169,6 +188,6 @@ const KtGravyr = (() => {
         `<g id="skar" fill="none" stroke="#FF0000" stroke-width="0.1">${cut}</g></svg>`,
     };
   }
-  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, room, layout, textAt, textReach, picAt, fitText, hasPic, svg };
+  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, wrapRow, room, layout, textAt, textReach, picAt, fitText, hasPic, svg };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtGravyr;
