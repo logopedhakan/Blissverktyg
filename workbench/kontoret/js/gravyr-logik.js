@@ -90,13 +90,25 @@ const KtGravyr = (() => {
     return 2;
   }
   /** where the text block starts: x (its middle, or its left edge beside a picture), y its top */
-  function textAt(s, L) {
-    const cx = (L.x0 + L.x1) / 2, dx = s.txtX || 0, dy = -(s.txtY || 0);
+  /* where the text is before it is moved: its own place by the picture, kept on the card */
+  function textHome(s, L) {
+    const cx = (L.x0 + L.x1) / 2;
     let at;
-    if (!L.pic) at = { x: cx + dx, y: L.top + dy, anchor: 'middle' };
-    else if (s.place === 'left') at = { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0) + dx, y: L.top + (L.h - L.textH) / 2 + dy, anchor: 'start' };
-    else at = { x: cx + dx, y: L.top + s.picH + (L.rows.length ? s.gap : 0) + dy, anchor: 'middle' };
+    if (!L.pic) at = { x: cx, y: L.top, anchor: 'middle' };
+    else if (s.place === 'left') at = { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0), y: L.top + (L.h - L.textH) / 2, anchor: 'start' };
+    else at = { x: cx, y: L.top + s.picH + (L.rows.length ? s.gap : 0), anchor: 'middle' };
     return keepOn(at, L);
+  }
+  /* the text moved from there (txtX right, txtY up), still on the card */
+  function textAt(s, L) {
+    const h = textHome(s, L);
+    return keepOn({ x: h.x + (s.txtX || 0), y: h.y - (s.txtY || 0), anchor: h.anchor }, L);
+  }
+  /* how far the text can be moved and stay on the card, wherever the picture is: [min, max] for txtX and txtY (mm) */
+  function textReach(s, L) {
+    const h = textHome(s, L), left = h.anchor === 'middle' ? h.x - L.textW / 2 : h.x;
+    const pos = (n) => Math.max(0, Math.floor(n * 2 + 1e-6) / 2);
+    return { x: [-pos(left - L.x0), pos(L.x1 - L.textW - left)], y: [-pos(L.y1 - L.textH - h.y), pos(h.y - L.y0)] };
   }
   /* the text always stays on the card: pushed back inside the free room (a big picture,
      or a text moved too far, never takes it away); over the picture it lies in front */
@@ -157,6 +169,6 @@ const KtGravyr = (() => {
         `<g id="skar" fill="none" stroke="#FF0000" stroke-width="0.1">${cut}</g></svg>`,
     };
   }
-  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, room, layout, textAt, picAt, fitText, hasPic, svg };
+  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, room, layout, textAt, textReach, picAt, fitText, hasPic, svg };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtGravyr;

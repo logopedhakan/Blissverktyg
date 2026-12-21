@@ -162,6 +162,11 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
       (() => { const far = KtGravyr.clean(Object.assign({}, base, { txtX: 60 })), Lf = KtGravyr.layout(far, measure, true), t = KtGravyr.textAt(far, Lf); return t.x + Lf.textW / 2 <= Lf.x1 + 0.01; })()], [10, 15, true, true, true]);
     // a picture over the whole card: the text stays on the card, in front, with a white edge
     const huge = KtGravyr.clean(Object.assign({}, base, { picH: 80 })), Lh = KtGravyr.layout(huge, measure, true), th = KtGravyr.textAt(huge, Lh), svh = KtGravyr.svg(huge, measure, ktIconBody).svg;
+    // the text moves from the top edge to the bottom edge, wherever the picture is
+    const ends = (o) => { const L = KtGravyr.layout(o, measure, true), r = KtGravyr.textReach(o, L), at = (y) => KtGravyr.textAt(Object.assign({}, o, { txtY: y }), L).y;
+      return [Math.abs(at(r.y[1]) - L.y0) < 0.6, Math.abs(at(r.y[0]) + L.textH - L.y1) < 0.6, at(r.y[0] + 0.5) < at(r.y[0])]; };
+    check('card: the text moves up and down over the whole card, wherever the picture is', [huge, base, KtGravyr.clean(Object.assign({}, base, { picY: 20 })), KtGravyr.clean(Object.assign({}, base, { place: 'left' }))].map(ends),
+      [[true, true, true], [true, true, true], [true, true, true], [true, true, true]]);
     check('card: a picture over the whole card, the text stays on it, in front', [th.y >= Lh.y0 - 0.01 && th.y + Lh.textH <= Lh.y1 + 0.01, svh.indexOf('<text') > svh.indexOf('id="bild"'), /<text [^>]*stroke="#FFF"[^>]*paint-order="stroke"/.test(svh), /<text [^>]*stroke="#FFF"/.test(KtGravyr.svg(base, measure, ktIconBody).svg)], [true, true, true, false]); }
   { const base = KtGravyr.clean({ text: 'Lisa', pic: 'home', W: 85, H: 55, txtH: 8, picH: 20 });
     const L0 = KtGravyr.layout(base, measure, true);

@@ -256,14 +256,22 @@ function syncControls() {
   // up and down reaches from the bottom edge to the top
   $('posY').min = String(-Math.floor(card.H / 2)); $('posY').max = String(Math.floor(card.H / 2));
   // the text moves over the whole card
-  $('txtX').min = String(-Math.floor(card.W / 2)); $('txtX').max = String(Math.floor(card.W / 2));
-  $('txtY').min = String(-Math.floor(card.H / 2)); $('txtY').max = String(Math.floor(card.H / 2));
+  $('picX').min = String(-Math.floor(card.W / 2)); $('picX').max = String(Math.floor(card.W / 2));
+  $('picY').min = String(-Math.floor(card.H / 2)); $('picY').max = String(Math.floor(card.H / 2));
+  // the text moves from top to bottom and side to side of the card, wherever the picture is, never off it
+  const reach = G.textReach(card, G.layout(card, measure, G.hasPic(card, ktIconBody)));
+  $('txtX').min = String(reach.x[0]); $('txtX').max = String(reach.x[1]);
+  $('txtY').min = String(reach.y[0]); $('txtY').max = String(reach.y[1]);
   $('btnTxtMid').disabled = !card.txtX && !card.txtY;
-  $('picX').min = $('txtX').min; $('picX').max = $('txtX').max; $('picY').min = $('txtY').min; $('picY').max = $('txtY').max;
   $('btnPicMid').disabled = !card.picX && !card.picY;
   for (const id of SLIDERS) {
     if (document.activeElement !== $(id) || $(id).type === 'range') $(id).value = String(card[id]);
     if ($(id + 'Out')) $(id + 'Out').textContent = fmtNum(card[id]);
+  }
+  // at the card's edge the button that would move the text further is off
+  for (const id of ['txtX', 'txtY']) {
+    const [less, more] = $(id).closest('.sl').querySelectorAll('.stepper button');
+    less.disabled = card[id] <= +$(id).min; more.disabled = card[id] >= +$(id).max;
   }
   for (const b of document.querySelectorAll('[data-side]')) b.setAttribute('aria-pressed', String(card.holes.includes(b.dataset.side)));
   showPic();
@@ -335,7 +343,12 @@ function placeText(k) {
     width: wide * k + 'px', height: Math.max(1, lines.length) * lh * k + 'px',
   });
 }
-function set(patch) { card = G.clean(Object.assign({}, card, patch)); syncControls(); render(); }
+function set(patch) { card = G.clean(Object.assign({}, card, patch)); keepTextOn(); syncControls(); render(); }
+// a move the card has no room for is not kept: the text stays at the edge, so the next step back moves it at once
+function keepTextOn() {
+  const r = G.textReach(card, G.layout(card, measure, G.hasPic(card, ktIconBody)));
+  card.txtX = Math.min(Math.max(card.txtX, r.x[0]), r.x[1]); card.txtY = Math.min(Math.max(card.txtY, r.y[0]), r.y[1]);
+}
 
 /* ---- the controls ---- */
 $('txt').addEventListener('input', () => { card.text = $('txt').value.slice(0, 400); render(); });
