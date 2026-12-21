@@ -202,6 +202,10 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('show: the picture size kept when it is 10–90 in steps of 5, else left out', [60, 61, 95, 'x'].map(p => KtBild.cleanShow({ v: 1, slides: [{ text: 'A', picSize: p }] }).slides[0].picSize), [60, undefined, undefined, undefined]);
   check('slideshow: Bildens storlek, − and +, and back to by itself', [/data-id="picR"/, /id="btnPicAuto"/, /\.slide\.psz \.im\{position:absolute/].map(r => r.test(read('bildspel.html'))), [true, true, true]);
   check('slideshow: a big picture keeps its size, the text lies in front of it', [/\.slide\.psz \.tx\.up\{/, /pic -= 5/, /\.tx\.over|--sbg/].map(r => r.test(read('bildspel.html'))), [true, false, false]);
+  check('show: a chosen text colour kept, else black or white by itself', [['#c62828', 'red', undefined].map(c => KtBild.cleanShow({ v: 1, slides: [{ text: 'A', ink: c }] }).slides[0].ink),
+    KtBild.inkOf({ bg: '#FFFFFF', ink: '#1565C0' }), KtBild.inkOf({ bg: '#111111' }), KtBild.newSlide({ bg: '#FFFFFF', ink: '#2E7D32' }).ink, 'ink' in KtBild.newSlide(), KtBild.INKS.length],
+    [['#C62828', undefined, undefined], '#1565C0', '#FFFFFF', '#2E7D32', false, 10]);
+  check('slideshow: Textfärg on the Text tab, and back to by itself', [/id="inks"/, /id="btnInkAuto"/, /B\.inkOf\(s\)/].map(r => r.test(read('bildspel.html'))), [true, true, true]);
   check('show: a good slide kept', show.slides[0], { text: 'Hej', img: ok, bg: '#12324F', layout: 'left', size: 'xl', weight: 8 });
   check('show: a web link is not a picture, bad values get defaults', show.slides[1], { text: '', img: '', bg: '#FFFFFF', layout: 'above', size: 'm', weight: 5 });
   check('show: an older file gets the usual thickness, a new slide the one before it', [show.slides[2].weight, KtBild.newSlide(show.slides[0]).weight, KtBild.newSlide().weight], [5, 8, 5]);
