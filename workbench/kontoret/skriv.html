@@ -66,13 +66,14 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
 #btnToStart,#btnToEnd,#btnClearAll{position:absolute;top:10px;width:calc(var(--target) * 2);height:var(--target);padding:0;display:inline-flex;align-items:center;justify-content:center;z-index:5}
 #btnToStart{left:calc(50% - var(--target) * 3 - 20px)}
 #btnToEnd{left:calc(50% + var(--target) + 20px)}
-#btnClearAll{left:calc(50% + var(--target) * 3 + 40px)}
+#btnClearAll{left:calc(50% + var(--target) * 3 + 40px);width:auto;min-width:calc(var(--target) * 2);padding:0 12px;gap:6px;font-weight:700;white-space:nowrap}
 #btnToStart svg,#btnToEnd svg,#btnClearAll svg{width:28px;height:28px}
 @media (max-width:600px){
   #btnToStart,#btnToEnd,#btnClearAll{top:8px;width:calc(var(--target) * 1.2)}
   #btnToStart{left:calc(50% - var(--target) * 2.2 - 10px)}
   #btnToEnd{left:calc(50% + var(--target) + 10px)}
-  #btnClearAll{left:calc(50% + var(--target) * 2.2 + 20px)}
+  #btnClearAll{left:calc(50% + var(--target) * 2.2 + 20px);min-width:0;width:calc(var(--target) * 1.5);padding:0 2px;flex-direction:column;gap:0;font-size:11px;line-height:1.05}
+  #btnClearAll svg{width:20px;height:20px}
 }
 </style>
 </head>
@@ -86,7 +87,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
     <button id="btnToStart" type="button" data-ic="toStart" aria-label="Gå till början av texten" data-en-label="Go to the start of the text" data-tip="Gå till början av texten" data-en-tip="Go to the start of the text"></button>
     <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
     <button id="btnToEnd" type="button" data-ic="toEnd" aria-label="Gå till slutet av texten" data-en-label="Go to the end of the text" data-tip="Gå till slutet av texten" data-en-tip="Go to the end of the text"></button>
-    <button id="btnClearAll" type="button" class="danger" data-ic="backspace" aria-label="Sudda allt" data-en-label="Erase everything" data-tip="Sudda allt (Ångra tar tillbaka texten)" data-en-tip="Erase everything (Undo brings the text back)"></button>
+    <button id="btnClearAll" type="button" class="danger" data-ic="delete" data-en="Erase all" data-tip="Sudda allt (Ångra tar tillbaka texten)" data-en-tip="Erase everything (Undo brings the text back)"><span class="w">Sudda allt</span></button>
     <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
   </div>
 </header>
