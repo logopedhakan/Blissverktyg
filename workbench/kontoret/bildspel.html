@@ -66,6 +66,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 #stage.drop{outline:3px dashed var(--accent);outline-offset:-8px}
 #stageBox{width:100%;box-shadow:var(--shadow-2)}
 #pos{font-size:14px;color:var(--dim);text-align:center}
+/* under the slide: read aloud, word by word, dictate, undo */
+#slideBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}
+#slideBar .kr{justify-content:center;min-width:0}
 /* the panel at the right */
 #side{display:flex;flex-direction:column;gap:8px;min-height:0}
 #panels{flex:1;min-height:0;overflow-y:auto;padding:2px}
@@ -75,6 +78,17 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .btnRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .btnRow .kb{min-width:0}
 .twoBtn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.twoBtn .kb{min-width:0}
+/* the dialog with the pictures, and the camera */
+#picDlg{width:min(720px,94vw)}
+#picDlg h3{font-size:15.5px;margin:4px 0 8px}
+.picGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-bottom:12px}
+.picGrid button{padding:0;min-height:64px;display:flex;align-items:center;justify-content:center}
+.picGrid button .ic svg{width:36px;height:36px}
+.picGrid button img{width:54px;height:54px;object-fit:contain;border-radius:6px;background:#fff}
+.picGrid button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px;background:var(--accent-soft)}
+#camDlg{width:min(680px,94vw)}
+#camVideo{display:block;width:100%;max-height:60vh;background:#000;border-radius:var(--r2)}
 .twoBtn .kr{justify-content:center;min-width:0}
 .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .swatches button{min-height:48px;border:2px solid var(--line);padding:0}
@@ -158,6 +172,12 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
   </div>
   <section id="mid" aria-label="Sidan" data-en-label="The slide">
     <div id="stage"><div id="stageBox"></div></div>
+    <div id="slideBar" role="toolbar" aria-label="Läsa och skriva" data-en-label="Read and write">
+      <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read aloud" title="Läs upp sidans text (Alt+P)" data-en-title="Read the slide's text aloud (Alt+P)"><span class="w">Läs upp</span></button>
+      <button id="btnWords" type="button" class="kr" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
+      <button id="btnDict" type="button" class="kr" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden i sidans text" data-en-title="Speak, and the words go into the slide's text"><span class="w">Diktera</span></button>
+      <button id="btnUndo" type="button" class="kr" data-ic="undo" data-en="Undo" title="Ångra det senaste (Ctrl+Z)" data-en-title="Undo the last change (Ctrl+Z)" disabled><span class="w">Ångra</span></button>
+    </div>
     <div id="pos" aria-live="polite"></div>
   </section>
   <aside id="side" aria-label="Sidans innehåll och utseende" data-en-label="The slide's content and look">
@@ -172,13 +192,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
         <p class="hint" data-en="Write the text right on the slide: click where it says “Write here…”.">Skriv texten direkt på sidan: klicka där det står ”Skriv här…”.</p>
         <span class="lbl"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span>
         <div class="btnRow">
-          <button id="btnImg" type="button" class="kb" data-ic="picture" data-en="Choose"><span class="w">Välj bild</span></button>
-          <button id="btnPaste" type="button" class="kb" data-ic="paste" data-en="Paste" title="Klistra in en bild eller en text (Ctrl+V)" data-en-title="Paste a picture or a text (Ctrl+V)"><span class="w">Klistra in</span></button>
-          <button id="btnImgOff" type="button" class="kb" data-ic="delete" data-en="No picture"><span class="w">Ingen bild</span></button>
+          <button id="btnPics" type="button" class="kb" data-ic="picture" data-en="Pictures" title="Välj bland Kontorets bilder och bilderna i bildspelet" data-en-title="Choose among Kontoret's pictures and the pictures in the slideshow"><span class="w">Bilder</span></button>
+          <button id="btnImg" type="button" class="kb" data-ic="folder" data-en="Own picture" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="w">Egen bild</span></button>
+          <button id="btnPhoto" type="button" class="kb" data-ic="camera" data-en="Take photo" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="w">Ta foto</span></button>
         </div>
         <div class="twoBtn">
-          <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read aloud"><span class="w">Läs upp</span></button>
-          <button id="btnDict" type="button" class="kr" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden i sidans text" data-en-title="Speak, and the words go into the slide's text"><span class="w">Diktera</span></button>
+          <button id="btnPaste" type="button" class="kb" data-ic="paste" data-en="Paste" title="Klistra in en bild eller en text (Ctrl+V)" data-en-title="Paste a picture or a text (Ctrl+V)"><span class="w">Klistra in</span></button>
+          <button id="btnImgOff" type="button" class="kb" data-ic="delete" data-en="No picture"><span class="w">Ingen bild</span></button>
         </div>
       </div>
       <div id="pColor" class="pane" role="tabpanel" aria-labelledby="tabColor" hidden>
@@ -222,6 +242,22 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
   </div>
 </div>
 <div id="printOut"></div>
+<dialog id="picDlg" aria-labelledby="picHead">
+  <h2><span class="ic" data-ic="picture"></span><span id="picHead" data-en="Choose a picture">Välj en bild</span><button type="button" class="sq dlgX" id="btnPicX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
+  <div id="ownWrap"><h3 data-en="Pictures in this slideshow">Bilder i det här bildspelet</h3><div class="picGrid" id="ownPics"></div></div>
+  <h3 data-en="Kontoret's pictures">Kontorets bilder</h3>
+  <div class="picGrid" id="pics"></div>
+</dialog>
+<dialog id="camDlg" aria-labelledby="camHead">
+  <h2><span class="ic" data-ic="camera"></span><span id="camHead" data-en="Take a photo">Ta foto</span><button type="button" class="sq dlgX" id="btnCamX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div class="dlgBtns">
+    <button id="btnCamFlip" type="button" class="kr" data-ic="camera" data-en="Other camera" hidden><span class="w">Byt kamera</span></button>
+    <span class="grow"></span>
+    <button id="btnCamCancel" type="button" class="kr" data-en="Cancel">Avbryt</button>
+    <button id="btnSnap" type="button" class="kr primary" data-ic="camera" data-en="Take the photo"><span class="w">Ta bilden</span></button>
+  </div>
+</dialog>
 
 <script src="js/ikoner.js"></script>
 <script src="js/kt.js"></script>
@@ -356,7 +392,7 @@ function renderOptions() {
   $('btnUp').disabled = cur === 0; $('btnDown').disabled = cur === show.slides.length - 1;
 }
 function renderAll() { renderList(); renderStage(); renderOptions(); }
-function changed() { renderAll(); autosave(); }
+function changed() { renderAll(); autosave(); remember(); }
 function go(i) { stopReading(); cur = Math.max(0, Math.min(show.slides.length - 1, i)); renderAll(); }
 new ResizeObserver(() => sizeStage()).observe($('stage'));
 
@@ -377,7 +413,7 @@ $('btnDel').onclick = () => {
 /* ---- text ---- */
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'txt') return;
-  show.slides[cur].text = e.target.value.slice(0, 2000); grow(); renderList(); autosave();
+  show.slides[cur].text = e.target.value.slice(0, 2000); grow(); renderList(); autosave(); remember();
 });
 // a click on the slide while it is read aloud: stop reading, and write
 $('stage').addEventListener('click', () => {
@@ -412,6 +448,98 @@ async function setImage(file) {
   } catch (_) { ktToast(ktT('Det gick inte att läsa bilden. Välj en bild (png, jpg, gif eller webp).', 'The picture could not be read. Choose a picture (png, jpg, gif or webp).')); }
 }
 $('btnImg').onclick = async () => { const [f] = await ktPickImages(); if (f) setImage(f); };
+// a picture made ready: on the slide (a text-only slide gets the picture over the text)
+function useImg(src) {
+  const s = show.slides[cur];
+  s.img = src;
+  if (s.layout === 'text') s.layout = 'above';
+  changed();
+}
+/* Kontoret's pictures: drawn as a png in the slide's text colour, on a clear ground,
+   so they are kept, saved and printed like every other picture */
+function pictoPng(id, ink) {
+  return new Promise((resolve, reject) => {
+    const svg = ktIcon(id, 600).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g, ink);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 600;
+      c.getContext('2d').drawImage(img, 0, 0, 600, 600);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => reject(new Error('picto'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+// the dialog with the pictures: the pictures already in the slideshow first, then Kontoret's
+function fillPics() {
+  const s = show.slides[cur];
+  const mk = (box, label, inner, pressed, pick) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.innerHTML = inner;
+    b.setAttribute('aria-label', label); b.title = label;
+    b.setAttribute('aria-pressed', String(pressed));
+    b.onclick = () => { $('picDlg').close(); pick(); };
+    box.appendChild(b);
+  };
+  const used = [...new Set(show.slides.map(o => o.img).filter(Boolean))];
+  $('ownPics').innerHTML = '';
+  used.forEach((img, i) => mk($('ownPics'), ktT(`Bild ${i + 1} i bildspelet`, `Picture ${i + 1} in the slideshow`), '<img alt="">', s.img === img, () => useImg(img)));
+  [...$('ownPics').querySelectorAll('img')].forEach((im, i) => { im.src = used[i]; });
+  $('ownWrap').hidden = !used.length;
+  $('pics').innerHTML = '';
+  for (const p of KT_PICTOS) mk($('pics'), sv ? p.sv : p.en, `<span class="ic">${ktIcon(p.id)}</span>`, false, async () => {
+    try { useImg(await pictoPng(p.id, B.inkFor(show.slides[cur].bg))); }
+    catch (_) { ktToast(ktT('Bilden kunde inte läggas in.', 'The picture could not be added.')); }
+  });
+}
+$('btnPics').onclick = () => {
+  fillPics(); $('picDlg').showModal();
+  const on = $('picDlg').querySelector('[aria-pressed="true"]') || $('picDlg').querySelector('.picGrid button');
+  if (on) { on.focus(); on.scrollIntoView({ block: 'nearest' }); }
+};
+$('btnPicX').onclick = () => $('picDlg').close();
+
+// taking a photo: the camera in a window; a phone without it opens its own camera
+let camStream = null, camFacing = 'environment';
+function camStop() { if (camStream) for (const t of camStream.getTracks()) t.stop(); camStream = null; }
+async function camStart() {
+  camStop();
+  camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1600 } }, audio: false });
+  $('camVideo').srcObject = camStream;
+}
+function phoneCamera() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*'; inp.capture = 'environment';
+  inp.onchange = () => { if (inp.files[0]) setImage(inp.files[0]); };
+  inp.click();
+}
+$('btnPhoto').onclick = async () => {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { phoneCamera(); return; }
+  try {
+    await camStart();
+    $('camDlg').showModal(); $('btnSnap').focus();
+    navigator.mediaDevices.enumerateDevices().then(d => { $('btnCamFlip').hidden = d.filter(x => x.kind === 'videoinput').length < 2; }).catch(() => {});
+  } catch (e) {
+    camStop();
+    const no = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    ktToast(no ? ktT('Kameran är inte tillåten. Tillåt den för den här sidan i webbläsaren.', 'The camera is not allowed. Allow it for this page in the browser.')
+      : ktT('Ingen kamera hittades.', 'No camera was found.'), 5000);
+  }
+};
+$('btnCamFlip').onclick = () => { camFacing = camFacing === 'environment' ? 'user' : 'environment'; camStart().catch(() => {}); };
+$('btnSnap').onclick = () => {
+  const v = $('camVideo');
+  if (!v.videoWidth) return;
+  const k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  $('camDlg').close();
+  useImg(c.toDataURL('image/jpeg', 0.88));
+  ktToast(ktT('Fotot är på sidan', 'The photo is on the slide'));
+};
+for (const id of ['btnCamX', 'btnCamCancel']) $(id).onclick = () => $('camDlg').close();
+$('camDlg').addEventListener('close', camStop);
 $('btnImgOff').onclick = () => { show.slides[cur].img = ''; changed(); };
 const stage = $('stage');
 stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('drop'); });
@@ -466,7 +594,7 @@ for (const [id, d] of [['btnThinner', -1], ['btnThicker', 1]]) $(id).onclick = (
 };
 for (const b of document.querySelectorAll('[data-format]')) b.onclick = () => { show.format = b.dataset.format; changed(); };
 for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => { show.auto = +b.dataset.auto; changed(); };
-$('optRead').onchange = () => { show.read = $('optRead').checked; autosave(); };
+$('optRead').onchange = () => { show.read = $('optRead').checked; autosave(); remember(); };
 // "Same for all slides": the colour on the Colour tab, the layout, size and thickness on the Layout tab
 for (const b of document.querySelectorAll('.allBtn')) b.onclick = () => {
   const s = show.slides[cur], colour = b.closest('#pColor');
@@ -482,16 +610,50 @@ function markIn(box, s) {
   return (a, e) => { tx.innerHTML = ktEsc(s.text.slice(0, a)) + '<mark>' + ktEsc(s.text.slice(a, e)) + '</mark>' + ktEsc(s.text.slice(e)); };
 }
 function unmark(box, s) { const tx = box.querySelector('.tx'); if (tx) tx.textContent = s.text; }
-const speakBtn = ktTal.button($('btnSpeak'), () => show.slides[cur].text, {
+const readOpts = {
   onword: (a, e) => { if (!reading) { reading = true; renderStage(); } markIn($('stageBox'), show.slides[cur])(a, e); },
   onend: () => { if (reading) { reading = false; renderStage(); } },
-});
-// stopped some other way (another slide, a click on the slide): the button goes back to "Läs upp"
+};
+const speakBtn = ktTal.button($('btnSpeak'), () => show.slides[cur].text, readOpts);
+const wordsBtn = ktTal.button($('btnWords'), () => show.slides[cur].text, Object.assign({ run: (t, o) => ktTal.speakWords(t, o) }, readOpts));
+// one reading at a time: starting one resets the other button
+$('btnSpeak').addEventListener('click', () => { if (wordsBtn) wordsBtn.reset(); }, true);
+$('btnWords').addEventListener('click', () => { if (speakBtn) speakBtn.reset(); }, true);
+// stopped some other way (another slide, a click on the slide): the buttons go back
 function stopReading() {
   ktTal.stop();
   if (speakBtn) speakBtn.reset();
+  if (wordsBtn) wordsBtn.reset();
   reading = false;
 }
+
+/* ---- Ångra: the slideshow as it was. Writing in one go (no pause over a second) is
+   one step; every other change is its own step. The pictures are not copied: a step
+   keeps the same picture. Ctrl+Y does it again. ---- */
+const hist = [], again = [];
+let snap = null, snapKey = '', lastStep = 0;
+const takeSnap = () => ({ format: show.format, auto: show.auto, read: show.read, cur, slides: show.slides.map(s => Object.assign({}, s)) });
+const keyOf = (o) => JSON.stringify([o.format, o.auto, o.read, o.slides], (k, v) => k === 'img' ? (v ? v.length + ':' + v.slice(-40) : '') : v);
+function startHistory() { snap = takeSnap(); snapKey = keyOf(snap); hist.length = 0; again.length = 0; $('btnUndo').disabled = true; }
+function remember() {
+  if (!snap) return;
+  const now = takeSnap(), k = keyOf(now);
+  if (k === snapKey) { snap.cur = cur; return; }
+  if (Date.now() - lastStep > 1000) { hist.push(snap); if (hist.length > 60) hist.shift(); }
+  again.length = 0; lastStep = Date.now(); snap = now; snapKey = k; $('btnUndo').disabled = !hist.length;
+}
+function goTo(from, to) {
+  if (!to.length) return false;
+  stopReading();
+  from.push(takeSnap()); snap = to.pop(); snapKey = keyOf(snap); lastStep = 0;
+  show = Object.assign({}, show, { format: snap.format, auto: snap.auto, read: snap.read, slides: snap.slides.map(s => Object.assign({}, s)) });
+  cur = Math.max(0, Math.min(show.slides.length - 1, snap.cur));
+  renderAll(); autosave();
+  $('btnUndo').disabled = !hist.length;
+  return true;
+}
+function undo() { if (!goTo(again, hist)) ktToast(ktT('Det finns inget mer att ångra.', 'There is nothing more to undo.')); }
+$('btnUndo').onclick = undo;
 
 /* ---- the show ---- */
 let showAt = 0, autoT = null;
@@ -542,6 +704,8 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'F5') { e.preventDefault(); startShow(e.shiftKey ? cur : 0); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('btnSave').click(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('btnOpen').click(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); goTo(hist, again); }
     return;
   }
   const k = e.key;
@@ -595,6 +759,7 @@ ktTabs($('tabs'), { key: 'kt-bildspel-flik' });
     ktToast(add.length === 1 ? ktT('Texten från Skriv är en ny sida', 'The text from Write is a new slide') : ktT(`Texten från Skriv blev ${add.length} sidor`, `The text from Write became ${add.length} slides`));
     autosave();
   }
+  startHistory();
   renderAll();
 })();
 </script>
