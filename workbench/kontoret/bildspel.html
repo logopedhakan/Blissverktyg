@@ -115,6 +115,8 @@ select{width:100%}
 .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .swatches button{min-height:48px;border:2px solid var(--line);padding:0}
 .swatches button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+/* a text colour: an A in that colour on the slide's own background */
+#inks button{font-size:26px;font-weight:800;line-height:1}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;border-radius:var(--r2);background:var(--panel-2);border:1px solid var(--rule)}
 .seg button{min-width:0;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-color:transparent;background:transparent;font-weight:600}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
@@ -201,7 +203,10 @@ select{width:100%}
         <p class="hint" data-en="Write the text right on the slide: click where it says “Write here…”.">Skriv texten direkt på sidan: klicka där det står ”Skriv här…”.</p>
         <div class="sl" data-id="sizeR" data-icon="bigger" data-sv="Textens storlek" data-en-t="Text size" data-min="0" data-max="3" data-step="1"></div>
         <div class="sl" data-id="weightR" data-icon="thicker" data-sv="Bokstävernas tjocklek" data-en-t="Thickness of the letters" data-min="1" data-max="9" data-step="1"></div>
-        <button type="button" class="kr allBtn" data-all="text" data-ic="copy" data-en="Same text size on all slides"><span class="w">Samma textstorlek på alla sidor</span></button>
+        <span class="lbl" id="inkHead"><span class="ic" data-ic="colors"></span><span data-en="Text colour">Textfärg</span></span>
+        <div class="swatches" id="inks" role="group" aria-labelledby="inkHead"></div>
+        <button id="btnInkAuto" type="button" class="kr" data-ic="text" data-en="Text colour by itself (black or white)"><span class="w">Textfärg av sig själv</span></button>
+        <button type="button" class="kr allBtn" data-all="text" data-ic="copy" data-en="Same text size and colour on all slides"><span class="w">Samma textstorlek och färg på alla sidor</span></button>
       </div>
       <div id="pPic" class="pane" role="tabpanel" aria-labelledby="tabPic" hidden>
         <span class="lbl"><span class="ic" data-ic="picture"></span><span data-en="Picture on the slide">Bild på sidan</span></span>
@@ -278,6 +283,7 @@ const sv = ktSv();
 
 /* ---- the choices built from the lists ---- */
 $('swatches').innerHTML = B.COLORS.map(c => `<button type="button" data-bg="${c.c}" style="background:${c.c}" aria-label="${sv ? c.sv : c.en}" title="${sv ? c.sv : c.en}"></button>`).join('');
+$('inks').innerHTML = B.INKS.map(c => `<button type="button" data-ink="${c.c}" style="color:${c.c}" aria-label="${ktT('Textfärg', 'Text colour')}: ${sv ? c.sv : c.en}" title="${sv ? c.sv : c.en}">A</button>`).join('');
 const LAY_NAME = { above: ['Bild över text', 'Picture over text'], left: ['Bild bredvid text', 'Picture beside text'], text: ['Bara text', 'Text only'], pic: ['Bara bild', 'Picture only'] };
 $('layoutSel').innerHTML = B.LAYOUTS.map(l => `<option value="${l}">${LAY_NAME[l][sv ? 0 : 1]}</option>`).join('');
 const SIZE_NAME = { s: ['Liten', 'Small'], m: ['Mellan', 'Medium'], l: ['Stor', 'Large'], xl: ['Större', 'Larger'], xxl: ['Mycket stor', 'Very large'], xxxl: ['Störst', 'Largest'] };
@@ -319,7 +325,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) keepN
 function slideEl(s, i, { marks, edit } = {}) {
   const el = document.createElement('div');
   el.className = `slide ${s.layout} ${s.size}` + (show.format === '4:3' ? ' f43' : '');
-  el.style.background = s.bg; el.style.color = B.inkFor(s.bg);
+  el.style.background = s.bg; el.style.color = B.inkOf(s);
   if (s.picSize && (s.layout === 'above' || s.layout === 'left')) { el.classList.add('psz'); el.style.setProperty('--picf', String(s.picSize / 100)); }
   const inner = document.createElement('div');
   inner.className = 'sin';
@@ -421,6 +427,9 @@ function fittedAt(el, w) {
 function renderOptions() {
   const s = show.slides[cur];
   for (const b of document.querySelectorAll('[data-bg]')) b.setAttribute('aria-pressed', String(b.dataset.bg === s.bg));
+  // the text colours shown on this slide's background; none pressed when it goes by itself
+  for (const b of document.querySelectorAll('[data-ink]')) { b.style.background = s.bg; b.setAttribute('aria-pressed', String(b.dataset.ink === s.ink)); }
+  $('btnInkAuto').disabled = !s.ink;
   $('layoutSel').value = s.layout; $('formatSel').value = show.format;
   for (const b of document.querySelectorAll('[data-auto]')) b.setAttribute('aria-pressed', String(+b.dataset.auto === show.auto));
   const si = Math.max(0, B.SIZES.indexOf(s.size));
@@ -645,6 +654,8 @@ $('btnPaste').onclick = async () => {
 
 /* ---- the look ---- */
 for (const b of document.querySelectorAll('[data-bg]')) b.onclick = () => { show.slides[cur].bg = b.dataset.bg; changed(); };
+for (const b of document.querySelectorAll('[data-ink]')) b.onclick = () => { show.slides[cur].ink = b.dataset.ink; changed(); };
+$('btnInkAuto').onclick = () => { delete show.slides[cur].ink; changed(); };
 $('layoutSel').onchange = () => { show.slides[cur].layout = $('layoutSel').value; changed(); };
 $('formatSel').onchange = () => { show.format = $('formatSel').value; changed(); };
 for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => { show.auto = +b.dataset.auto; changed(); };
@@ -671,12 +682,14 @@ for (const b of document.querySelectorAll('.stepper button')) {
   b.addEventListener('click', () => { if (held) { held = false; return; } stepOnce(); });
 }
 $('optRead').onchange = () => { show.read = $('optRead').checked; autosave(); remember(); };
-// "Same on all slides": text size and thickness on the Text tab, layout and background on the Sida tab
+// "Same on all slides": text size, thickness and colour on the Text tab, layout and background on the Sida tab
 for (const b of document.querySelectorAll('.allBtn')) b.onclick = () => {
   const s = show.slides[cur], text = b.dataset.all === 'text';
-  for (const o of show.slides) { if (text) { o.size = s.size; o.weight = s.weight; } else { o.layout = s.layout; o.bg = s.bg; } }
+  for (const o of show.slides) {
+    if (text) { o.size = s.size; o.weight = s.weight; if (s.ink) o.ink = s.ink; else delete o.ink; } else { o.layout = s.layout; o.bg = s.bg; }
+  }
   changed();
-  ktToast(text ? ktT('Alla sidor har nu samma textstorlek och tjocklek', 'Every slide now has the same text size and thickness')
+  ktToast(text ? ktT('Alla sidor har nu samma textstorlek, tjocklek och färg', 'Every slide now has the same text size, thickness and colour')
     : ktT('Alla sidor har nu samma layout och bakgrund', 'Every slide now has the same layout and background'));
 };
 
