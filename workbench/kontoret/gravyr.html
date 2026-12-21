@@ -81,7 +81,9 @@ select{width:100%}
 #camVideo{display:block;width:100%;max-height:60vh;background:#000;border-radius:var(--r2)}
 .holeSides{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .holeSides button{font-size:20px}
-#btnSvg{flex:none;min-height:56px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+/* saving: as SVG (for the laser) or as PNG (a picture), in the picture folder */
+#saveBar{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#saveBar button{min-height:56px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
 #about{font-size:13px;color:var(--dim);line-height:1.35}
 /* phones and tablets: one column, and the page scrolls */
 @media (max-width:860px){
@@ -181,7 +183,10 @@ select{width:100%}
         <div class="sl" data-id="holeD" data-icon="holes" data-sv="Hålets storlek (mm)" data-en-t="Hole size (mm)" data-min="1" data-max="20" data-step="0.5"></div>
       </div>
     </div>
-    <button id="btnSvg" type="button" class="primary" data-ic="download" data-en="Save for the laser (SVG)" title="Svart graveras, rött skärs" data-en-title="Black is engraved, red is cut"><span class="w">Spara för lasern (SVG)</span></button>
+    <div id="saveBar">
+      <button id="btnSvg" type="button" class="primary" data-ic="download" data-en="Save as SVG" title="För lasern: svart graveras, rött skärs. Sparas i bildmappen." data-en-title="For the laser: black is engraved, red is cut. Saved in the picture folder."><span class="w">Spara som SVG</span></button>
+      <button id="btnPng" type="button" class="primary" data-ic="picture" data-en="Save as PNG" title="Kortet som en bild (300 punkter per tum). Sparas i bildmappen." data-en-title="The tag as a picture (300 dots per inch). Saved in the picture folder."><span class="w">Spara som PNG</span></button>
+    </div>
   </aside>
 </main>
 
@@ -538,12 +543,55 @@ $('camDlg').addEventListener('close', camStop);
 ktTal.button($('btnSpeak'), () => G.rows(card).join('. '));
 ktTal.hotkey(() => $('btnSpeak').click());
 
-/* ---- the file for the laser ---- */
+/* ---- saving: SVG for the laser, or PNG; "Spara som" starts in the picture folder ---- */
+const fileBase = () => ktFileName(G.rows(card)[0], ktT('gravyrkort', 'tag'));
+async function saveImage(blob, ext, description, mime) {
+  try {
+    const n = await ktSaveImage(blob, fileBase() + ext, description, { [mime]: [ext] });
+    if (n) ktToast(ktT('Sparat: ', 'Saved: ') + n);
+  } catch (_) { ktToast(ktT('Filen kunde inte sparas. Försök igen, eller välj en annan mapp.', 'The file could not be saved. Try again, or choose another folder.'), 4500); }
+}
+function warnFit(out) { if (!out.fits) ktToast(ktT('Obs! Allt får inte plats på kortet.', 'Note: not everything fits on the tag.'), 4000); }
 $('btnSvg').onclick = () => {
-  const out = G.svg(card, measure, ktIconBody);
-  if (!out.fits) ktToast(ktT('Obs! Allt får inte plats på kortet.', 'Note: not everything fits on the tag.'), 4000);
-  ktDownload(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + out.svg], { type: 'image/svg+xml' }),
-    ktFileName(G.rows(card)[0], ktT('gravyrkort', 'tag')) + '.svg');
+  const out = G.svg(card, measure, ktIconBody); warnFit(out);
+  saveImage(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + out.svg], { type: 'image/svg+xml' }), '.svg', ktT('SVG-bild', 'SVG picture'), 'image/svg+xml');
+};
+/* PNG: the same card drawn at 300 dots per inch on white. A picture drawn from an SVG
+   cannot use the page's fonts, so Atkinson goes inside it. */
+let fontCss = null;
+async function embeddedFont() {
+  if (fontCss !== null) return fontCss;
+  const files = ['atkinson-hyperlegible-next-latin.woff2', 'atkinson-hyperlegible-next-latin-ext.woff2'];
+  try {
+    const urls = await Promise.all(files.map(async f => {
+      const b = await (await fetch('fonts/' + f)).blob();
+      return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+    }));
+    fontCss = urls.map(u => `@font-face{font-family:'Atkinson Hyperlegible Next';font-weight:400 700;src:url(${u}) format('woff2')}`).join('');
+  } catch (_) { fontCss = ''; }
+  return fontCss;
+}
+async function cardPng() {
+  const out = G.svg(card, measure, ktIconBody); warnFit(out);
+  let svg = out.svg;
+  if (card.font === 'atkinson') {
+    const css = await embeddedFont();
+    if (css) svg = svg.replace(/(<svg[^>]*>)/, `$1<style>${css}</style>`);
+  }
+  const dpmm = 300 / 25.4, w = Math.round(card.W * dpmm), h = Math.round(card.H * dpmm);
+  const img = new Image();
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.drawImage(img, 0, 0, w, h);
+  return new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+$('btnPng').onclick = async () => {
+  let blob = null;
+  try { blob = await cardPng(); } catch (_) {}
+  if (!blob) { ktToast(ktT('Bilden kunde inte göras.', 'The picture could not be made.')); return; }
+  saveImage(blob, '.png', ktT('PNG-bild', 'PNG picture'), 'image/png');
 };
 
 ktTabs($('tabs'), { key: 'kt-gravyr-flik' });

@@ -171,6 +171,26 @@ async function ktChooseImageDir() {
   await ktIdb('readwrite', st => st.put(h, 'bildmapp'));
   return h.name;
 }
+/** "Spara som": a file saved where the person chooses, starting in the picture folder
+    (or Pictures). Answers the file's name, or null if the person stopped. Browsers
+    that cannot choose a place download the file. */
+async function ktSaveImage(blob, name, description, accept) {
+  if (typeof window !== 'undefined' && 'showSaveFilePicker' in window) {
+    const dir = await ktImageDir();
+    const pick = (startIn) => window.showSaveFilePicker({ suggestedName: name, startIn, types: [{ description, accept }] });
+    let h;
+    try { h = await pick(dir || 'pictures'); }
+    catch (e) {
+      if (e && e.name === 'AbortError') return null;
+      // the folder is gone or not allowed: start in Pictures instead
+      try { h = await pick('pictures'); } catch (_) { return null; }
+    }
+    const w = await h.createWritable(); await w.write(blob); await w.close();
+    return h.name;
+  }
+  ktDownload(blob, name);
+  return name;
+}
 function ktForgetImageDir() { return ktIdb('readwrite', st => st.delete('bildmapp')).catch(() => {}); }
 /** asks for pictures (png, jpg, gif, webp), starting in the picture folder; answers the files ([] if none) */
 async function ktPickImages({ multiple = false } = {}) {
