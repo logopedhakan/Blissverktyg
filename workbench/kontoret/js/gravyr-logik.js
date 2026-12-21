@@ -19,6 +19,7 @@ const KtGravyr = (() => {
     W: 85, H: 55, cutFrame: true, cornerR: 4,
     holes: [], holeD: 4,
     txtH: 8, picH: 22, gap: 3, penW: 0.4, posY: 0, font: 'atkinson',
+    txtX: 0, txtY: 0,                            // the text alone moved: right and up (mm); it may lie over the picture
   };
   const OWN_IMG = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const LINE = 1.25;                             // a text row is 1.25 × its height
@@ -42,6 +43,7 @@ const KtGravyr = (() => {
     s.txtH = num(o.txtH, 2, 60, s.txtH); s.picH = num(o.picH, 5, 300, s.picH);
     s.gap = num(o.gap, 0, 40, s.gap); s.penW = num(o.penW, 0.1, 3, s.penW);
     s.posY = num(o.posY, -300, 300, s.posY);
+    s.txtX = num(o.txtX, -300, 300, 0); s.txtY = num(o.txtY, -300, 300, 0);
     if (FONTS[o.font]) s.font = o.font;
     return s;
   }
@@ -65,21 +67,30 @@ const KtGravyr = (() => {
     else { w = Math.max(pic ? s.picH : 0, textW); h = (pic ? s.picH : 0) + (both ? s.gap : 0) + textH; }
     const [x0, y0, x1, y1] = room(s);
     const top = y0 + (y1 - y0 - h) / 2 - s.posY;
-    const fits = w <= x1 - x0 + 0.01 && top >= y0 - 0.01 && top + h <= y1 + 0.01;
-    return { rows: rs, pic, textW, textH, w, h, x0, y0, x1, y1, top, fits, overCard: w > s.W + 0.01 || h > s.H + 0.01 };
+    const L = { rows: rs, pic, textW, textH, w, h, x0, y0, x1, y1, top, overCard: w > s.W + 0.01 || h > s.H + 0.01 };
+    const inRoom = (x, y, ww, hh) => x >= x0 - 0.01 && x + ww <= x1 + 0.01 && y >= y0 - 0.01 && y + hh <= y1 + 0.01;
+    L.fits = w <= x1 - x0 + 0.01 && top >= y0 - 0.01 && top + h <= y1 + 0.01;
+    if (s.txtX || s.txtY) {
+      // the text was moved on its own: the picture stays, and each must be inside the room
+      const cx = (x0 + x1) / 2;
+      const pf = !pic || (s.place === 'left' ? inRoom(cx - w / 2, top + (h - s.picH) / 2, s.picH, s.picH) : inRoom(cx - s.picH / 2, top, s.picH, s.picH));
+      const t = textAt(s, L);
+      L.fits = pf && (!rs.length || inRoom(t.anchor === 'middle' ? t.x - textW / 2 : t.x, t.y, textW, textH));
+    }
+    return L;
   }
   /** the biggest text height (at most `max`, in half millimetres) that fits the card */
   function fitText(s, measure, hasPic, max = 30) {
-    const t = Object.assign({}, s, { posY: 0 });
+    const t = Object.assign({}, s, { posY: 0, txtX: 0, txtY: 0 });
     for (let h = max; h >= 2; h -= 0.5) { t.txtH = h; if (layout(t, measure, hasPic).fits) return h; }
     return 2;
   }
   /** where the text block starts: x (its middle, or its left edge beside a picture), y its top */
   function textAt(s, L) {
-    const cx = (L.x0 + L.x1) / 2;
-    if (!L.pic) return { x: cx, y: L.top, anchor: 'middle' };
-    if (s.place === 'left') return { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0), y: L.top + (L.h - L.textH) / 2, anchor: 'start' };
-    return { x: cx, y: L.top + s.picH + (L.rows.length ? s.gap : 0), anchor: 'middle' };
+    const cx = (L.x0 + L.x1) / 2, dx = s.txtX || 0, dy = -(s.txtY || 0);
+    if (!L.pic) return { x: cx + dx, y: L.top + dy, anchor: 'middle' };
+    if (s.place === 'left') return { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0) + dx, y: L.top + (L.h - L.textH) / 2 + dy, anchor: 'start' };
+    return { x: cx + dx, y: L.top + s.picH + (L.rows.length ? s.gap : 0) + dy, anchor: 'middle' };
   }
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const f2 = (n) => (Math.round(n * 100) / 100).toString();

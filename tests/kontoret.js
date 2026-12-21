@@ -153,6 +153,13 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     const s = KtGravyr.svg(o, measure, ktIconBody).svg;
     check('card: an own picture (a photo) goes into the file', [o.pic, /<image [^>]*href="data:image\/jpeg;base64,AAAA"/.test(s), /xmlns:xlink=/.test(s),
       KtGravyr.clean({ pic: 'own', img: 'javascript:x' }).pic, KtGravyr.hasPic(KtGravyr.clean({ pic: 'own' }), ktIconBody)], ['own', true, true, '', false]); }
+  { const base = KtGravyr.clean({ text: 'Lisa', pic: 'home', W: 85, H: 55, txtH: 8, picH: 20 });
+    const x0 = +KtGravyr.svg(base, measure, ktIconBody).svg.match(/<text x="([\d.]+)"/)[1];
+    const moved = KtGravyr.clean(Object.assign({}, base, { txtX: 10, txtY: 15 }));
+    const sv = KtGravyr.svg(moved, measure, ktIconBody);
+    const L0 = KtGravyr.layout(base, measure, true), L1 = KtGravyr.layout(moved, measure, true);
+    check('card: the text moved on its own, over the picture', [+sv.svg.match(/<text x="([\d.]+)"/)[1] - x0, Math.round((KtGravyr.textAt(base, L0).y - KtGravyr.textAt(moved, L1).y) * 10) / 10, sv.fits, L1.top === L0.top,
+      KtGravyr.layout(KtGravyr.clean(Object.assign({}, base, { txtX: 60 })), measure, true).fits], [10, 15, true, true, false]); }
   check('card: values kept within limits', [KtGravyr.clean({ W: 9999 }).W, KtGravyr.clean({ txtH: -5 }).txtH, KtGravyr.clean({ font: 'Comic' }).font], [600, 2, 'atkinson']);
 }
 
