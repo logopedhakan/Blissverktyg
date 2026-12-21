@@ -22,6 +22,7 @@ const KtGravyr = (() => {
     txtX: 0, txtY: 0,                            // the text alone moved: right and up (mm); it may lie over the picture
     picX: 0, picY: 0,                            // the picture alone moved: right and up (mm)
     picT: 0,                                     // the picture's transparency (%): 0 solid … 90 almost gone
+    txtW: 0,                                     // the letters' line made thicker (mm): 0 as the typeface draws them
   };
   const OWN_IMG = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const LINE = 1.25;                             // a text row is 1.25 × its height
@@ -44,6 +45,7 @@ const KtGravyr = (() => {
     s.holeD = num(o.holeD, 1, 20, s.holeD);
     s.txtH = num(o.txtH, 2, 60, s.txtH); s.picH = num(o.picH, 5, 300, s.picH);
     s.gap = num(o.gap, 0, 40, s.gap); s.penW = num(o.penW, 0.1, 3, s.penW);
+    s.txtW = Math.round(num(o.txtW, 0, 2, 0) * 10) / 10;
     s.posY = num(o.posY, -300, 300, s.posY);
     s.txtX = num(o.txtX, -300, 300, 0); s.txtY = num(o.txtY, -300, 300, 0);
     s.picX = num(o.picX, -300, 300, 0); s.picY = num(o.picY, -300, 300, 0);
@@ -59,10 +61,29 @@ const KtGravyr = (() => {
     return [s.holes.includes('left') ? keep : MARGIN, s.holes.includes('top') ? keep : MARGIN,
       s.W - (s.holes.includes('right') ? keep : MARGIN), s.H - (s.holes.includes('bottom') ? keep : MARGIN)];
   }
+  /** one row broken into rows no wider than maxW (mm), between words; a single word wider stays whole */
+  function wrapRow(row, maxW, width) {
+    const out = [];
+    let cur = '';
+    for (const word of String(row).replace(/\s+/g, ' ').trim().split(' ')) {
+      if (!word) continue;
+      const next = cur ? cur + ' ' + word : word;
+      if (!cur || width(next) <= maxW + 0.01) cur = next; else { out.push(cur); cur = word; }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  /** how wide a row of text may be: the room, less the picture beside it */
+  function textRoom(s, pic) {
+    const [x0, , x1] = room(s);
+    return Math.max(s.txtH * 2, x1 - x0 - (pic && s.place === 'left' ? s.picH + s.gap : 0));
+  }
   /** where everything goes, and whether it fits */
   function layout(s, measure, hasPic) {
-    const rs = rows(s);
     const pic = !!(s.pic && hasPic);
+    // a row too wide for the card is broken into more rows
+    const maxW = textRoom(s, pic), width = (r) => measure(r, s.txtH, FONTS[s.font]);
+    const rs = rows(s).flatMap(r => wrapRow(r, maxW, width));
     const textW = rs.length ? Math.max(...rs.map(r => measure(r, s.txtH, FONTS[s.font]))) : 0;
     const textH = rs.length ? s.txtH + (rs.length - 1) * s.txtH * LINE : 0;
     const both = pic && rs.length;
@@ -71,7 +92,7 @@ const KtGravyr = (() => {
     else { w = Math.max(pic ? s.picH : 0, textW); h = (pic ? s.picH : 0) + (both ? s.gap : 0) + textH; }
     const [x0, y0, x1, y1] = room(s);
     const top = y0 + (y1 - y0 - h) / 2 - s.posY;
-    const L = { rows: rs, pic, textW, textH, w, h, x0, y0, x1, y1, top, overCard: w > s.W + 0.01 || h > s.H + 0.01 };
+    const L = { rows: rs, maxW, pic, textW, textH, w, h, x0, y0, x1, y1, top, overCard: w > s.W + 0.01 || h > s.H + 0.01 };
     const inRoom = (x, y, ww, hh) => x >= x0 - 0.01 && x + ww <= x1 + 0.01 && y >= y0 - 0.01 && y + hh <= y1 + 0.01;
     L.fits = w <= x1 - x0 + 0.01 && top >= y0 - 0.01 && top + h <= y1 + 0.01;
     if (s.txtX || s.txtY || s.picX || s.picY) {
@@ -90,13 +111,25 @@ const KtGravyr = (() => {
     return 2;
   }
   /** where the text block starts: x (its middle, or its left edge beside a picture), y its top */
-  function textAt(s, L) {
-    const cx = (L.x0 + L.x1) / 2, dx = s.txtX || 0, dy = -(s.txtY || 0);
+  /* where the text is before it is moved: its own place by the picture, kept on the card */
+  function textHome(s, L) {
+    const cx = (L.x0 + L.x1) / 2;
     let at;
-    if (!L.pic) at = { x: cx + dx, y: L.top + dy, anchor: 'middle' };
-    else if (s.place === 'left') at = { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0) + dx, y: L.top + (L.h - L.textH) / 2 + dy, anchor: 'start' };
-    else at = { x: cx + dx, y: L.top + s.picH + (L.rows.length ? s.gap : 0) + dy, anchor: 'middle' };
+    if (!L.pic) at = { x: cx, y: L.top, anchor: 'middle' };
+    else if (s.place === 'left') at = { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0), y: L.top + (L.h - L.textH) / 2, anchor: 'start' };
+    else at = { x: cx, y: L.top + s.picH + (L.rows.length ? s.gap : 0), anchor: 'middle' };
     return keepOn(at, L);
+  }
+  /* the text moved from there (txtX right, txtY up), still on the card */
+  function textAt(s, L) {
+    const h = textHome(s, L);
+    return keepOn({ x: h.x + (s.txtX || 0), y: h.y - (s.txtY || 0), anchor: h.anchor }, L);
+  }
+  /* how far the text can be moved and stay on the card, wherever the picture is: [min, max] for txtX and txtY (mm) */
+  function textReach(s, L) {
+    const h = textHome(s, L), left = h.anchor === 'middle' ? h.x - L.textW / 2 : h.x;
+    const pos = (n) => Math.max(0, Math.floor(n * 2 + 1e-6) / 2);
+    return { x: [-pos(left - L.x0), pos(L.x1 - L.textW - left)], y: [-pos(L.y1 - L.textH - h.y), pos(h.y - L.y0)] };
   }
   /* the text always stays on the card: pushed back inside the free room (a big picture,
      or a text moved too far, never takes it away); over the picture it lies in front */
@@ -140,11 +173,17 @@ const KtGravyr = (() => {
       const p = picAt(s, L), left = anchor === 'middle' ? tx - L.textW / 2 : tx;
       over = left < p.x + s.picH && left + L.textW > p.x && ty < p.y + s.picH && ty + L.textH > p.y;
     }
-    const edge = over ? ` stroke="#FFF" stroke-width="${f2(s.txtH * 0.18)}" stroke-linejoin="round" paint-order="stroke"` : ' stroke="none"';
+    // thicker letters: a black line of txtW round every letter (half of it outside)
+    const thick = s.txtW ? ` stroke="#000" stroke-width="${f2(s.txtW)}" stroke-linejoin="round"` : '';
+    const edgeW = f2(s.txtH * 0.18 + s.txtW);
+    const edge = over && !thick ? ` stroke="#FFF" stroke-width="${edgeW}" stroke-linejoin="round" paint-order="stroke"` : thick || ' stroke="none"';
     L.rows.forEach((r, i) => {
       // the baseline: the first row's letters stand on its height, the next rows follow
       const y = ty + s.txtH * 0.8 + i * s.txtH * LINE;
-      engrave += `<text x="${f2(tx)}" y="${f2(y)}" text-anchor="${anchor}" font-family="${FONTS[s.font]}" font-size="${f2(s.txtH)}" fill="#000"${edge}>${esc(r)}</text>`;
+      const at = `x="${f2(tx)}" y="${f2(y)}" text-anchor="${anchor}" font-family="${FONTS[s.font]}" font-size="${f2(s.txtH)}"`;
+      // thick letters over the picture: the white edge is a row of its own behind them
+      if (over && thick) engrave += `<text ${at} fill="#FFF" stroke="#FFF" stroke-width="${edgeW}" stroke-linejoin="round">${esc(r)}</text>`;
+      engrave += `<text ${at} fill="#000"${edge}>${esc(r)}</text>`;
     });
     let cut = '';
     if (s.cutFrame) cut += `<rect x="0.05" y="0.05" width="${f2(s.W - 0.1)}" height="${f2(s.H - 0.1)}" rx="${f2(s.cornerR)}" fill="none"/>`;
@@ -157,6 +196,6 @@ const KtGravyr = (() => {
         `<g id="skar" fill="none" stroke="#FF0000" stroke-width="0.1">${cut}</g></svg>`,
     };
   }
-  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, room, layout, textAt, picAt, fitText, hasPic, svg };
+  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, wrapRow, room, layout, textAt, textReach, picAt, fitText, hasPic, svg };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtGravyr;

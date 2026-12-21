@@ -35,7 +35,16 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .slide.text .sin{align-items:center;justify-content:center}
 .slide.pic .sin{padding:0}
 /* the picture's size chosen by hand (Bildens storlek): its share of the slide; the text fits in the rest */
-.slide.psz.above .im,.slide.psz.left .im{flex:0 0 var(--pic)}
+/* the picture's size chosen by hand (Bildens storlek): the picture keeps that size and is not
+   pushed away; the text keeps its own size and, if there is no room beside the picture, lies in front of it */
+.slide.psz .sin{display:block}
+.slide.psz .im{position:absolute;left:3.5cqw;top:3.5cqw;width:calc(100% - 7cqw);height:calc((100% - 7cqw) * var(--picf))}
+.slide.psz .tx{position:absolute;left:3.5cqw;width:calc(100% - 7cqw);top:calc(3.5cqw + (100% - 7cqw) * var(--picf) + 2.5cqw)}
+.slide.psz .tx.up{top:auto;bottom:3.5cqw}
+.slide.psz.left .im{width:calc((100% - 7cqw) * var(--picf));height:calc(100% - 7cqw)}
+.slide.psz.left .tx{left:auto;right:3.5cqw;top:50%;transform:translateY(-50%);width:max(calc((100% - 7cqw) * (1 - var(--picf)) - 2.5cqw), 45%)}
+/* text in front of the picture: a soft field of the slide's own colour behind the letters */
+.slide .tx.over{background:color-mix(in srgb, var(--sbg, #fff) 85%, transparent);border-radius:1cqw;box-shadow:0 0 0 1cqw color-mix(in srgb, var(--sbg, #fff) 85%, transparent)}
 .slide.s .tx{font-size:calc(3.4cqw * var(--fit,1))}.slide.m .tx{font-size:calc(4.6cqw * var(--fit,1))}.slide.l .tx{font-size:calc(6cqw * var(--fit,1))}.slide.xl .tx{font-size:calc(8cqw * var(--fit,1))}.slide.xxl .tx{font-size:calc(10.5cqw * var(--fit,1))}.slide.xxxl .tx{font-size:calc(13.5cqw * var(--fit,1))}
 .slide.text.s .tx{font-size:calc(4.6cqw * var(--fit,1))}.slide.text.m .tx{font-size:calc(6.2cqw * var(--fit,1))}.slide.text.l .tx{font-size:calc(8cqw * var(--fit,1))}.slide.text.xl .tx{font-size:calc(10.5cqw * var(--fit,1))}.slide.text.xxl .tx{font-size:calc(13.5cqw * var(--fit,1))}.slide.text.xxxl .tx{font-size:calc(17cqw * var(--fit,1))}
 .slide .tx mark{background:#FFE066;color:#111;border-radius:.4cqw;box-shadow:0 0 0 .4cqw #FFE066}
@@ -313,7 +322,8 @@ function slideEl(s, i, { marks, edit } = {}) {
   const el = document.createElement('div');
   el.className = `slide ${s.layout} ${s.size}` + (show.format === '4:3' ? ' f43' : '');
   el.style.background = s.bg; el.style.color = B.inkFor(s.bg);
-  if (s.picSize) { el.classList.add('psz'); el.style.setProperty('--pic', s.picSize + '%'); }
+  el.style.setProperty('--sbg', s.bg);
+  if (s.picSize && (s.layout === 'above' || s.layout === 'left')) { el.classList.add('psz'); el.style.setProperty('--picf', String(s.picSize / 100)); }
   const inner = document.createElement('div');
   inner.className = 'sin';
   el.appendChild(inner);
@@ -396,10 +406,18 @@ function fitText(el) {
   };
   let fit = 1;
   el.style.setProperty('--fit', '1');
+  tx.classList.remove('up', 'over');
+  const psz = el.classList.contains('psz');
+  // a picture of a chosen size keeps it: no room under it, and the text moves up, in front of it
+  if (psz && el.classList.contains('above') && high()) tx.classList.add('up');
+  // only a text higher than the whole slide is made smaller
   while (high() && fit > 0.15) { fit *= 0.9; el.style.setProperty('--fit', fit.toFixed(3)); }
-  // still too little room beside a big picture: the picture gives way, the text always shows
-  let pic = parseFloat(el.style.getPropertyValue('--pic'));
-  while (pic > 10 && high()) { pic -= 5; el.style.setProperty('--pic', pic + '%'); }
+  // lying over the picture: a soft field of the slide's colour behind the letters
+  const im = el.querySelector('.im');
+  if (psz && im) {
+    const a = im.getBoundingClientRect(), b = tx.getBoundingClientRect();
+    if (b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top) tx.classList.add('over');
+  }
 }
 // a slide not on the screen (printing): fitted in a box of the given width, out of sight
 function fittedAt(el, w) {

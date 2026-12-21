@@ -162,6 +162,20 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
       (() => { const far = KtGravyr.clean(Object.assign({}, base, { txtX: 60 })), Lf = KtGravyr.layout(far, measure, true), t = KtGravyr.textAt(far, Lf); return t.x + Lf.textW / 2 <= Lf.x1 + 0.01; })()], [10, 15, true, true, true]);
     // a picture over the whole card: the text stays on the card, in front, with a white edge
     const huge = KtGravyr.clean(Object.assign({}, base, { picH: 80 })), Lh = KtGravyr.layout(huge, measure, true), th = KtGravyr.textAt(huge, Lh), svh = KtGravyr.svg(huge, measure, ktIconBody).svg;
+    // the text moves from the top edge to the bottom edge, wherever the picture is
+    const ends = (o) => { const L = KtGravyr.layout(o, measure, true), r = KtGravyr.textReach(o, L), at = (y) => KtGravyr.textAt(Object.assign({}, o, { txtY: y }), L).y;
+      return [Math.abs(at(r.y[1]) - L.y0) < 0.6, Math.abs(at(r.y[0]) + L.textH - L.y1) < 0.6, at(r.y[0] + 0.5) < at(r.y[0])]; };
+    check('card: the text moves up and down over the whole card, wherever the picture is', [huge, base, KtGravyr.clean(Object.assign({}, base, { picY: 20 })), KtGravyr.clean(Object.assign({}, base, { place: 'left' }))].map(ends),
+      [[true, true, true], [true, true, true], [true, true, true], [true, true, true]]);
+    { const long = KtGravyr.clean(Object.assign({}, base, { text: 'Lisa Andersson bor i rum tolv på andra våningen\nRum 12' })), Ll = KtGravyr.layout(long, measure, true);
+      check('card: a row too wide for the card breaks between words, a new row stays a new row', [Ll.rows.length > 2, Ll.rows[Ll.rows.length - 1], Ll.rows.every(r => measure(r, long.txtH, KtGravyr.FONTS[long.font]) <= Ll.maxW + 0.01), Ll.rows.join(' ').replace(' Rum 12', ''), KtGravyr.layout(base, measure, true).rows],
+        [true, 'Rum 12', true, 'Lisa Andersson bor i rum tolv på andra våningen', ['Lisa']]); }
+    { const th0 = KtGravyr.svg(base, measure, ktIconBody).svg, th1 = KtGravyr.svg(KtGravyr.clean(Object.assign({}, base, { txtW: 0.6 })), measure, ktIconBody).svg;
+      const th2 = KtGravyr.svg(KtGravyr.clean(Object.assign({}, huge, { txtW: 0.6 })), measure, ktIconBody).svg;
+      check('card: the letters\' line thickness, under Texthöjd', [KtGravyr.DEFAULT.txtW, [0.6, 3, -1, 'x'].map(v => KtGravyr.clean({ txtW: v }).txtW), /<text [^>]*stroke="none"/.test(th0),
+        /<text [^>]*fill="#000" stroke="#000" stroke-width="0.6"/.test(th1), (th2.match(/<text /g) || []).length, th2.indexOf('fill="#FFF"') < th2.indexOf('fill="#000" stroke="#000"'),
+        /data-id="txtH"[^>]*><\/div>\s*<div class="sl" data-id="txtW"/.test(read('gravyr.html'))],
+        [0, [0.6, 2, 0, 0], true, true, 2, true, true]); }
     check('card: a picture over the whole card, the text stays on it, in front', [th.y >= Lh.y0 - 0.01 && th.y + Lh.textH <= Lh.y1 + 0.01, svh.indexOf('<text') > svh.indexOf('id="bild"'), /<text [^>]*stroke="#FFF"[^>]*paint-order="stroke"/.test(svh), /<text [^>]*stroke="#FFF"/.test(KtGravyr.svg(base, measure, ktIconBody).svg)], [true, true, true, false]); }
   { const base = KtGravyr.clean({ text: 'Lisa', pic: 'home', W: 85, H: 55, txtH: 8, picH: 20 });
     const L0 = KtGravyr.layout(base, measure, true);
@@ -186,7 +200,8 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('show: format kept, a bad auto time dropped', [show.format, show.auto], ['4:3', 0]);
   check('show: six text sizes, the two biggest kept', [KtBild.SIZES, KtBild.cleanShow({ v: 1, slides: [{ text: 'A', size: 'xxxl' }] }).slides[0].size], [['s', 'm', 'l', 'xl', 'xxl', 'xxxl'], 'xxxl']);
   check('show: the picture size kept when it is 10–90 in steps of 5, else left out', [60, 61, 95, 'x'].map(p => KtBild.cleanShow({ v: 1, slides: [{ text: 'A', picSize: p }] }).slides[0].picSize), [60, undefined, undefined, undefined]);
-  check('slideshow: Bildens storlek, − and +, and back to by itself', [/data-id="picR"/, /id="btnPicAuto"/, /\.slide\.psz\.above \.im/].map(r => r.test(read('bildspel.html'))), [true, true, true]);
+  check('slideshow: Bildens storlek, − and +, and back to by itself', [/data-id="picR"/, /id="btnPicAuto"/, /\.slide\.psz \.im\{position:absolute/].map(r => r.test(read('bildspel.html'))), [true, true, true]);
+  check('slideshow: a big picture keeps its size, the text lies in front of it', [/\.slide \.tx\.over\{/, /tx\.classList\.add\('over'\)/, /\.slide\.psz \.tx\.up\{/].map(r => r.test(read('bildspel.html'))).concat(/pic -= 5/.test(read('bildspel.html'))), [true, true, true, false]);
   check('show: a good slide kept', show.slides[0], { text: 'Hej', img: ok, bg: '#12324F', layout: 'left', size: 'xl', weight: 8 });
   check('show: a web link is not a picture, bad values get defaults', show.slides[1], { text: '', img: '', bg: '#FFFFFF', layout: 'above', size: 'm', weight: 5 });
   check('show: an older file gets the usual thickness, a new slide the one before it', [show.slides[2].weight, KtBild.newSlide(show.slides[0]).weight, KtBild.newSlide().weight], [5, 8, 5]);
