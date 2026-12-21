@@ -114,6 +114,10 @@ select{width:100%}
       <div id="pText" class="pane" role="tabpanel" aria-labelledby="tabText">
         <div class="lblMic"><p class="hint" data-en="Write right on the tag: click where it says “Write here…”. A new line is a new row.">Skriv direkt på kortet: klicka där det står ”Skriv här…”. Ny rad blir ny rad.</p><button id="btnDict" type="button" class="sq" data-ic="mic" aria-label="Diktera" data-en-label="Dictate" data-tip="Diktera: prata, så skrivs orden" data-en-tip="Dictate: speak, and the words are written"></button></div>
         <div class="sl" data-id="txtH" data-icon="size" data-sv="Texthöjd (mm)" data-en-t="Text height (mm)" data-min="2" data-max="60" data-step="0.5"></div>
+        <span class="lbl"><span class="ic" data-ic="position"></span><span data-en="Move the text (it may lie over the picture)">Flytta texten (den kan ligga över bilden)</span></span>
+        <div class="sl" data-id="txtX" data-icon="right" data-sv="I sidled (mm)" data-en-t="Sideways (mm)" data-min="-40" data-max="40" data-step="0.5"></div>
+        <div class="sl" data-id="txtY" data-icon="up" data-sv="Upp och ner (mm)" data-en-t="Up and down (mm)" data-min="-30" data-max="30" data-step="0.5"></div>
+        <button id="btnTxtMid" type="button" class="kr" data-ic="position" data-en="Text back in its place"><span class="w">Texten tillbaka på sin plats</span></button>
         <button id="btnFit" type="button" class="kr" data-ic="fullscreen" data-en="Make the text fit"><span class="w">Anpassa texten till kortet</span></button>
         <label class="lbl" for="font"><span class="ic" data-ic="font"></span><span data-en="Typeface">Typsnitt</span></label>
         <select id="font">
@@ -225,7 +229,7 @@ function measure(text, h, family) {
   ctx.font = `${h * 10}px ${family}`;
   return ctx.measureText(text).width / 10;
 }
-const SLIDERS = ['txtH', 'picH', 'gap', 'W', 'H', 'cornerR', 'penW', 'posY', 'holeD'];
+const SLIDERS = ['txtH', 'txtX', 'txtY', 'picH', 'gap', 'W', 'H', 'cornerR', 'penW', 'posY', 'holeD'];
 const fmtNum = (v) => (Math.round(v * 10) / 10).toString().replace('.', sv ? ',' : '.');
 function syncControls() {
   if (document.activeElement !== $('txt')) $('txt').value = card.text;
@@ -235,6 +239,10 @@ function syncControls() {
   $('fmt').value = f || '';
   // up and down reaches from the bottom edge to the top
   $('posY').min = String(-Math.floor(card.H / 2)); $('posY').max = String(Math.floor(card.H / 2));
+  // the text moves over the whole card
+  $('txtX').min = String(-Math.floor(card.W / 2)); $('txtX').max = String(Math.floor(card.W / 2));
+  $('txtY').min = String(-Math.floor(card.H / 2)); $('txtY').max = String(Math.floor(card.H / 2));
+  $('btnTxtMid').disabled = !card.txtX && !card.txtY;
   for (const id of SLIDERS) { $(id).value = String(card[id]); $(id + 'Out').textContent = fmtNum(card[id]); }
   for (const b of document.querySelectorAll('[data-place]')) b.setAttribute('aria-pressed', String(card.place === b.dataset.place));
   for (const b of document.querySelectorAll('[data-side]')) b.setAttribute('aria-pressed', String(card.holes.includes(b.dataset.side)));
@@ -304,9 +312,10 @@ for (const b of document.querySelectorAll('[data-side]')) b.onclick = () => {
   const s = b.dataset.side;
   set({ holes: card.holes.includes(s) ? card.holes.filter(h => h !== s) : card.holes.concat(s) });
 };
+$('btnTxtMid').onclick = () => set({ txtX: 0, txtY: 0 });
 $('btnFit').onclick = () => {
   if (!G.rows(card).length) { ktToast(ktT('Skriv en text först.', 'Write a text first.')); return; }
-  set({ txtH: G.fitText(card, measure, !!card.pic), posY: 0 });
+  set({ txtH: G.fitText(card, measure, G.hasPic(card, ktIconBody)), posY: 0, txtX: 0, txtY: 0 });
   ktToast(ktT('Texten är anpassad till kortet', 'The text now fits the tag'));
 };
 /* ---- the picture: Kontoret's pictures, own pictures, a photo ---- */
