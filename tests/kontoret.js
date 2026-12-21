@@ -274,6 +274,7 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   { const s = read('bildspel.html');
     check('slideshow: Bilder, Egen bild and Ta foto, as in Gravyr', [/id="btnPics"[\s\S]*?id="btnImg"[^>]*data-ic="folder"[\s\S]*?id="btnPhoto"/.test(s), /<dialog id="picDlg"/.test(s), /<dialog id="camDlg"/.test(s), /KT_PICTOS/.test(s)], [true, true, true, true]); }
   check('slideshow: read, dictate, paste and undo under the slide', [/<div id="stage">[\s\S]*?<div id="slideBar"[\s\S]*?id="btnSpeak"[\s\S]*?id="btnDict"[\s\S]*?id="btnPaste"[\s\S]*?id="btnUndo"[\s\S]*?<\/div>\s*<div id="pos"/.test(read('bildspel.html')), /btnWords/.test(read('bildspel.html'))], [true, false]);
+  check('engraving: Spara som SVG and Spara som PNG, in the picture folder', [/<div id="saveBar">\s*<button id="btnSvg"[\s\S]*?Spara som SVG[\s\S]*?id="btnPng"[\s\S]*?Spara som PNG/.test(read('gravyr.html')), /ktSaveImage\(/.test(read('gravyr.html')), /startIn/.test(read('js/kt.js'))], [true, true, true]);
   check('engraving: undo under the tag', /id="btnPaste"[\s\S]*?<button id="btnUndo"[^>]*data-ic="undo"[\s\S]*?<\/div>\s*<div id="fit"/.test(read('gravyr.html')), true);
   { const s = read('skriv.html'), menu = s.slice(s.indexOf('<div id="menu"'), s.indexOf('<div id="page">'));
     check('write: the file and look buttons under Meny', ['btnNew', 'btnOpen', 'btnSave', 'btnSaveAs', 'btnPdf', 'btnWord', 'btnCopy', 'btnSmaller', 'btnBigger', 'btnLines', 'btnThinner', 'btnThicker'].filter(id => !menu.includes(`id="${id}"`)), []);
