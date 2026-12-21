@@ -29,7 +29,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
   outline:2px dashed transparent;outline-offset:4px;cursor:text}
 #txt.start{text-align:left}
 #txt:hover{outline-color:color-mix(in srgb,var(--accent) 45%,transparent)}
-#txt:focus{outline-color:var(--accent);color:#000}
+#txt:focus{outline-color:var(--accent);color:#000;-webkit-text-stroke:var(--tw, 0px) #000}
 #txt::placeholder{color:#8a8a8a}
 #cardBox.editing #cardSvg text{visibility:hidden}
 .hint{margin:0;font-size:14.5px;line-height:1.4;color:var(--dim)}
@@ -47,8 +47,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 .lbl output{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
 /* a setting on one row: its name and value, then − slider + */
 .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
-.sl .lbl{font-size:14px;line-height:1.2}
-.sl .lbl output{margin-left:6px}
+.sl .lbl{font-size:14px;line-height:1.2;flex-wrap:wrap;row-gap:2px}
+.sl .lbl output{margin-left:6px;white-space:nowrap}
 .stepper{display:flex;align-items:center;gap:4px}
 .stepper button{flex:none;width:var(--target);padding:0;font-size:22px;font-weight:700;line-height:1}
 .stepper input{width:88px;min-width:0}
@@ -126,6 +126,7 @@ select{width:100%}
       <div id="pText" class="pane" role="tabpanel" aria-labelledby="tabText">
         <p class="hint" data-en="Write right on the tag: click where it says “Write here…”. A new line is a new row.">Skriv direkt på kortet: klicka där det står ”Skriv här…”. Ny rad blir ny rad.</p>
         <div class="sl" data-id="txtH" data-icon="size" data-sv="Texthöjd (mm)" data-en-t="Text height (mm)" data-min="2" data-max="60" data-step="0.5"></div>
+        <div class="sl" data-id="txtW" data-icon="thicker" data-sv="Bokstävernas linjetjocklek (mm)" data-en-t="Line thickness of the letters (mm)" data-min="0" data-max="2" data-step="0.1"></div>
         <span class="lbl"><span class="ic" data-ic="position"></span><span data-en="Move the text (it may lie over the picture)">Flytta texten (den kan ligga över bilden)</span></span>
         <div class="sl" data-id="txtX" data-icon="right" data-sv="I sidled (mm)" data-en-t="Sideways (mm)" data-min="-40" data-max="40" data-step="0.5"></div>
         <div class="sl" data-id="txtY" data-icon="up" data-sv="Upp och ner (mm)" data-en-t="Up and down (mm)" data-min="-30" data-max="30" data-step="0.5"></div>
@@ -245,7 +246,7 @@ function measure(text, h, family) {
   ctx.font = `${h * 10}px ${family}`;
   return ctx.measureText(text).width / 10;
 }
-const SLIDERS = ['txtH', 'txtX', 'txtY', 'picH', 'picT', 'picX', 'picY', 'W', 'H', 'cornerR', 'penW', 'posY', 'holeD'];
+const SLIDERS = ['txtH', 'txtW', 'txtX', 'txtY', 'picH', 'picT', 'picX', 'picY', 'W', 'H', 'cornerR', 'penW', 'posY', 'holeD'];
 const fmtNum = (v) => (Math.round(v * 10) / 10).toString().replace('.', sv ? ',' : '.');
 function syncControls() {
   if (document.activeElement !== $('txt')) $('txt').value = card.text;
@@ -339,8 +340,9 @@ function placeText(k) {
   const wide = Math.min(Math.max(L.textW, ...lines.map(r => measure(r, h, fam)), measure(ktT('Skriv här…', 'Write here…'), h, fam)) + h, L.maxW + 0.2);
   const shown = lines.reduce((n, r) => n + Math.max(1, G.wrapRow(r, L.maxW, (x) => measure(x, h, fam)).length), 0);
   t.classList.toggle('start', at.anchor === 'start');
+  t.style.setProperty('--tw', card.txtW ? card.txtW * k + 'px' : '0px');
   Object.assign(t.style, {
-    fontFamily: fam, fontSize: h * k + 'px', lineHeight: lh * k + 'px',
+    fontFamily: fam, fontSize: h * k + 'px', lineHeight: lh * k + 'px', 
     left: (at.anchor === 'start' ? at.x : at.x - wide / 2) * k + 'px', top: top * k + 'px',
     width: wide * k + 'px', height: Math.max(1, shown) * lh * k + 'px',
   });

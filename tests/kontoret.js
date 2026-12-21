@@ -170,6 +170,12 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     { const long = KtGravyr.clean(Object.assign({}, base, { text: 'Lisa Andersson bor i rum tolv på andra våningen\nRum 12' })), Ll = KtGravyr.layout(long, measure, true);
       check('card: a row too wide for the card breaks between words, a new row stays a new row', [Ll.rows.length > 2, Ll.rows[Ll.rows.length - 1], Ll.rows.every(r => measure(r, long.txtH, KtGravyr.FONTS[long.font]) <= Ll.maxW + 0.01), Ll.rows.join(' ').replace(' Rum 12', ''), KtGravyr.layout(base, measure, true).rows],
         [true, 'Rum 12', true, 'Lisa Andersson bor i rum tolv på andra våningen', ['Lisa']]); }
+    { const th0 = KtGravyr.svg(base, measure, ktIconBody).svg, th1 = KtGravyr.svg(KtGravyr.clean(Object.assign({}, base, { txtW: 0.6 })), measure, ktIconBody).svg;
+      const th2 = KtGravyr.svg(KtGravyr.clean(Object.assign({}, huge, { txtW: 0.6 })), measure, ktIconBody).svg;
+      check('card: the letters\' line thickness, under Texthöjd', [KtGravyr.DEFAULT.txtW, [0.6, 3, -1, 'x'].map(v => KtGravyr.clean({ txtW: v }).txtW), /<text [^>]*stroke="none"/.test(th0),
+        /<text [^>]*fill="#000" stroke="#000" stroke-width="0.6"/.test(th1), (th2.match(/<text /g) || []).length, th2.indexOf('fill="#FFF"') < th2.indexOf('fill="#000" stroke="#000"'),
+        /data-id="txtH"[^>]*><\/div>\s*<div class="sl" data-id="txtW"/.test(read('gravyr.html'))],
+        [0, [0.6, 2, 0, 0], true, true, 2, true, true]); }
     check('card: a picture over the whole card, the text stays on it, in front', [th.y >= Lh.y0 - 0.01 && th.y + Lh.textH <= Lh.y1 + 0.01, svh.indexOf('<text') > svh.indexOf('id="bild"'), /<text [^>]*stroke="#FFF"[^>]*paint-order="stroke"/.test(svh), /<text [^>]*stroke="#FFF"/.test(KtGravyr.svg(base, measure, ktIconBody).svg)], [true, true, true, false]); }
   { const base = KtGravyr.clean({ text: 'Lisa', pic: 'home', W: 85, H: 55, txtH: 8, picH: 20 });
     const L0 = KtGravyr.layout(base, measure, true);

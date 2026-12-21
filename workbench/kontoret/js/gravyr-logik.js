@@ -22,6 +22,7 @@ const KtGravyr = (() => {
     txtX: 0, txtY: 0,                            // the text alone moved: right and up (mm); it may lie over the picture
     picX: 0, picY: 0,                            // the picture alone moved: right and up (mm)
     picT: 0,                                     // the picture's transparency (%): 0 solid … 90 almost gone
+    txtW: 0,                                     // the letters' line made thicker (mm): 0 as the typeface draws them
   };
   const OWN_IMG = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const LINE = 1.25;                             // a text row is 1.25 × its height
@@ -44,6 +45,7 @@ const KtGravyr = (() => {
     s.holeD = num(o.holeD, 1, 20, s.holeD);
     s.txtH = num(o.txtH, 2, 60, s.txtH); s.picH = num(o.picH, 5, 300, s.picH);
     s.gap = num(o.gap, 0, 40, s.gap); s.penW = num(o.penW, 0.1, 3, s.penW);
+    s.txtW = Math.round(num(o.txtW, 0, 2, 0) * 10) / 10;
     s.posY = num(o.posY, -300, 300, s.posY);
     s.txtX = num(o.txtX, -300, 300, 0); s.txtY = num(o.txtY, -300, 300, 0);
     s.picX = num(o.picX, -300, 300, 0); s.picY = num(o.picY, -300, 300, 0);
@@ -171,11 +173,17 @@ const KtGravyr = (() => {
       const p = picAt(s, L), left = anchor === 'middle' ? tx - L.textW / 2 : tx;
       over = left < p.x + s.picH && left + L.textW > p.x && ty < p.y + s.picH && ty + L.textH > p.y;
     }
-    const edge = over ? ` stroke="#FFF" stroke-width="${f2(s.txtH * 0.18)}" stroke-linejoin="round" paint-order="stroke"` : ' stroke="none"';
+    // thicker letters: a black line of txtW round every letter (half of it outside)
+    const thick = s.txtW ? ` stroke="#000" stroke-width="${f2(s.txtW)}" stroke-linejoin="round"` : '';
+    const edgeW = f2(s.txtH * 0.18 + s.txtW);
+    const edge = over && !thick ? ` stroke="#FFF" stroke-width="${edgeW}" stroke-linejoin="round" paint-order="stroke"` : thick || ' stroke="none"';
     L.rows.forEach((r, i) => {
       // the baseline: the first row's letters stand on its height, the next rows follow
       const y = ty + s.txtH * 0.8 + i * s.txtH * LINE;
-      engrave += `<text x="${f2(tx)}" y="${f2(y)}" text-anchor="${anchor}" font-family="${FONTS[s.font]}" font-size="${f2(s.txtH)}" fill="#000"${edge}>${esc(r)}</text>`;
+      const at = `x="${f2(tx)}" y="${f2(y)}" text-anchor="${anchor}" font-family="${FONTS[s.font]}" font-size="${f2(s.txtH)}"`;
+      // thick letters over the picture: the white edge is a row of its own behind them
+      if (over && thick) engrave += `<text ${at} fill="#FFF" stroke="#FFF" stroke-width="${edgeW}" stroke-linejoin="round">${esc(r)}</text>`;
+      engrave += `<text ${at} fill="#000"${edge}>${esc(r)}</text>`;
     });
     let cut = '';
     if (s.cutFrame) cut += `<rect x="0.05" y="0.05" width="${f2(s.W - 0.1)}" height="${f2(s.H - 0.1)}" rx="${f2(s.cornerR)}" fill="none"/>`;
