@@ -75,10 +75,24 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .pane{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r2);padding:12px}
 .lbl{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600}
 .lbl .ic svg{width:20px;height:20px}
-.btnRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.btnRow .kb{min-width:0}
-.twoBtn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.twoBtn .kb{min-width:0}
+/* a setting on one row, as in Gravyr: its name and value, then − slider + */
+.sl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:8px}
+.sl .lbl{font-size:14px;line-height:1.2}
+.sl .lbl output{margin-left:6px;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.stepper{display:flex;align-items:center;gap:4px;min-width:0}
+/* the narrow panel at the right on a computer: the name over its − slider + */
+@media (min-width:761px){ .sl{grid-template-columns:1fr;gap:4px} }
+.stepper button{flex:none;width:var(--target);padding:0;font-size:22px;font-weight:700;line-height:1}
+.stepper input{flex:1 1 auto;width:auto;min-width:30px}
+select{width:100%}
+/* the picture: what is on the slide now, and three ways to choose (as in Gravyr) */
+#picNow{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel-2);min-height:72px}
+#picNow .ph{width:56px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:8px;color:#000}
+#picNow .ph img{width:56px;height:56px;object-fit:contain;border-radius:8px}
+#picNow b{flex:1;min-width:0;font-size:15px}
+#picNow button{flex:none}
+.picBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.picBtns .kb{min-width:0;padding-left:2px;padding-right:2px}
 /* the dialog with the pictures, and the camera */
 #picDlg{width:min(720px,94vw)}
 #picDlg h3{font-size:15.5px;margin:4px 0 8px}
@@ -89,23 +103,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .picGrid button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px;background:var(--accent-soft)}
 #camDlg{width:min(680px,94vw)}
 #camVideo{display:block;width:100%;max-height:60vh;background:#000;border-radius:var(--r2)}
-.twoBtn .kr{justify-content:center;min-width:0}
 .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .swatches button{min-height:48px;border:2px solid var(--line);padding:0}
 .swatches button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
-.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.choices button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:14px;font-weight:600}
-.choices button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);outline:2px solid var(--accent)}
-.lay{width:64px;height:38px;border:2px solid currentColor;border-radius:4px;display:flex;gap:3px;padding:3px}
-.lay i{background:currentColor;opacity:.35;border-radius:2px;flex:1}
-.lay b{background:currentColor;border-radius:1px;flex:none;height:5px;align-self:center;width:70%}
-.lay.above{flex-direction:column;align-items:center}.lay.above b{width:70%}
-.lay.left{align-items:center}.lay.left b{width:40%}
-.lay.text{align-items:center;justify-content:center}.lay.text b{width:75%;height:7px}
-/* thinner – which step – thicker */
-.stepper{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
-.stepper .kb{min-width:0}
-.stepper output{min-width:3.6em;text-align:center;font-size:14.5px;font-weight:700}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;border-radius:var(--r2);background:var(--panel-2);border:1px solid var(--rule)}
 .seg button{min-width:0;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-color:transparent;background:transparent;font-weight:600}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
@@ -181,42 +181,37 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
     <div id="pos" aria-live="polite"></div>
   </section>
   <aside id="side" aria-label="Sidans innehåll och utseende" data-en-label="The slide's content and look">
-    <div id="tabs" class="tabs" role="tablist" aria-label="Delar" data-en-label="Parts">
-      <button id="tabContent" role="tab" aria-controls="pContent" aria-selected="true" data-ic="text" data-en="Content"><span class="w">Innehåll</span></button>
-      <button id="tabColor" role="tab" aria-controls="pColor" aria-selected="false" data-ic="colors" data-en="Colour"><span class="w">Färg</span></button>
-      <button id="tabLayout" role="tab" aria-controls="pLayout" aria-selected="false" data-ic="layout" data-en="Layout"><span class="w">Layout</span></button>
+    <div id="tabs" class="tabs" role="tablist" aria-label="Sidans delar" data-en-label="Parts of the slide">
+      <button id="tabText" role="tab" aria-controls="pText" aria-selected="true" data-ic="text" data-en="Text"><span class="w">Text</span></button>
+      <button id="tabPic" role="tab" aria-controls="pPic" aria-selected="false" data-ic="picture" data-en="Picture"><span class="w">Bild</span></button>
+      <button id="tabPage" role="tab" aria-controls="pPage" aria-selected="false" data-ic="layout" data-en="Slide"><span class="w">Sida</span></button>
       <button id="tabShow" role="tab" aria-controls="pShow" aria-selected="false" data-ic="show" data-en="Showing"><span class="w">Visning</span></button>
     </div>
     <div id="panels">
-      <div id="pContent" class="pane" role="tabpanel" aria-labelledby="tabContent">
+      <div id="pText" class="pane" role="tabpanel" aria-labelledby="tabText">
         <p class="hint" data-en="Write the text right on the slide: click where it says “Write here…”.">Skriv texten direkt på sidan: klicka där det står ”Skriv här…”.</p>
-        <span class="lbl"><span class="ic" data-ic="picture"></span><span data-en="Picture">Bild</span></span>
-        <div class="btnRow">
+        <div class="sl" data-id="sizeR" data-icon="bigger" data-sv="Textens storlek" data-en-t="Text size" data-min="0" data-max="3" data-step="1"></div>
+        <div class="sl" data-id="weightR" data-icon="thicker" data-sv="Bokstävernas tjocklek" data-en-t="Thickness of the letters" data-min="1" data-max="9" data-step="1"></div>
+        <button type="button" class="kr allBtn" data-all="text" data-ic="copy" data-en="Same text size on all slides"><span class="w">Samma textstorlek på alla sidor</span></button>
+      </div>
+      <div id="pPic" class="pane" role="tabpanel" aria-labelledby="tabPic" hidden>
+        <span class="lbl"><span class="ic" data-ic="picture"></span><span data-en="Picture on the slide">Bild på sidan</span></span>
+        <div id="picNow" aria-live="polite"><span class="ph" aria-hidden="true"></span><b></b>
+          <button id="btnImgOff" type="button" class="sq" data-ic="close" aria-label="Ingen bild" data-en-label="No picture" data-tip="Ingen bild" data-en-tip="No picture"></button></div>
+        <div class="picBtns">
           <button id="btnPics" type="button" class="kb" data-ic="picture" data-en="Pictures" title="Välj bland Kontorets bilder och bilderna i bildspelet" data-en-title="Choose among Kontoret's pictures and the pictures in the slideshow"><span class="w">Bilder</span></button>
           <button id="btnImg" type="button" class="kb" data-ic="folder" data-en="Own picture" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="w">Egen bild</span></button>
           <button id="btnPhoto" type="button" class="kb" data-ic="camera" data-en="Take photo" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="w">Ta foto</span></button>
         </div>
-        <button id="btnImgOff" type="button" class="kr" data-ic="delete" data-en="No picture"><span class="w">Ingen bild</span></button>
       </div>
-      <div id="pColor" class="pane" role="tabpanel" aria-labelledby="tabColor" hidden>
+      <div id="pPage" class="pane" role="tabpanel" aria-labelledby="tabPage" hidden>
+        <label class="lbl" for="layoutSel"><span class="ic" data-ic="layout"></span><span data-en="Layout">Layout</span></label>
+        <select id="layoutSel"></select>
         <span class="lbl" id="bgHead"><span class="ic" data-ic="colors"></span><span data-en="Background">Bakgrund</span></span>
         <div class="swatches" id="swatches" role="group" aria-labelledby="bgHead"></div>
-        <button type="button" class="kr allBtn" data-ic="copy" data-en="Same for all slides"><span class="w">Samma på alla sidor</span></button>
-      </div>
-      <div id="pLayout" class="pane" role="tabpanel" aria-labelledby="tabLayout" hidden>
-        <span class="lbl" id="layHead"><span class="ic" data-ic="layout"></span><span data-en="Layout">Layout</span></span>
-        <div class="choices" id="layouts" role="group" aria-labelledby="layHead"></div>
-        <span class="lbl" id="sizeHead"><span class="ic" data-ic="bigger"></span><span data-en="Text size">Textens storlek</span></span>
-        <div class="seg" id="sizes" role="group" aria-labelledby="sizeHead"></div>
-        <span class="lbl" id="weightHead"><span class="ic" data-ic="thicker"></span><span data-en="Thickness of the letters">Bokstävernas tjocklek</span></span>
-        <div class="stepper" role="group" aria-labelledby="weightHead">
-          <button id="btnThinner" type="button" class="kb" data-ic="thinner" data-en="Thinner"><span class="w">Tunnare</span></button>
-          <output id="weightNo" aria-live="polite"></output>
-          <button id="btnThicker" type="button" class="kb" data-ic="thicker" data-en="Thicker"><span class="w">Tjockare</span></button>
-        </div>
-        <span class="lbl" id="fmtHead"><span class="ic" data-ic="size"></span><span data-en="Slide shape">Sidans form</span></span>
-        <div class="seg" id="formats" role="group" aria-labelledby="fmtHead"></div>
-        <button type="button" class="kr allBtn" data-ic="copy" data-en="Same for all slides"><span class="w">Samma på alla sidor</span></button>
+        <label class="lbl" for="formatSel"><span class="ic" data-ic="size"></span><span data-en="Slide shape">Sidans form</span></label>
+        <select id="formatSel"></select>
+        <button type="button" class="kr allBtn" data-all="page" data-ic="copy" data-en="Same layout and background on all slides"><span class="w">Samma layout och bakgrund på alla sidor</span></button>
       </div>
       <div id="pShow" class="pane" role="tabpanel" aria-labelledby="tabShow" hidden>
         <span class="lbl" id="autoHead"><span class="ic" data-ic="clock"></span><span data-en="Next slide by itself">Nästa sida av sig själv</span></span>
@@ -273,11 +268,20 @@ const sv = ktSv();
 /* ---- the choices built from the lists ---- */
 $('swatches').innerHTML = B.COLORS.map(c => `<button type="button" data-bg="${c.c}" style="background:${c.c}" aria-label="${sv ? c.sv : c.en}" title="${sv ? c.sv : c.en}"></button>`).join('');
 const LAY_NAME = { above: ['Bild över text', 'Picture over text'], left: ['Bild bredvid text', 'Picture beside text'], text: ['Bara text', 'Text only'], pic: ['Bara bild', 'Picture only'] };
-$('layouts').innerHTML = B.LAYOUTS.map(l => `<button type="button" data-layout="${l}"><span class="lay ${l}" aria-hidden="true">${l === 'text' ? '' : '<i></i>'}${l === 'pic' ? '' : '<b></b>'}</span><span>${LAY_NAME[l][sv ? 0 : 1]}</span></button>`).join('');
+$('layoutSel').innerHTML = B.LAYOUTS.map(l => `<option value="${l}">${LAY_NAME[l][sv ? 0 : 1]}</option>`).join('');
 const SIZE_NAME = { s: ['Liten', 'Small'], m: ['Mellan', 'Medium'], l: ['Stor', 'Large'], xl: ['Störst', 'Largest'] };
-$('sizes').innerHTML = B.SIZES.map(s => `<button type="button" data-size="${s}">${SIZE_NAME[s][sv ? 0 : 1]}</button>`).join('');
-$('formats').innerHTML = Object.keys(B.FORMATS).map(f => `<button type="button" data-format="${f}">${f.replace(':', ' : ')}</button>`).join('');
+$('formatSel').innerHTML = Object.keys(B.FORMATS).map(f => `<option value="${f}">${f.replace(':', ' : ')}</option>`).join('');
 $('autos').innerHTML = [0, 5, 10, 20].map(n => `<button type="button" data-auto="${n}">${n ? n + ' s' : ktT('Nej', 'No')}</button>`).join('');
+// the sliders, as in Gravyr: − slider + , the value beside the name
+for (const el of document.querySelectorAll('.sl')) {
+  const id = el.dataset.id, name = sv ? el.dataset.sv : el.dataset.enT;
+  el.innerHTML = `<label class="lbl" for="${id}"><span class="ic" data-ic="${el.dataset.icon}"></span><span>${ktEsc(name)}</span><output id="${id}Out"></output></label>` +
+    `<span class="stepper"><button type="button" data-d="-1" aria-label="${ktT('Mindre', 'Less')}: ${ktEsc(name)}">−</button>` +
+    `<input id="${id}" type="range" min="${el.dataset.min}" max="${el.dataset.max}" step="${el.dataset.step}">` +
+    `<button type="button" data-d="1" aria-label="${ktT('Mer', 'More')}: ${ktEsc(name)}">+</button></span>`;
+}
+$('sizeR').max = String(B.SIZES.length - 1);
+$('weightR').max = String(B.WEIGHTS.length);
 ktStart();
 
 /* ---- the show: kept in this browser (IndexedDB: pictures are big) ---- */
@@ -378,14 +382,17 @@ function grow() {
 function renderOptions() {
   const s = show.slides[cur];
   for (const b of document.querySelectorAll('[data-bg]')) b.setAttribute('aria-pressed', String(b.dataset.bg === s.bg));
-  for (const b of document.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed', String(b.dataset.layout === s.layout));
-  for (const b of document.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', String(b.dataset.size === s.size));
-  for (const b of document.querySelectorAll('[data-format]')) b.setAttribute('aria-pressed', String(b.dataset.format === show.format));
+  $('layoutSel').value = s.layout; $('formatSel').value = show.format;
   for (const b of document.querySelectorAll('[data-auto]')) b.setAttribute('aria-pressed', String(+b.dataset.auto === show.auto));
-  $('weightNo').textContent = ktT(`${s.weight} av ${B.WEIGHTS.length}`, `${s.weight} of ${B.WEIGHTS.length}`);
-  $('btnThinner').disabled = s.weight <= 1; $('btnThicker').disabled = s.weight >= B.WEIGHTS.length;
+  const si = Math.max(0, B.SIZES.indexOf(s.size));
+  $('sizeR').value = String(si); $('sizeROut').textContent = SIZE_NAME[B.SIZES[si]][sv ? 0 : 1];
+  $('weightR').value = String(s.weight); $('weightROut').textContent = String(s.weight);
+  for (const inp of [$('sizeR'), $('weightR')]) {
+    const [less, more] = inp.parentElement.querySelectorAll('button');
+    less.disabled = +inp.value <= +inp.min; more.disabled = +inp.value >= +inp.max;
+  }
   $('optRead').checked = show.read;
-  $('btnImgOff').disabled = !s.img;
+  showPic(s);
   $('btnUp').disabled = cur === 0; $('btnDown').disabled = cur === show.slides.length - 1;
 }
 function renderAll() { renderList(); renderStage(); renderOptions(); }
@@ -538,6 +545,12 @@ $('btnSnap').onclick = () => {
 for (const id of ['btnCamX', 'btnCamCancel']) $(id).onclick = () => $('camDlg').close();
 $('camDlg').addEventListener('close', camStop);
 $('btnImgOff').onclick = () => { show.slides[cur].img = ''; changed(); };
+function showPic(s) {
+  const ph = $('picNow').querySelector('.ph'), name = $('picNow').querySelector('b');
+  ph.innerHTML = s.img ? `<img src="${s.img}" alt="">` : '';
+  name.textContent = s.img ? ktT('Sidans bild', "The slide's picture") : ktT('Ingen bild', 'No picture');
+  $('btnImgOff').hidden = !s.img;
+}
 const stage = $('stage');
 stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('drop'); });
 stage.addEventListener('dragleave', () => stage.classList.remove('drop'));
@@ -581,23 +594,39 @@ $('btnPaste').onclick = async () => {
 };
 
 /* ---- the look ---- */
-let lastLook = 'bg';
-for (const b of document.querySelectorAll('[data-bg]')) b.onclick = () => { show.slides[cur].bg = b.dataset.bg; lastLook = 'bg'; changed(); };
-for (const b of document.querySelectorAll('[data-layout]')) b.onclick = () => { show.slides[cur].layout = b.dataset.layout; lastLook = 'layout'; changed(); };
-for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => { show.slides[cur].size = b.dataset.size; lastLook = 'layout'; changed(); };
-for (const [id, d] of [['btnThinner', -1], ['btnThicker', 1]]) $(id).onclick = () => {
-  const s = show.slides[cur];
-  s.weight = Math.max(1, Math.min(B.WEIGHTS.length, s.weight + d)); changed();
-};
-for (const b of document.querySelectorAll('[data-format]')) b.onclick = () => { show.format = b.dataset.format; changed(); };
+for (const b of document.querySelectorAll('[data-bg]')) b.onclick = () => { show.slides[cur].bg = b.dataset.bg; changed(); };
+$('layoutSel').onchange = () => { show.slides[cur].layout = $('layoutSel').value; changed(); };
+$('formatSel').onchange = () => { show.format = $('formatSel').value; changed(); };
 for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => { show.auto = +b.dataset.auto; changed(); };
-$('optRead').onchange = () => { show.read = $('optRead').checked; autosave(); remember(); };
-// "Same for all slides": the colour on the Colour tab, the layout, size and thickness on the Layout tab
-for (const b of document.querySelectorAll('.allBtn')) b.onclick = () => {
-  const s = show.slides[cur], colour = b.closest('#pColor');
-  for (const o of show.slides) { if (colour) o.bg = s.bg; else { o.layout = s.layout; o.size = s.size; o.weight = s.weight; } }
+const clampTo = (v, inp) => Math.max(+inp.min, Math.min(+inp.max, Math.round(v)));
+function setLook(inp, v) {
+  const s = show.slides[cur], n = clampTo(v, inp);
+  if (inp.id === 'sizeR') s.size = B.SIZES[n]; else s.weight = n;
   changed();
-  ktToast(colour ? ktT('Alla sidor har nu samma bakgrund', 'Every slide now has the same background') : ktT('Alla sidor har nu samma layout', 'Every slide now has the same layout'));
+}
+for (const inp of [$('sizeR'), $('weightR')]) inp.addEventListener('input', () => setLook(inp, +inp.value));
+// − and + : one step a click, and on while held (as in Gravyr)
+for (const b of document.querySelectorAll('.stepper button')) {
+  const inp = b.parentElement.querySelector('input');
+  const stepOnce = () => setLook(inp, +inp.value + (+b.dataset.d));
+  let hold = null, held = false;
+  const stop = () => { clearTimeout(hold); clearInterval(hold); hold = null; };
+  b.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    held = false; stop();
+    hold = setTimeout(() => { held = true; hold = setInterval(stepOnce, 150); }, 450);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+  b.addEventListener('click', () => { if (held) { held = false; return; } stepOnce(); });
+}
+$('optRead').onchange = () => { show.read = $('optRead').checked; autosave(); remember(); };
+// "Same on all slides": text size and thickness on the Text tab, layout and background on the Sida tab
+for (const b of document.querySelectorAll('.allBtn')) b.onclick = () => {
+  const s = show.slides[cur], text = b.dataset.all === 'text';
+  for (const o of show.slides) { if (text) { o.size = s.size; o.weight = s.weight; } else { o.layout = s.layout; o.bg = s.bg; } }
+  changed();
+  ktToast(text ? ktT('Alla sidor har nu samma textstorlek och tjocklek', 'Every slide now has the same text size and thickness')
+    : ktT('Alla sidor har nu samma layout och bakgrund', 'Every slide now has the same layout and background'));
 };
 
 /* ---- reading aloud: the slide's text, the word being read marked ---- */
