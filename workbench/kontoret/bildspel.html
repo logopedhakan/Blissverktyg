@@ -26,7 +26,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .slide .im img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .slide .im.none{border:.3cqw dashed currentColor;opacity:.35;border-radius:1.5cqw}
 .slide .im.none svg{width:12cqw;height:12cqw}
-.slide .tx{flex:none;white-space:pre-wrap;overflow-wrap:break-word;text-align:center;font-weight:600;min-width:0}
+.slide .tx{flex:none;white-space:pre-wrap;overflow-wrap:break-word;text-align:center;font-weight:600;min-width:0;max-width:100%}
 .slide.above .sin{flex-direction:column}
 /* the text always shows: it takes the room it needs and the picture gets what is left;
    text that would not fit on the slide is made smaller (--fit, set by fitText) */
@@ -163,6 +163,8 @@ select{width:100%}
   <span class="grow"></span>
   <button id="btnOpen" type="button" class="kb" data-ic="open" data-en="Open"><span class="w">Öppna</span></button>
   <button id="btnSave" type="button" class="kb" data-ic="save" data-en="Save" title="Spara bildspelet som fil (Ctrl+S)" data-en-title="Save the slideshow as a file (Ctrl+S)"><span class="w">Spara</span></button>
+  <button id="btnSaveAs" type="button" class="kb" data-ic="saveas" data-en="Save as" title="Välj namn och mapp för bildspelet (Ctrl+Skift+S)" data-en-title="Choose the name and folder of the slideshow (Ctrl+Shift+S)"><span class="w">Spara som</span></button>
+  <button id="btnPptx" type="button" class="kb" data-ic="powerpoint" data-en="PowerPoint" title="Spara bildspelet som en PowerPoint-fil (.pptx)" data-en-title="Save the slideshow as a PowerPoint file (.pptx)"><span class="w">PowerPoint</span></button>
   <button id="btnPdf" type="button" class="kb" data-ic="print" data-en="Print/PDF" title="Skriv ut, eller spara som PDF" data-en-title="Print, or save as PDF"><span class="w">PDF</span></button>
   <button id="btnPlay" type="button" class="kb primary" data-ic="play" data-en="Show" title="Visa bildspelet (F5)" data-en-title="Show the slideshow (F5)"><span class="w">Visa</span></button>
   <div class="ktEnd">
@@ -275,6 +277,8 @@ select{width:100%}
 <script src="js/pwa.js"></script>
 <script src="js/diktering.js"></script>
 <script src="js/bildspel-logik.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/pptx.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -788,7 +792,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 document.addEventListener('keydown', (e) => {
   if ($('showView').hidden) {
     if (e.key === 'F5') { e.preventDefault(); startShow(e.shiftKey ? cur : 0); }
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('btnSave').click(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $(e.shiftKey ? 'btnSaveAs' : 'btnSave').click(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('btnOpen').click(); }
     else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
     else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); goTo(hist, again); }
@@ -807,11 +811,114 @@ ktDikt.button($('btnDict'), () => {
   return null;
 });
 
-/* ---- files: .ktbild (JSON; the pictures travel inside the file) ---- */
-$('btnSave').onclick = () => {
-  const first = show.slides.find(s => s.text.trim());
-  ktDownload(new Blob([JSON.stringify(Object.assign({ kontoret: 'bildspel' }, show))], { type: 'application/json' }),
-    ktFileName(first && first.text, ktT('bildspel', 'slideshow')) + '.ktbild');
+/* ---- files: .ktbild (JSON; the pictures travel inside the file).
+   Spara and Spara som as in Skriv. Chrome and Edge: "Spara som" lets you choose the name and
+   the folder; after that "Spara" writes into the same file (remembered in this browser).
+   Other browsers: "Spara" downloads the file, "Spara som" asks for its name first. ---- */
+const CAN_PICK = 'showSaveFilePicker' in window;
+const SHOW_TYPES = [{ description: ktT('Bildspel', 'Slideshow'), accept: { 'application/json': ['.ktbild'] } }];
+const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+let file = null;                     // the file the slideshow is saved in (FileSystemFileHandle), or null
+if (CAN_PICK) ktIdb('readonly', st => st.get('bildspel-fil')).then(h => { if (h && h.createWritable) file = h; }).catch(() => {});
+function setFile(h) { file = h; ktIdb('readwrite', st => (h ? st.put(h, 'bildspel-fil') : st.delete('bildspel-fil'))).catch(() => {}); }
+const showName = () => { const first = show.slides.find(s => s.text.trim()); return ktFileName(first && first.text, ktT('bildspel', 'slideshow')); };
+const showBlob = () => new Blob([JSON.stringify(Object.assign({ kontoret: 'bildspel' }, show))], { type: 'application/json' });
+async function writeTo(h, blob) {
+  if (h.queryPermission && await h.queryPermission({ mode: 'readwrite' }) !== 'granted' && await h.requestPermission({ mode: 'readwrite' }) !== 'granted') return false;
+  const w = await h.createWritable();
+  await w.write(blob); await w.close();
+  ktToast(ktT('Sparat i ', 'Saved in ') + h.name);
+  return true;
+}
+// where a new file goes: the person chooses (null if they stopped)
+async function pickPlace(name, types, startIn) {
+  try { return await window.showSaveFilePicker(startIn ? { suggestedName: name, types, startIn } : { suggestedName: name, types }); }
+  catch (e) {
+    if (!e || e.name !== 'AbortError') ktToast(ktT('Filen kunde inte sparas. Försök igen, eller välj en annan mapp.', 'The file could not be saved. Try again, or choose another folder.'), 4500);
+    return null;
+  }
+}
+async function saveAs() {
+  if (!CAN_PICK) {
+    const n = prompt(ktT('Vad ska filen heta?', 'What should the file be called?'), showName());
+    if (n === null) return;
+    ktDownload(showBlob(), ktFileName(n.replace(/\.ktbild$/i, ''), showName()) + '.ktbild');
+    return;
+  }
+  const h = await pickPlace(file ? file.name : showName() + '.ktbild', SHOW_TYPES, file);
+  if (!h) return;
+  try { if (await writeTo(h, showBlob())) setFile(h); }
+  catch (_) { ktToast(ktT('Filen kunde inte sparas. Försök igen, eller välj en annan mapp.', 'The file could not be saved. Try again, or choose another folder.'), 4500); }
+}
+$('btnSaveAs').onclick = saveAs;
+$('btnSave').onclick = async () => {
+  if (!CAN_PICK) { ktDownload(showBlob(), showName() + '.ktbild'); return; }
+  if (!file) return saveAs();                       // the first time: choose where
+  try { await writeTo(file, showBlob()); }
+  catch (_) { ktToast(ktT('Det gick inte att spara. Tryck på Spara som och välj var bildspelet ska sparas.', 'Could not save. Press Save as and choose where to save the slideshow.'), 6000); }
+};
+
+/* ---- PowerPoint (.pptx): every slide measured as it looks here, then written by js/pptx.js ---- */
+// a picture as bytes PowerPoint reads: png, jpeg and gif as they are, webp made a png
+async function imageBytes(src) {
+  let m = /^data:image\/(png|jpeg|gif|webp);base64,(.*)$/.exec(src);
+  if (!m) return null;
+  if (m[1] === 'webp') {
+    const im = new Image(); im.src = src;
+    try { await im.decode(); } catch (_) { return null; }
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    c.getContext('2d').drawImage(im, 0, 0);
+    m = /^data:image\/(png);base64,(.*)$/.exec(c.toDataURL('image/png'));
+    if (!m) return null;
+  }
+  const bin = atob(m[2]), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { bytes, ext: m[1] };
+}
+async function slidePlan(s, i) {
+  const el = slideEl(s, i, { marks: true });
+  const hold = document.createElement('div');
+  hold.style.cssText = 'position:fixed;left:-99999px;top:0;width:1000px;visibility:hidden';
+  hold.appendChild(el); document.body.appendChild(hold);
+  try {
+    await Promise.all([...el.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
+    fitText(el);
+    const r = el.getBoundingClientRect();
+    const part = (left, top, width, height) => ({ x: (left - r.left) / r.width, y: (top - r.top) / r.height, w: width / r.width, h: height / r.height });
+    const plan = { bg: s.bg, img: null, text: null };
+    const img = el.querySelector('.im img');
+    if (img && s.img) {
+      const d = await imageBytes(s.img), b = img.getBoundingClientRect();
+      if (d) plan.img = Object.assign(d, part(b.left, b.top, b.width, b.height));
+    }
+    const tx = el.querySelector('.tx');
+    if (tx && s.text.trim()) {
+      const b = tx.getBoundingClientRect(), pad = 0.035 * r.width, beside = s.layout === 'left';
+      // the text box: as wide as the room (PowerPoint may break the rows a little differently), as high as the text
+      const x0 = beside ? b.left : r.left + pad, x1 = r.right - pad;
+      plan.text = Object.assign(part(x0, b.top, x1 - x0, b.height * 1.08), {
+        lines: s.text.replace(/\r/g, '').split('\n'),
+        pt: parseFloat(getComputedStyle(tx).fontSize) / r.width * (KtPptx.WIDTH[show.format] / 12700),
+        color: B.inkOf(s), bold: B.WEIGHTS[s.weight - 1].weight >= 600, align: beside ? 'l' : 'ctr',
+      });
+    }
+    return plan;
+  } finally { hold.remove(); }
+}
+$('btnPptx').onclick = async () => {
+  const name = showName() + '.pptx';
+  // Chrome and Edge: first where the file goes (while the click still counts), then the file
+  let h = null;
+  if (CAN_PICK) { h = await pickPlace(name, [{ description: 'PowerPoint', accept: { [PPTX]: ['.pptx'] } }]); if (!h) return; }
+  try {
+    const slides = [];
+    for (let i = 0; i < show.slides.length; i++) slides.push(await slidePlan(show.slides[i], i));
+    const blob = new Blob([KtPptx.build({ format: show.format, auto: show.auto, title: showName(), slides })], { type: PPTX });
+    if (h) await writeTo(h, blob);
+    else { ktDownload(blob, name); ktToast(ktT('PowerPoint-filen är sparad', 'The PowerPoint file is saved')); }
+  } catch (_) {
+    ktToast(ktT('PowerPoint-filen kunde inte göras. Försök igen.', 'The PowerPoint file could not be made. Try again.'), 4500);
+  }
 };
 $('btnOpen').onclick = async () => {
   const f = await ktPickFile('.ktbild,.json,application/json');
@@ -820,6 +927,7 @@ $('btnOpen').onclick = async () => {
   try { o = B.cleanShow(JSON.parse(f.text)); } catch (_) {}
   if (!o) { ktToast(ktT('Filen är inte ett bildspel.', 'The file is not a slideshow.')); return; }
   show = o; cur = 0; changed();
+  setFile(null);                                    // Spara asks where, so another file is never written over
   ktToast(ktT('Bildspelet är öppnat', 'The slideshow is open'));
 };
 $('btnPdf').onclick = () => {
