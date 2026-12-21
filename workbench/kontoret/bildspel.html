@@ -66,7 +66,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 #stage.drop{outline:3px dashed var(--accent);outline-offset:-8px}
 #stageBox{width:100%;box-shadow:var(--shadow-2)}
 #pos{font-size:14px;color:var(--dim);text-align:center}
-/* under the slide: read aloud, word by word, dictate, undo */
+/* under the slide: read aloud, dictate, paste, undo */
 #slideBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}
 #slideBar .kr{justify-content:center;min-width:0}
 /* the panel at the right */
@@ -174,8 +174,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
     <div id="stage"><div id="stageBox"></div></div>
     <div id="slideBar" role="toolbar" aria-label="Läsa och skriva" data-en-label="Read and write">
       <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read aloud" title="Läs upp sidans text (Alt+P)" data-en-title="Read the slide's text aloud (Alt+P)"><span class="w">Läs upp</span></button>
-      <button id="btnWords" type="button" class="kr" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
       <button id="btnDict" type="button" class="kr" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden i sidans text" data-en-title="Speak, and the words go into the slide's text"><span class="w">Diktera</span></button>
+      <button id="btnPaste" type="button" class="kr" data-ic="paste" data-en="Paste" title="Klistra in en bild eller en text (Ctrl+V)" data-en-title="Paste a picture or a text (Ctrl+V)"><span class="w">Klistra in</span></button>
       <button id="btnUndo" type="button" class="kr" data-ic="undo" data-en="Undo" title="Ångra det senaste (Ctrl+Z)" data-en-title="Undo the last change (Ctrl+Z)" disabled><span class="w">Ångra</span></button>
     </div>
     <div id="pos" aria-live="polite"></div>
@@ -196,10 +196,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
           <button id="btnImg" type="button" class="kb" data-ic="folder" data-en="Own picture" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="w">Egen bild</span></button>
           <button id="btnPhoto" type="button" class="kb" data-ic="camera" data-en="Take photo" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="w">Ta foto</span></button>
         </div>
-        <div class="twoBtn">
-          <button id="btnPaste" type="button" class="kb" data-ic="paste" data-en="Paste" title="Klistra in en bild eller en text (Ctrl+V)" data-en-title="Paste a picture or a text (Ctrl+V)"><span class="w">Klistra in</span></button>
-          <button id="btnImgOff" type="button" class="kb" data-ic="delete" data-en="No picture"><span class="w">Ingen bild</span></button>
-        </div>
+        <button id="btnImgOff" type="button" class="kr" data-ic="delete" data-en="No picture"><span class="w">Ingen bild</span></button>
       </div>
       <div id="pColor" class="pane" role="tabpanel" aria-labelledby="tabColor" hidden>
         <span class="lbl" id="bgHead"><span class="ic" data-ic="colors"></span><span data-en="Background">Bakgrund</span></span>
@@ -615,15 +612,10 @@ const readOpts = {
   onend: () => { if (reading) { reading = false; renderStage(); } },
 };
 const speakBtn = ktTal.button($('btnSpeak'), () => show.slides[cur].text, readOpts);
-const wordsBtn = ktTal.button($('btnWords'), () => show.slides[cur].text, Object.assign({ run: (t, o) => ktTal.speakWords(t, o) }, readOpts));
-// one reading at a time: starting one resets the other button
-$('btnSpeak').addEventListener('click', () => { if (wordsBtn) wordsBtn.reset(); }, true);
-$('btnWords').addEventListener('click', () => { if (speakBtn) speakBtn.reset(); }, true);
-// stopped some other way (another slide, a click on the slide): the buttons go back
+// stopped some other way (another slide, a click on the slide): the button goes back
 function stopReading() {
   ktTal.stop();
   if (speakBtn) speakBtn.reset();
-  if (wordsBtn) wordsBtn.reset();
   reading = false;
 }
 

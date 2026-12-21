@@ -25,8 +25,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
 /* the menu: the document's buttons and the look of the text, shown with "Meny" */
 #btnMenu[aria-expanded="true"]{background:var(--accent);border-color:var(--accent)}
 #menu[hidden]{display:none}
-/* under the text: read aloud, word by word, dictate, undo */
-#readBar{flex:none}
+/* under the text: read aloud, word by word, dictate, paste, undo; wide buttons, as in Gravyr */
+#readBar{flex:none;display:flex;align-items:center;gap:10px}
+#readBtns{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#readBtns .kr{justify-content:center;min-width:0}
+#readBtns .kr[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
 /* the page: the text field over a copy of the text that carries the mark */
 #page{flex:1;min-height:0;position:relative;border:1px solid var(--line);border-radius:var(--r3);background:var(--panel);box-shadow:var(--shadow-1)}
 #page:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -92,14 +95,14 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
     <div id="mirror" aria-hidden="true"></div>
     <textarea id="txt" spellcheck="true" aria-label="Din text" data-en-label="Your text" placeholder="Skriv här…" data-en-ph="Write here…"></textarea>
   </div>
-  <div id="readBar" class="bar" role="toolbar" aria-label="Läsa och skriva" data-en-label="Read and write">
-    <div class="grp" role="group" aria-label="Tal" data-en-label="Speech">
-      <button id="btnRead" class="kb" type="button" data-ic="speak" data-en="Read aloud" title="Läs upp texten, eller det du har markerat (Alt+P)" data-en-title="Read the text aloud, or what you have selected (Alt+P)"><span class="w">Läs upp</span></button>
-      <button id="btnWords" class="kb" type="button" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
-      <button id="btnDict" class="kb" type="button" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden där markören står (Alt+M)" data-en-title="Speak, and the words are written where the cursor is (Alt+M)"><span class="w">Diktera</span></button>
-      <button id="btnUndo" class="kb" type="button" data-ic="undo" data-en="Undo" title="Ångra det senaste (Ctrl+Z)" data-en-title="Undo the last change (Ctrl+Z)" disabled><span class="w">Ångra</span></button>
+  <div id="readBar" role="toolbar" aria-label="Läsa och skriva" data-en-label="Read and write">
+    <div id="readBtns">
+      <button id="btnRead" class="kr" type="button" data-ic="speak" data-en="Read aloud" title="Läs upp texten, eller det du har markerat (Alt+P)" data-en-title="Read the text aloud, or what you have selected (Alt+P)"><span class="w">Läs upp</span></button>
+      <button id="btnWords" class="kr" type="button" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
+      <button id="btnDict" class="kr" type="button" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden där markören står (Alt+M)" data-en-title="Speak, and the words are written where the cursor is (Alt+M)"><span class="w">Diktera</span></button>
+      <button id="btnPaste" class="kr" type="button" data-ic="paste" data-en="Paste" title="Klistra in en text där markören står (Ctrl+V)" data-en-title="Paste a text where the cursor is (Ctrl+V)"><span class="w">Klistra in</span></button>
+      <button id="btnUndo" class="kr" type="button" data-ic="undo" data-en="Undo" title="Ångra det senaste (Ctrl+Z)" data-en-title="Undo the last change (Ctrl+Z)" disabled><span class="w">Ångra</span></button>
     </div>
-    <span class="sp"></span>
     <span id="count" aria-live="off"></span>
   </div>
 </main>
@@ -214,6 +217,17 @@ function goTo(t, from, to) {
 function undo() { if (hist.length) goTo(null, again, hist); else ktToast(ktT('Det finns inget mer att ångra.', 'There is nothing more to undo.')); }
 function redo() { if (again.length) goTo(null, hist, again); }
 $('btnUndo').onclick = undo;
+// Klistra in: the copied text where the cursor is (the browser may ask first; Ctrl+V always works)
+$('btnPaste').onclick = async () => {
+  let t = '';
+  try { t = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; }
+  catch (_) { ktToast(ktT('Webbläsaren lät inte Kontoret läsa urklipp. Klicka i texten och tryck Ctrl+V i stället.', 'The browser did not let Kontoret read the clipboard. Click in the text and press Ctrl+V instead.'), 4500); return; }
+  t = t.replace(/\r\n?/g, '\n');
+  if (!t) { ktToast(ktT('Det finns ingen text att klistra in. Kopiera först, och försök igen.', 'There is no text to paste. Copy first, and try again.')); return; }
+  ta.focus();
+  ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end');
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+};
 
 /* ---- writing ---- */
 function countText() {
