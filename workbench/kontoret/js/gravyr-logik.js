@@ -21,6 +21,7 @@ const KtGravyr = (() => {
     txtH: 8, picH: 22, gap: 3, penW: 0.4, posY: 0, font: 'atkinson',
     txtX: 0, txtY: 0,                            // the text alone moved: right and up (mm); it may lie over the picture
     picX: 0, picY: 0,                            // the picture alone moved: right and up (mm)
+    picT: 0,                                     // the picture's transparency (%): 0 solid … 90 almost gone
   };
   const OWN_IMG = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const LINE = 1.25;                             // a text row is 1.25 × its height
@@ -46,6 +47,7 @@ const KtGravyr = (() => {
     s.posY = num(o.posY, -300, 300, s.posY);
     s.txtX = num(o.txtX, -300, 300, 0); s.txtY = num(o.txtY, -300, 300, 0);
     s.picX = num(o.picX, -300, 300, 0); s.picY = num(o.picY, -300, 300, 0);
+    s.picT = Math.round(num(o.picT, 0, 90, 0));
     if (FONTS[o.font]) s.font = o.font;
     return s;
   }
@@ -117,7 +119,8 @@ const KtGravyr = (() => {
     if (L.pic) {
       const k = s.picH / 24;
       const { x: px, y: py } = picAt(s, L);
-      engrave += `<g id="bild" transform="translate(${f2(px)} ${f2(py)}) scale(${(Math.round(k * 1e5) / 1e5)})" stroke-width="${f2(s.penW / k)}">${body}</g>`;
+      const op = s.picT ? ` opacity="${f2(1 - s.picT / 100)}"` : '';
+      engrave += `<g id="bild" transform="translate(${f2(px)} ${f2(py)}) scale(${(Math.round(k * 1e5) / 1e5)})" stroke-width="${f2(s.penW / k)}"${op}>${body}</g>`;
     }
     L.rows.forEach((r, i) => {
       // the baseline: the first row's letters stand on its height, the next rows follow

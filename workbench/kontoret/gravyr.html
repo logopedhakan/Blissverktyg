@@ -139,6 +139,7 @@ select{width:100%}
           <button id="btnPhoto" type="button" class="kb" data-ic="camera" data-en="Take photo" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="w">Ta foto</span></button>
         </div>
         <div class="sl" data-id="picH" data-icon="size" data-sv="Bildens storlek (mm)" data-en-t="Picture size (mm)" data-min="5" data-max="200" data-step="1"></div>
+        <div class="sl" data-id="picT" data-icon="contrast" data-sv="Transparens (%)" data-en-t="Transparency (%)" data-min="0" data-max="90" data-step="5"></div>
         <span class="lbl"><span class="ic" data-ic="position"></span><span data-en="Move the picture">Flytta bilden</span></span>
         <div class="sl" data-id="picX" data-icon="right" data-sv="I sidled (mm)" data-en-t="Sideways (mm)" data-min="-40" data-max="40" data-step="0.5"></div>
         <div class="sl" data-id="picY" data-icon="up" data-sv="Upp och ner (mm)" data-en-t="Up and down (mm)" data-min="-30" data-max="30" data-step="0.5"></div>
@@ -232,7 +233,7 @@ function measure(text, h, family) {
   ctx.font = `${h * 10}px ${family}`;
   return ctx.measureText(text).width / 10;
 }
-const SLIDERS = ['txtH', 'txtX', 'txtY', 'picH', 'picX', 'picY', 'W', 'H', 'cornerR', 'penW', 'posY', 'holeD'];
+const SLIDERS = ['txtH', 'txtX', 'txtY', 'picH', 'picT', 'picX', 'picY', 'W', 'H', 'cornerR', 'penW', 'posY', 'holeD'];
 const fmtNum = (v) => (Math.round(v * 10) / 10).toString().replace('.', sv ? ',' : '.');
 function syncControls() {
   if (document.activeElement !== $('txt')) $('txt').value = card.text;
