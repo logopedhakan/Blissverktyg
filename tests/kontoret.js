@@ -167,6 +167,8 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     const p0 = KtGravyr.picAt(base, L0), p1 = KtGravyr.picAt(moved, L1);
     check('card: the picture moved on its own', [p1.x - p0.x, p0.y - p1.y, L1.fits, KtGravyr.textAt(moved, L1).x === KtGravyr.textAt(base, L0).x,
       KtGravyr.svg(moved, measure, ktIconBody).svg.includes(`translate(${Math.round(p1.x * 100) / 100} `),KtGravyr.layout(KtGravyr.clean(Object.assign({}, base, { picY: 40 })), measure, true).fits], [-20, 5, true, true, true, false]); }
+  { const c = KtGravyr.clean({ text: 'Lisa', pic: 'home', picT: 40 });
+    check('card: the picture can be see-through', [/<g id="bild"[^>]* opacity="0\.6"/.test(KtGravyr.svg(c, measure, ktIconBody).svg), /opacity=/.test(KtGravyr.svg(KtGravyr.clean({ pic: 'home' }), measure, ktIconBody).svg), KtGravyr.clean({ picT: 500 }).picT], [true, false, 90]); }
   check('card: values kept within limits', [KtGravyr.clean({ W: 9999 }).W, KtGravyr.clean({ txtH: -5 }).txtH, KtGravyr.clean({ font: 'Comic' }).font], [600, 2, 'atkinson']);
 }
 
