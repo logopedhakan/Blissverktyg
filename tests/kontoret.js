@@ -159,7 +159,10 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     const sv = KtGravyr.svg(moved, measure, ktIconBody);
     const L0 = KtGravyr.layout(base, measure, true), L1 = KtGravyr.layout(moved, measure, true);
     check('card: the text moved on its own, over the picture', [+sv.svg.match(/<text x="([\d.]+)"/)[1] - x0, Math.round((KtGravyr.textAt(base, L0).y - KtGravyr.textAt(moved, L1).y) * 10) / 10, sv.fits, L1.top === L0.top,
-      KtGravyr.layout(KtGravyr.clean(Object.assign({}, base, { txtX: 60 })), measure, true).fits], [10, 15, true, true, false]); }
+      (() => { const far = KtGravyr.clean(Object.assign({}, base, { txtX: 60 })), Lf = KtGravyr.layout(far, measure, true), t = KtGravyr.textAt(far, Lf); return t.x + Lf.textW / 2 <= Lf.x1 + 0.01; })()], [10, 15, true, true, true]);
+    // a picture over the whole card: the text stays on the card, in front, with a white edge
+    const huge = KtGravyr.clean(Object.assign({}, base, { picH: 80 })), Lh = KtGravyr.layout(huge, measure, true), th = KtGravyr.textAt(huge, Lh), svh = KtGravyr.svg(huge, measure, ktIconBody).svg;
+    check('card: a picture over the whole card, the text stays on it, in front', [th.y >= Lh.y0 - 0.01 && th.y + Lh.textH <= Lh.y1 + 0.01, svh.indexOf('<text') > svh.indexOf('id="bild"'), /<text [^>]*stroke="#FFF"[^>]*paint-order="stroke"/.test(svh), /<text [^>]*stroke="#FFF"/.test(KtGravyr.svg(base, measure, ktIconBody).svg)], [true, true, true, false]); }
   { const base = KtGravyr.clean({ text: 'Lisa', pic: 'home', W: 85, H: 55, txtH: 8, picH: 20 });
     const L0 = KtGravyr.layout(base, measure, true);
     const moved = KtGravyr.clean(Object.assign({}, base, { picX: -20, picY: 5 }));

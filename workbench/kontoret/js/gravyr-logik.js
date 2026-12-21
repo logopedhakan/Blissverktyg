@@ -92,9 +92,20 @@ const KtGravyr = (() => {
   /** where the text block starts: x (its middle, or its left edge beside a picture), y its top */
   function textAt(s, L) {
     const cx = (L.x0 + L.x1) / 2, dx = s.txtX || 0, dy = -(s.txtY || 0);
-    if (!L.pic) return { x: cx + dx, y: L.top + dy, anchor: 'middle' };
-    if (s.place === 'left') return { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0) + dx, y: L.top + (L.h - L.textH) / 2 + dy, anchor: 'start' };
-    return { x: cx + dx, y: L.top + s.picH + (L.rows.length ? s.gap : 0) + dy, anchor: 'middle' };
+    let at;
+    if (!L.pic) at = { x: cx + dx, y: L.top + dy, anchor: 'middle' };
+    else if (s.place === 'left') at = { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0) + dx, y: L.top + (L.h - L.textH) / 2 + dy, anchor: 'start' };
+    else at = { x: cx + dx, y: L.top + s.picH + (L.rows.length ? s.gap : 0) + dy, anchor: 'middle' };
+    return keepOn(at, L);
+  }
+  /* the text always stays on the card: pushed back inside the free room (a big picture,
+     or a text moved too far, never takes it away); over the picture it lies in front */
+  function keepOn(at, L) {
+    const w = L.textW, h = L.textH;
+    const left = at.anchor === 'middle' ? at.x - w / 2 : at.x;
+    const inX = w >= L.x1 - L.x0 ? (L.x0 + L.x1 - w) / 2 : Math.min(Math.max(left, L.x0), L.x1 - w);
+    const y = h >= L.y1 - L.y0 ? (L.y0 + L.y1 - h) / 2 : Math.min(Math.max(at.y, L.y0), L.y1 - h);
+    return { x: at.anchor === 'middle' ? inX + w / 2 : inX, y, anchor: at.anchor };
   }
   /** where the picture's top left corner is */
   function picAt(s, L) {
@@ -122,10 +133,18 @@ const KtGravyr = (() => {
       const op = s.picT ? ` opacity="${f2(1 - s.picT / 100)}"` : '';
       engrave += `<g id="bild" transform="translate(${f2(px)} ${f2(py)}) scale(${(Math.round(k * 1e5) / 1e5)})" stroke-width="${f2(s.penW / k)}"${op}>${body}</g>`;
     }
+    // the text is drawn after the picture, so it lies in front of it; where it lies over
+    // the picture, a white edge round the letters keeps them clear (white is not engraved)
+    let over = false;
+    if (L.pic && L.rows.length) {
+      const p = picAt(s, L), left = anchor === 'middle' ? tx - L.textW / 2 : tx;
+      over = left < p.x + s.picH && left + L.textW > p.x && ty < p.y + s.picH && ty + L.textH > p.y;
+    }
+    const edge = over ? ` stroke="#FFF" stroke-width="${f2(s.txtH * 0.18)}" stroke-linejoin="round" paint-order="stroke"` : ' stroke="none"';
     L.rows.forEach((r, i) => {
       // the baseline: the first row's letters stand on its height, the next rows follow
       const y = ty + s.txtH * 0.8 + i * s.txtH * LINE;
-      engrave += `<text x="${f2(tx)}" y="${f2(y)}" text-anchor="${anchor}" font-family="${FONTS[s.font]}" font-size="${f2(s.txtH)}" fill="#000" stroke="none">${esc(r)}</text>`;
+      engrave += `<text x="${f2(tx)}" y="${f2(y)}" text-anchor="${anchor}" font-family="${FONTS[s.font]}" font-size="${f2(s.txtH)}" fill="#000"${edge}>${esc(r)}</text>`;
     });
     let cut = '';
     if (s.cutFrame) cut += `<rect x="0.05" y="0.05" width="${f2(s.W - 0.1)}" height="${f2(s.H - 0.1)}" rx="${f2(s.cornerR)}" fill="none"/>`;
