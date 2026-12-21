@@ -210,8 +210,6 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('crc32 of "123456789"', ktCrc32(new TextEncoder().encode('123456789')).toString(16), 'cbf43926');
   const D = (...b) => KtSkriv.decode(new Uint8Array(b).buffer);
   check('opened file: UTF-8 with and without its mark, UTF-16, older Windows', [D(0xEF, 0xBB, 0xBF, 0xC3, 0xA5), D(0xC3, 0xA5), D(0xFF, 0xFE, 0xE5, 0), D(0xE5, 0xE4, 0xF6)], ['å', 'å', 'å', 'åäö']);
-  const skriv = read('skriv.html'), bar = skriv.slice(skriv.indexOf('<header>'), skriv.indexOf('</header>'));
-  check('Skriv: the document buttons sit in the top bar', ['btnNew', 'btnOpen', 'btnSave', 'btnSaveAs', 'btnPdf', 'btnWord', 'btnCopy'].filter(id => !bar.includes(`id="${id}"`)), []);
   check('file name from the first line', [ktFileName('  Brev till: Lisa?\nmer', 'x'), ktFileName('   ', 'text')], ['Brev till Lisa', 'text']);
 }
 
@@ -273,6 +271,10 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   const bild = read('bildspel.html');
   { const g = read('gravyr.html');
     check('engraving: width and height are written in mm; no above/left or space', [/data-num data-id="W"/.test(g), /data-num data-id="H"/.test(g), /data-place=/.test(g), /data-id="gap"/.test(g), /data-id="picX"/.test(g)], [true, true, false, false, true]); }
+  check('engraving: undo under the tag', /id="btnPaste"[\s\S]*?<button id="btnUndo"[^>]*data-ic="undo"[\s\S]*?<\/div>\s*<div id="fit"/.test(read('gravyr.html')), true);
+  { const s = read('skriv.html'), menu = s.slice(s.indexOf('<div id="menu"'), s.indexOf('<div id="page">'));
+    check('write: the file and look buttons under Meny', ['btnNew', 'btnOpen', 'btnSave', 'btnSaveAs', 'btnPdf', 'btnWord', 'btnCopy', 'btnSmaller', 'btnBigger', 'btnLines', 'btnThinner', 'btnThicker'].filter(id => !menu.includes(`id="${id}"`)), []);
+    check('write: read, words, dictate and undo under the text', /<div id="page">[\s\S]*?<\/div>\s*<div id="readBar"[\s\S]*?id="btnRead"[\s\S]*?id="btnWords"[\s\S]*?id="btnDict"[\s\S]*?id="btnUndo"/.test(s) && /id="btnMenu"[^>]*aria-controls="menu"/.test(s), true); }
   check('engraving: read aloud, dictate and paste under the tag', /<div id="cardBar">\s*<button id="btnSpeak"[\s\S]*?id="btnDict"[\s\S]*?id="btnPaste"[\s\S]*?<\/div>\s*<div id="fit"/.test(read('gravyr.html')), true);
   check('engraving: pictures under a button, own pictures and a photo', ['btnPics', 'btnOwnPic', 'btnPhoto', 'picDlg', 'camDlg'].map(id => read('gravyr.html').includes(`id="${id}"`)), [true, true, true, true, true]);
   check('engraving: the text is written on the card, not in a box at the side', [/<textarea id="txt"[^>]*wrap="off"/.test(read('gravyr.html')), /id="pText"[\s\S]*?<textarea/.test(read('gravyr.html'))], [true, false]);
