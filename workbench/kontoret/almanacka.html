@@ -817,12 +817,8 @@ async function addOwn(file) {
     const sel = $('pics').querySelector('[aria-pressed="true"]'); if (sel) { sel.scrollIntoView({ block: 'nearest' }); sel.focus(); }
   } catch (_) { ktToast(ktT('Det gick inte att läsa bilden. Välj en bild (png, jpg, gif eller webp).', 'The picture could not be read. Choose a picture (png, jpg, gif or webp).')); }
 }
-function pickOwn() {
-  const inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/gif,image/webp';
-  inp.onchange = () => { if (inp.files[0]) addOwn(inp.files[0]); };
-  inp.click();
-}
+// several pictures at once: each becomes an own picture; the last one is chosen
+async function pickOwn() { for (const f of await ktPickImages({ multiple: true })) await addOwn(f); }
 $('pics').addEventListener('dragover', (e) => { e.preventDefault(); $('pics').classList.add('drop'); });
 $('pics').addEventListener('dragleave', () => $('pics').classList.remove('drop'));
 $('pics').addEventListener('drop', (e) => {

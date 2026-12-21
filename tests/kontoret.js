@@ -251,6 +251,8 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   const bild = read('bildspel.html');
   check('engraving: the text is written on the card, not in a box at the side', [/<textarea id="txt"[^>]*wrap="off"/.test(read('gravyr.html')), /id="pText"[\s\S]*?<textarea/.test(read('gravyr.html'))], [true, false]);
   check('slideshow: the text is written on the slide, not in a box at the side', [/<textarea/.test(bild), /createElement\('textarea'\)/.test(bild), /\{ edit: !reading \}/.test(bild)], [false, true, true]);
+  check('pictures: one folder for every part, chosen in Inställningar', [/id="btnDir"/.test(read('installningar.html')), /ktPickImages\(/.test(read('bildspel.html')), /ktPickImages\(/.test(read('almanacka.html'))], [true, true, true]);
+  check('slideshow: the page buttons under the list, and kept when closed', [/<div id="left">\s*<nav id="list"[\s\S]*?id="pageBar"[\s\S]*?<\/div>\s*<\/div>\s*<section id="mid"/.test(read('bildspel.html')), /pagehide/.test(read('bildspel.html'))], [true, true]);
   check('close buttons: settings, and the booking and file dialogs', [/id="btnClose"/.test(read('installningar.html')), /id="btnBookX"/.test(read('almanacka.html')), /id="btnFileX"/.test(read('almanacka.html'))], [true, true, true]);
 }
 /* ---- 9d. The almanac on mouse-over: the times say the times, the name says the name ---- */
