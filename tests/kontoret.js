@@ -271,6 +271,8 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   const bild = read('bildspel.html');
   { const g = read('gravyr.html');
     check('engraving: width and height are written in mm; no above/left or space', [/data-num data-id="W"/.test(g), /data-num data-id="H"/.test(g), /data-place=/.test(g), /data-id="gap"/.test(g), /data-id="picX"/.test(g)], [true, true, false, false, true]); }
+  { const s = read('bildspel.html');
+    check('slideshow: Bilder, Egen bild and Ta foto, as in Gravyr', [/id="btnPics"[\s\S]*?id="btnImg"[^>]*data-ic="folder"[\s\S]*?id="btnPhoto"/.test(s), /<dialog id="picDlg"/.test(s), /<dialog id="camDlg"/.test(s), /KT_PICTOS/.test(s)], [true, true, true, true]); }
   check('slideshow: read, words, dictate and undo under the slide', /<div id="stage">[\s\S]*?<div id="slideBar"[\s\S]*?id="btnSpeak"[\s\S]*?id="btnWords"[\s\S]*?id="btnDict"[\s\S]*?id="btnUndo"[\s\S]*?<\/div>\s*<div id="pos"/.test(read('bildspel.html')), true);
   check('engraving: undo under the tag', /id="btnPaste"[\s\S]*?<button id="btnUndo"[^>]*data-ic="undo"[\s\S]*?<\/div>\s*<div id="fit"/.test(read('gravyr.html')), true);
   { const s = read('skriv.html'), menu = s.slice(s.indexOf('<div id="menu"'), s.indexOf('<div id="page">'));
