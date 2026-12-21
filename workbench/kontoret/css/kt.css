@@ -95,6 +95,14 @@
 .kr{display:inline-flex;align-items:center;gap:8px;font-weight:600}
 /* a square button with only a picture (its name is in aria-label and the tip) */
 .sq{display:inline-flex;align-items:center;justify-content:center;width:var(--target);padding:0}
+/* the wide buttons under the text (Skriv, Gravyr, Bildspel): on a phone held upright the
+   picture goes over its word, so the words fit and nothing runs into the next button */
+@media (max-width:600px){
+  :is(#readBtns,#cardBar,#slideBar) .kr{flex-direction:column;justify-content:center;gap:3px;min-height:62px;
+    padding:6px 2px;font-size:13px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+  :is(#readBtns,#cardBar,#slideBar) .kr .ic svg{width:24px;height:24px}
+  :is(#readBtns,#cardBar,#slideBar){gap:6px}
+}
 
 /* ---- fields ---- */
 :where(input[type=text],input[type=search],input[type=number],input[type=date],input[type=url],input:not([type]),select,textarea){
