@@ -20,6 +20,7 @@ const KtGravyr = (() => {
     holes: [], holeD: 4,
     txtH: 8, picH: 22, gap: 3, penW: 0.4, posY: 0, font: 'atkinson',
     txtX: 0, txtY: 0,                            // the text alone moved: right and up (mm); it may lie over the picture
+    picX: 0, picY: 0,                            // the picture alone moved: right and up (mm)
   };
   const OWN_IMG = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const LINE = 1.25;                             // a text row is 1.25 × its height
@@ -44,6 +45,7 @@ const KtGravyr = (() => {
     s.gap = num(o.gap, 0, 40, s.gap); s.penW = num(o.penW, 0.1, 3, s.penW);
     s.posY = num(o.posY, -300, 300, s.posY);
     s.txtX = num(o.txtX, -300, 300, 0); s.txtY = num(o.txtY, -300, 300, 0);
+    s.picX = num(o.picX, -300, 300, 0); s.picY = num(o.picY, -300, 300, 0);
     if (FONTS[o.font]) s.font = o.font;
     return s;
   }
@@ -70,10 +72,10 @@ const KtGravyr = (() => {
     const L = { rows: rs, pic, textW, textH, w, h, x0, y0, x1, y1, top, overCard: w > s.W + 0.01 || h > s.H + 0.01 };
     const inRoom = (x, y, ww, hh) => x >= x0 - 0.01 && x + ww <= x1 + 0.01 && y >= y0 - 0.01 && y + hh <= y1 + 0.01;
     L.fits = w <= x1 - x0 + 0.01 && top >= y0 - 0.01 && top + h <= y1 + 0.01;
-    if (s.txtX || s.txtY) {
-      // the text was moved on its own: the picture stays, and each must be inside the room
-      const cx = (x0 + x1) / 2;
-      const pf = !pic || (s.place === 'left' ? inRoom(cx - w / 2, top + (h - s.picH) / 2, s.picH, s.picH) : inRoom(cx - s.picH / 2, top, s.picH, s.picH));
+    if (s.txtX || s.txtY || s.picX || s.picY) {
+      // the text or the picture was moved on its own: each must be inside the room
+      const p = picAt(s, L);
+      const pf = !pic || inRoom(p.x, p.y, s.picH, s.picH);
       const t = textAt(s, L);
       L.fits = pf && (!rs.length || inRoom(t.anchor === 'middle' ? t.x - textW / 2 : t.x, t.y, textW, textH));
     }
@@ -81,7 +83,7 @@ const KtGravyr = (() => {
   }
   /** the biggest text height (at most `max`, in half millimetres) that fits the card */
   function fitText(s, measure, hasPic, max = 30) {
-    const t = Object.assign({}, s, { posY: 0, txtX: 0, txtY: 0 });
+    const t = Object.assign({}, s, { posY: 0, txtX: 0, txtY: 0, picX: 0, picY: 0 });
     for (let h = max; h >= 2; h -= 0.5) { t.txtH = h; if (layout(t, measure, hasPic).fits) return h; }
     return 2;
   }
@@ -91,6 +93,12 @@ const KtGravyr = (() => {
     if (!L.pic) return { x: cx + dx, y: L.top + dy, anchor: 'middle' };
     if (s.place === 'left') return { x: cx - L.w / 2 + s.picH + (L.rows.length ? s.gap : 0) + dx, y: L.top + (L.h - L.textH) / 2 + dy, anchor: 'start' };
     return { x: cx + dx, y: L.top + s.picH + (L.rows.length ? s.gap : 0) + dy, anchor: 'middle' };
+  }
+  /** where the picture's top left corner is */
+  function picAt(s, L) {
+    const cx = (L.x0 + L.x1) / 2, dx = s.picX || 0, dy = -(s.picY || 0);
+    if (s.place === 'left') return { x: cx - L.w / 2 + dx, y: L.top + (L.h - s.picH) / 2 + dy };
+    return { x: cx - s.picH / 2 + dx, y: L.top + dy };
   }
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const f2 = (n) => (Math.round(n * 100) / 100).toString();
@@ -104,13 +112,11 @@ const KtGravyr = (() => {
   function svg(s, measure, iconBody) {
     const body = picBody(s, iconBody);
     const L = layout(s, measure, !!body);
-    const cx = (L.x0 + L.x1) / 2;
     let engrave = '';
     const { x: tx, y: ty, anchor } = textAt(s, L);
     if (L.pic) {
       const k = s.picH / 24;
-      const px = s.place === 'left' ? cx - L.w / 2 : cx - s.picH / 2;
-      const py = s.place === 'left' ? L.top + (L.h - s.picH) / 2 : L.top;
+      const { x: px, y: py } = picAt(s, L);
       engrave += `<g id="bild" transform="translate(${f2(px)} ${f2(py)}) scale(${(Math.round(k * 1e5) / 1e5)})" stroke-width="${f2(s.penW / k)}">${body}</g>`;
     }
     L.rows.forEach((r, i) => {
@@ -129,6 +135,6 @@ const KtGravyr = (() => {
         `<g id="skar" fill="none" stroke="#FF0000" stroke-width="0.1">${cut}</g></svg>`,
     };
   }
-  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, room, layout, textAt, fitText, hasPic, svg };
+  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, room, layout, textAt, picAt, fitText, hasPic, svg };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtGravyr;

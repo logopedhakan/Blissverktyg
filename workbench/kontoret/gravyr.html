@@ -50,6 +50,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 .stepper{display:flex;align-items:center;gap:4px}
 .stepper button{flex:none;width:var(--target);padding:0;font-size:22px;font-weight:700;line-height:1}
 .stepper input{width:88px;min-width:0}
+/* width and height: write the millimetres; − and + change 1 mm (hold to go on) */
+.stepper input[type="number"]{width:88px;font-size:18px;font-weight:700;text-align:center;padding:6px 4px;font-variant-numeric:tabular-nums}
 .chk{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14.5px;font-weight:600;min-height:var(--target)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;border-radius:var(--r2);background:var(--panel-2);border:1px solid var(--rule)}
 .seg button{min-width:0;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-color:transparent;background:transparent;font-size:14px}
@@ -136,12 +138,11 @@ select{width:100%}
           <button id="btnOwnPic" type="button" class="kb" data-ic="folder" data-en="Own picture" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="w">Egen bild</span></button>
           <button id="btnPhoto" type="button" class="kb" data-ic="camera" data-en="Take photo" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="w">Ta foto</span></button>
         </div>
-        <div class="sl" data-id="picH" data-icon="size" data-sv="Bildens höjd (mm)" data-en-t="Picture height (mm)" data-min="5" data-max="200" data-step="1"></div>
-        <div class="seg" role="group" aria-label="Var bilden står" data-en-label="Where the picture is">
-          <button type="button" data-place="above" data-en="above the text">ovanför texten</button>
-          <button type="button" data-place="left" data-en="left of the text">till vänster</button>
-        </div>
-        <div class="sl" data-id="gap" data-icon="lines" data-sv="Mellanrum (mm)" data-en-t="Space (mm)" data-min="0" data-max="40" data-step="0.5"></div>
+        <div class="sl" data-id="picH" data-icon="size" data-sv="Bildens storlek (mm)" data-en-t="Picture size (mm)" data-min="5" data-max="200" data-step="1"></div>
+        <span class="lbl"><span class="ic" data-ic="position"></span><span data-en="Move the picture">Flytta bilden</span></span>
+        <div class="sl" data-id="picX" data-icon="right" data-sv="I sidled (mm)" data-en-t="Sideways (mm)" data-min="-40" data-max="40" data-step="0.5"></div>
+        <div class="sl" data-id="picY" data-icon="up" data-sv="Upp och ner (mm)" data-en-t="Up and down (mm)" data-min="-30" data-max="30" data-step="0.5"></div>
+        <button id="btnPicMid" type="button" class="kr" data-ic="position" data-en="Picture back in its place"><span class="w">Bilden tillbaka på sin plats</span></button>
       </div>
       <div id="pCard" class="pane" role="tabpanel" aria-labelledby="tabCard" hidden>
         <label class="lbl" for="fmt"><span class="ic" data-ic="card"></span><span data-en="Size">Storlek</span></label>
@@ -153,8 +154,8 @@ select{width:100%}
           <option value="148x105">A6 liggande</option>
           <option value="210x148">A5 liggande</option>
         </select>
-        <div class="sl" data-id="W" data-icon="size" data-sv="Bredd (mm)" data-en-t="Width (mm)" data-min="20" data-max="600" data-step="1"></div>
-        <div class="sl" data-id="H" data-icon="size" data-sv="Höjd (mm)" data-en-t="Height (mm)" data-min="15" data-max="600" data-step="1"></div>
+        <div class="sl" data-num data-id="W" data-icon="size" data-sv="Bredd (mm)" data-en-t="Width (mm)" data-min="20" data-max="600" data-step="1"></div>
+        <div class="sl" data-num data-id="H" data-icon="size" data-sv="Höjd (mm)" data-en-t="Height (mm)" data-min="15" data-max="600" data-step="1"></div>
         <label class="chk"><span class="lbl"><span class="ic" data-ic="frame"></span><span data-en="Cut out the tag">Skär ut kortet</span></span><input id="cutFrame" type="checkbox"></label>
         <div class="sl" data-id="cornerR" data-icon="corner" data-sv="Rundade hörn (mm)" data-en-t="Round corners (mm)" data-min="0" data-max="30" data-step="0.5"></div>
         <div class="sl" data-id="penW" data-icon="pen" data-sv="Linjens bredd (mm)" data-en-t="Line width (mm)" data-min="0.1" data-max="3" data-step="0.1"></div>
@@ -209,11 +210,11 @@ const sv = ktSv();
 
 /* ---- the sliders: − slider + , the value beside the name ---- */
 for (const el of document.querySelectorAll('.sl')) {
-  const id = el.dataset.id;
+  const id = el.dataset.id, num = el.hasAttribute('data-num');
   const name = sv ? el.dataset.sv : el.dataset.enT;
-  el.innerHTML = `<label class="lbl" for="${id}"><span class="ic" data-ic="${el.dataset.icon}"></span><span>${ktEsc(name)}</span><output id="${id}Out"></output></label>` +
+  el.innerHTML = `<label class="lbl" for="${id}"><span class="ic" data-ic="${el.dataset.icon}"></span><span>${ktEsc(name)}</span>${num ? '' : `<output id="${id}Out"></output>`}</label>` +
     `<span class="stepper"><button type="button" data-d="-1" aria-label="${ktT('Mindre', 'Less')}: ${ktEsc(name)}">−</button>` +
-    `<input id="${id}" type="range" min="${el.dataset.min}" max="${el.dataset.max}" step="${el.dataset.step}">` +
+    `<input id="${id}" type="${num ? 'number' : 'range'}" ${num ? 'inputmode="decimal" ' : ''}min="${el.dataset.min}" max="${el.dataset.max}" step="${el.dataset.step}">` +
     `<button type="button" data-d="1" aria-label="${ktT('Mer', 'More')}: ${ktEsc(name)}">+</button></span>`;
 }
 ktStart();
@@ -221,6 +222,8 @@ ktStart();
 /* ---- the card, kept in this browser ---- */
 const KEY = 'kt-gravyr';
 let card = G.clean((() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } })());
+// the picture stands above the text, and is moved with "Flytta bilden" (no more "to the left" or space)
+card.place = 'above'; card.gap = G.DEFAULT.gap;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(card)); } catch (_) {} };
 
 /* the text's width in mm, measured as the browser draws it */
@@ -229,7 +232,7 @@ function measure(text, h, family) {
   ctx.font = `${h * 10}px ${family}`;
   return ctx.measureText(text).width / 10;
 }
-const SLIDERS = ['txtH', 'txtX', 'txtY', 'picH', 'gap', 'W', 'H', 'cornerR', 'penW', 'posY', 'holeD'];
+const SLIDERS = ['txtH', 'txtX', 'txtY', 'picH', 'picX', 'picY', 'W', 'H', 'cornerR', 'penW', 'posY', 'holeD'];
 const fmtNum = (v) => (Math.round(v * 10) / 10).toString().replace('.', sv ? ',' : '.');
 function syncControls() {
   if (document.activeElement !== $('txt')) $('txt').value = card.text;
@@ -243,8 +246,12 @@ function syncControls() {
   $('txtX').min = String(-Math.floor(card.W / 2)); $('txtX').max = String(Math.floor(card.W / 2));
   $('txtY').min = String(-Math.floor(card.H / 2)); $('txtY').max = String(Math.floor(card.H / 2));
   $('btnTxtMid').disabled = !card.txtX && !card.txtY;
-  for (const id of SLIDERS) { $(id).value = String(card[id]); $(id + 'Out').textContent = fmtNum(card[id]); }
-  for (const b of document.querySelectorAll('[data-place]')) b.setAttribute('aria-pressed', String(card.place === b.dataset.place));
+  $('picX').min = $('txtX').min; $('picX').max = $('txtX').max; $('picY').min = $('txtY').min; $('picY').max = $('txtY').max;
+  $('btnPicMid').disabled = !card.picX && !card.picY;
+  for (const id of SLIDERS) {
+    if (document.activeElement !== $(id) || $(id).type === 'range') $(id).value = String(card[id]);
+    if ($(id + 'Out')) $(id + 'Out').textContent = fmtNum(card[id]);
+  }
   for (const b of document.querySelectorAll('[data-side]')) b.setAttribute('aria-pressed', String(card.holes.includes(b.dataset.side)));
   showPic();
 }
@@ -301,13 +308,35 @@ ktDikt.button($('btnDict'), () => $('txt'));
 $('font').onchange = () => set({ font: $('font').value });
 $('cutFrame').onchange = () => set({ cutFrame: $('cutFrame').checked });
 $('fmt').onchange = () => { const f = G.FORMATS[$('fmt').value]; if (f) set({ W: f[0], H: f[1] }); };
-for (const id of SLIDERS) $(id).addEventListener('input', () => set({ [id]: +$(id).value }));
-for (const b of document.querySelectorAll('.stepper button')) b.onclick = () => {
+for (const id of SLIDERS) {
+  const inp = $(id);
+  if (inp.type === 'range') { inp.addEventListener('input', () => set({ [id]: +inp.value })); continue; }
+  // a number written: when it is done (Enter, or leaving the box), within the limits
+  const take = () => {
+    const v = parseFloat(String(inp.value).replace(',', '.'));
+    if (Number.isFinite(v)) set({ [id]: Math.min(+inp.max, Math.max(+inp.min, Math.round(v))) }); else inp.value = String(card[id]);
+  };
+  inp.addEventListener('change', take);
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); take(); inp.select(); } });
+}
+function stepOnce(b) {
   const inp = b.parentElement.querySelector('input');
-  const v = +inp.value + (+b.dataset.d) * (+inp.step);
+  const v = +card[inp.id] + (+b.dataset.d) * (+inp.step);
   set({ [inp.id]: Math.min(+inp.max, Math.max(+inp.min, Math.round(v * 10) / 10)) });
-};
-for (const b of document.querySelectorAll('[data-place]')) b.onclick = () => set({ place: b.dataset.place });
+}
+for (const b of document.querySelectorAll('.stepper button')) {
+  let hold = null, held = false;
+  const stop = () => { clearTimeout(hold); clearInterval(hold); hold = null; };
+  b.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    held = false; stop();
+    hold = setTimeout(() => { held = true; hold = setInterval(() => stepOnce(b), 90); }, 450);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+  // a click (also from the keyboard and the switches) is one step; after holding, the click is not one more
+  b.addEventListener('click', () => { if (held) { held = false; return; } stepOnce(b); });
+}
+$('btnPicMid').onclick = () => set({ picX: 0, picY: 0 });
 for (const b of document.querySelectorAll('[data-side]')) b.onclick = () => {
   const s = b.dataset.side;
   set({ holes: card.holes.includes(s) ? card.holes.filter(h => h !== s) : card.holes.concat(s) });
@@ -315,7 +344,7 @@ for (const b of document.querySelectorAll('[data-side]')) b.onclick = () => {
 $('btnTxtMid').onclick = () => set({ txtX: 0, txtY: 0 });
 $('btnFit').onclick = () => {
   if (!G.rows(card).length) { ktToast(ktT('Skriv en text först.', 'Write a text first.')); return; }
-  set({ txtH: G.fitText(card, measure, G.hasPic(card, ktIconBody)), posY: 0, txtX: 0, txtY: 0 });
+  set({ txtH: G.fitText(card, measure, G.hasPic(card, ktIconBody)), posY: 0, txtX: 0, txtY: 0, picX: 0, picY: 0 });
   ktToast(ktT('Texten är anpassad till kortet', 'The text now fits the tag'));
 };
 /* ---- the picture: Kontoret's pictures, own pictures, a photo ---- */
