@@ -125,6 +125,12 @@ body > header .grow{flex:1 1 0;min-width:0}
 .homeLink:hover{border-color:var(--accent);color:var(--accent)}
 .homeLink .ic svg{width:26px;height:26px}
 .ktEnd{display:flex;align-items:center;gap:8px;margin-left:auto}
+/* "Läs vid muspekare": at the top, in the middle of the screen, twice as wide as it is high */
+body > header{position:relative}
+#ktHoverBtn{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:calc(var(--target) * 2);height:var(--target);z-index:5}
+#ktHoverBtn .ic svg,#ktHoverBtn svg{width:28px;height:28px}
+/* narrower windows: it gets its own row at the very top, so it lies over nothing */
+@media (max-width:1000px){ body > header{padding-top:calc(var(--target) + 18px)} }
 
 /* ---- tabs for a panel (js/flikar.js): a picture over the word ---- */
 .tabs{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;
@@ -182,9 +188,12 @@ button.listening:hover,.grp button.listening:hover{background:var(--sel);color:v
 /* phones: the picture buttons a little narrower, so a row of five fits */
 @media (max-width:520px){
   .kb{min-width:54px;padding:4px 5px;font-size:12.5px}
-  body > header{padding:8px 10px;gap:6px}
+  body > header{padding:calc(var(--target) + 16px) 10px 8px;gap:6px}
+  #ktHoverBtn{top:8px}
   .homeLink{padding:6px 10px}
 }
+/* a browser that cannot speak hides the button: then no empty row is kept for it */
+body > header:has(#ktHoverBtn[hidden]){padding-top:10px}
 footer{padding:3px 14px 6px;font-size:12px;line-height:1.3;color:var(--dim);flex:none}
 
 @media (prefers-reduced-motion: reduce){
