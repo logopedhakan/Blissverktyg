@@ -265,6 +265,7 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('dictation: "komma" is a word, "kommatecken" a comma', D('', 'vi ska komma hem kommatecken sen äter vi'), 'Vi ska komma hem, sen äter vi');
   check('dictation: a sign word inside another word stays', D('Det är ', 'utgångspunkt'), 'utgångspunkt');
   check('dictation: English', D('', 'hello there full stop new paragraph bye', false), 'Hello there.\n\nBye');
+  check('dictation: no full stop or comma unless you say it', [D('', 'Hej jag heter Lisa.'), D('', 'hej, hur mår du? Vi ses i morgon.'), D('', 'det kostar 3,5 kronor.'), D('', 'hej punkt')], ['Hej jag heter Lisa', 'Hej hur mår du vi ses i morgon', 'Det kostar 3,5 kronor', 'Hej.']);
   check('dictation: nothing heard is nothing', D('x', '   '), '');
   // every part where you write has a Diktera button
   const parts = ['skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html'];
