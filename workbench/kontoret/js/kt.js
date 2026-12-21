@@ -153,6 +153,48 @@ function ktIdb(mode, fn) {
   });
 }
 
+/* ---- the picture folder (Inställningar): where "Välj bild" starts, in every part.
+   The browser keeps the folder itself (IndexedDB 'bildmapp'); a web page never sees the
+   folder's whole path, only its name. Without the folder (or in a browser that cannot
+   choose one) the picker starts in the computer's Pictures folder. ---- */
+const KT_CAN_DIR = typeof window !== 'undefined' && 'showDirectoryPicker' in window && 'showOpenFilePicker' in window;
+const KT_IMG_TYPES = /^image\/(png|jpeg|gif|webp)$/;
+async function ktImageDir() {
+  if (!KT_CAN_DIR) return null;
+  try { return (await ktIdb('readonly', st => st.get('bildmapp'))) || null; } catch (_) { return null; }
+}
+/** chooses the picture folder; answers its name, or null if the person stopped */
+async function ktChooseImageDir() {
+  const dir = await ktImageDir();
+  let h;
+  try { h = await window.showDirectoryPicker(dir ? { startIn: dir } : { startIn: 'pictures' }); } catch (_) { return null; }
+  await ktIdb('readwrite', st => st.put(h, 'bildmapp'));
+  return h.name;
+}
+function ktForgetImageDir() { return ktIdb('readwrite', st => st.delete('bildmapp')).catch(() => {}); }
+/** asks for pictures (png, jpg, gif, webp), starting in the picture folder; answers the files ([] if none) */
+async function ktPickImages({ multiple = false } = {}) {
+  if (KT_CAN_DIR) {
+    const dir = await ktImageDir();
+    const opts = { multiple, excludeAcceptAllOption: false,
+      types: [{ description: ktT('Bilder', 'Pictures'), accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp'] } }] };
+    try {
+      const hs = await window.showOpenFilePicker(Object.assign(opts, { startIn: dir || 'pictures' }));
+      return Promise.all(hs.map(h => h.getFile()));
+    } catch (e) {
+      if (e && e.name === 'AbortError') return [];
+      // the folder is gone or not allowed: start in Pictures instead
+      try { return Promise.all((await window.showOpenFilePicker(Object.assign(opts, { startIn: 'pictures' }))).map(h => h.getFile())); } catch (_) { return []; }
+    }
+  }
+  return new Promise((resolve) => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/gif,image/webp'; inp.multiple = multiple;
+    inp.onchange = () => resolve([...(inp.files || [])]);
+    inp.click();
+  });
+}
+
 /* ---- text sent from one part to another (Skriv → Bildspel, Skriv → Gravyr) ----
    Kept for a moment in this browser; the receiving part takes it once. */
 function ktSend(to, text) {
@@ -171,5 +213,7 @@ function ktStart() {
   ktSettings.onChange(ktApplyTheme);
   ktTranslate();
   ktIcons.fill();
+  // what Kontoret keeps (slideshow, calendar, pictures) must not be cleared when the computer needs room
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (_) {}
 }
 if (typeof module === 'object' && module.exports) module.exports = { KT_WEIGHTS, ktFileName, KT_DEFAULTS, ktSettings };

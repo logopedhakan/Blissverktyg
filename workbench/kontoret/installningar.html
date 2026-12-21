@@ -40,6 +40,10 @@ select{width:100%}
 .keyBox button.learning{background:#FFE066;color:#111;border-color:#111}
 .note{font-size:14.5px;color:var(--dim);line-height:1.45}
 #modeOpts{display:flex;flex-direction:column;gap:14px}
+.dirNow{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel-2);font-size:17px}
+.dirNow .ic svg{width:28px;height:28px}
+.twoBtn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.twoBtn .kr{justify-content:center}
 /* phones: the Close button as a picture only, so the heading stays on one row */
 @media (max-width:520px){
   #btnClose{width:48px;min-width:48px;padding:0;justify-content:center}
@@ -70,6 +74,7 @@ select{width:100%}
   <div id="tabs" class="tabs vert" role="tablist" aria-orientation="vertical" aria-label="Inställningar" data-en-label="Settings">
     <button id="tabSpeech" role="tab" aria-controls="pSpeech" aria-selected="true" data-ic="speak" data-en="Reading aloud"><span class="w">Uppläsning</span></button>
     <button id="tabLook" role="tab" aria-controls="pLook" aria-selected="false" data-ic="contrast" data-en="Look and language"><span class="w">Utseende och språk</span></button>
+    <button id="tabPics" role="tab" aria-controls="pPics" aria-selected="false" data-ic="picture" data-en="Pictures"><span class="w">Bilder</span></button>
     <button id="tabSteer" role="tab" aria-controls="pSteer" aria-selected="false" data-ic="switch" data-en="Switches and eyes"><span class="w">Brytare och ögon</span></button>
   </div>
   <div id="panels">
@@ -104,6 +109,16 @@ select{width:100%}
         <button type="button" data-lang="sv" lang="sv">Svenska</button>
         <button type="button" data-lang="en" lang="en">English</button>
       </div>
+    </section>
+    <section id="pPics" class="pane" role="tabpanel" aria-labelledby="tabPics" hidden>
+      <h2><span class="ic" data-ic="picture"></span><span data-en="Folder for pictures">Mapp för bilder</span></h2>
+      <p class="note" data-en="When you choose a picture in Kontoret (Bildspel, and your own pictures in Almanacka), it starts in this folder.">När du väljer en bild i Kontoret (i Bildspel, och egna bilder i Almanackan) börjar den i den här mappen.</p>
+      <div class="dirNow"><span class="ic" data-ic="folder"></span><b id="dirName"></b></div>
+      <div class="twoBtn">
+        <button id="btnDir" type="button" class="kr" data-ic="folder" data-en="Choose folder"><span class="w">Välj mapp</span></button>
+        <button id="btnDirOff" type="button" class="kr" data-ic="close" data-en="Use Pictures"><span class="w">Använd Bilder</span></button>
+      </div>
+      <p class="note" id="dirNote" data-en="The browser shows only the folder's name, not its whole path. The browser remembers the folder on this computer.">Webbläsaren visar bara mappens namn, inte hela sökvägen. Webbläsaren kommer ihåg mappen på den här datorn.</p>
     </section>
     <section id="pSteer" class="pane" role="tabpanel" aria-labelledby="tabSteer" hidden>
       <h2><span class="ic" data-ic="switch"></span><span data-en="How do you steer?">Hur styr du?</span></h2>
@@ -182,6 +197,25 @@ $('optDayColors').onchange = () => ktSettings.set({ dayColors: $('optDayColors')
 /* ---- colours and language ---- */
 for (const b of document.querySelectorAll('[data-theme-v]')) b.onclick = () => ktSettings.set({ theme: b.dataset.themeV });
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { ktSetLang(b.dataset.lang); location.reload(); };
+
+/* ---- the folder for pictures ---- */
+async function showDir() {
+  const d = await ktImageDir();
+  $('dirName').textContent = d ? d.name : ktT('Bilder (datorns bildmapp)', 'Pictures (the computer\'s picture folder)');
+  $('btnDirOff').disabled = !d;
+}
+if (KT_CAN_DIR) {
+  $('btnDir').onclick = async () => {
+    const n = await ktChooseImageDir();
+    if (n) { ktToast(ktT(`Bilderna hämtas nu från ${n}`, `Pictures now come from ${n}`)); showDir(); }
+  };
+  $('btnDirOff').onclick = async () => { await ktForgetImageDir(); ktToast(ktT('Bilderna hämtas från datorns bildmapp', 'Pictures come from the computer\'s picture folder')); showDir(); };
+  showDir();
+} else {
+  $('btnDir').disabled = $('btnDirOff').disabled = true;
+  $('dirName').textContent = ktT('Kan inte väljas i den här webbläsaren', 'Cannot be chosen in this browser');
+  $('dirNote').textContent = ktT('Att välja mapp fungerar i Edge och Chrome på en dator.', 'Choosing a folder works in Edge and Chrome on a computer.');
+}
 
 /* ---- switches and eyes ---- */
 for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => {
