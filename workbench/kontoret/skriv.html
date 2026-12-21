@@ -61,6 +61,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
   #readBtns{flex:1 1 100%}
   #count{margin-left:auto}
 }
+/* beside "Läs vid muspekare", at the top in the middle: to the start and to the end of the text */
+#btnToStart,#btnToEnd{position:absolute;top:10px;width:calc(var(--target) * 2);height:var(--target);padding:0;display:inline-flex;align-items:center;justify-content:center;z-index:5}
+#btnToStart{left:calc(50% - var(--target) * 3 - 20px)}
+#btnToEnd{left:calc(50% + var(--target) + 20px)}
+#btnToStart svg,#btnToEnd svg{width:28px;height:28px}
+@media (max-width:520px){ #btnToStart,#btnToEnd{top:8px;width:calc(var(--target) * 1.6)} #btnToStart{left:calc(50% - var(--target) * 2.6 - 14px)} #btnToEnd{left:calc(50% + var(--target) + 14px)} }
 </style>
 </head>
 <body>
@@ -70,7 +76,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
   <button id="btnMenu" type="button" class="kr" data-ic="menu" aria-expanded="false" aria-controls="menu" data-en="Menu" title="Visa och dölj knapparna för filen och textens utseende" data-en-title="Show and hide the buttons for the file and the look of the text"><span class="w">Meny</span></button>
   <span class="grow"></span>
   <div class="ktEnd">
+    <button id="btnToStart" type="button" data-ic="toStart" aria-label="Gå till början av texten" data-en-label="Go to the start of the text" data-tip="Gå till början av texten" data-en-tip="Go to the start of the text"></button>
     <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
+    <button id="btnToEnd" type="button" data-ic="toEnd" aria-label="Gå till slutet av texten" data-en-label="Go to the end of the text" data-tip="Gå till slutet av texten" data-en-tip="Go to the end of the text"></button>
     <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
   </div>
 </header>
@@ -222,6 +230,9 @@ function undo() { if (hist.length) goTo(null, again, hist); else ktToast(ktT('De
 function redo() { if (again.length) goTo(null, hist, again); }
 $('btnUndo').onclick = undo;
 // Klistra in: the copied text where the cursor is (the browser may ask first; Ctrl+V always works)
+/* to the start and to the end of the text: the cursor goes there, and the text scrolls along */
+$('btnToStart').onclick = () => { ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; };
+$('btnToEnd').onclick = () => { const n = ta.value.length; ta.focus(); ta.setSelectionRange(n, n); ta.scrollTop = ta.scrollHeight; };
 $('btnPaste').onclick = async () => {
   let t = '';
   try { t = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; }
