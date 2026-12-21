@@ -106,6 +106,9 @@ select{width:100%}
 .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .swatches button{min-height:48px;border:2px solid var(--line);padding:0}
 .swatches button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;border-radius:var(--r2);background:var(--panel-2);border:1px solid var(--rule)}
+.seg button{min-width:0;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-color:transparent;background:transparent;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .chk{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14.5px;font-weight:600;min-height:var(--target)}
 /* the show: the whole window, big clear buttons under the slide */
 #showView{position:fixed;inset:0;z-index:80;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
@@ -211,8 +214,8 @@ select{width:100%}
         <button type="button" class="kr allBtn" data-all="page" data-ic="copy" data-en="Same layout and background on all slides"><span class="w">Samma layout och bakgrund på alla sidor</span></button>
       </div>
       <div id="pShow" class="pane" role="tabpanel" aria-labelledby="tabShow" hidden>
-        <label class="lbl" for="autoSel"><span class="ic" data-ic="clock"></span><span data-en="Next slide by itself">Nästa sida av sig själv</span></label>
-        <select id="autoSel"></select>
+        <span class="lbl" id="autoHead"><span class="ic" data-ic="clock"></span><span data-en="Next slide by itself">Nästa sida av sig själv</span></span>
+        <div class="seg" id="autos" role="group" aria-labelledby="autoHead"></div>
         <label class="chk"><span class="lbl"><span class="ic" data-ic="speak"></span><span data-en="Read every slide aloud">Läs upp varje sida</span></span><input id="optRead" type="checkbox"></label>
         <button id="btnPlayHere" type="button" class="kr" data-ic="play" data-en="Show from this slide"><span class="w">Visa från den här sidan</span></button>
       </div>
@@ -268,7 +271,7 @@ const LAY_NAME = { above: ['Bild över text', 'Picture over text'], left: ['Bild
 $('layoutSel').innerHTML = B.LAYOUTS.map(l => `<option value="${l}">${LAY_NAME[l][sv ? 0 : 1]}</option>`).join('');
 const SIZE_NAME = { s: ['Liten', 'Small'], m: ['Mellan', 'Medium'], l: ['Stor', 'Large'], xl: ['Störst', 'Largest'] };
 $('formatSel').innerHTML = Object.keys(B.FORMATS).map(f => `<option value="${f}">${f.replace(':', ' : ')}</option>`).join('');
-$('autoSel').innerHTML = [0, 5, 10, 20].map(n => `<option value="${n}">${n ? ktT(`Efter ${n} sekunder`, `After ${n} seconds`) : ktT('Nej', 'No')}</option>`).join('');
+$('autos').innerHTML = [0, 5, 10, 20].map(n => `<button type="button" data-auto="${n}">${n ? n + ' s' : ktT('Nej', 'No')}</button>`).join('');
 // the sliders, as in Gravyr: − slider + , the value beside the name
 for (const el of document.querySelectorAll('.sl')) {
   const id = el.dataset.id, name = sv ? el.dataset.sv : el.dataset.enT;
@@ -379,7 +382,8 @@ function grow() {
 function renderOptions() {
   const s = show.slides[cur];
   for (const b of document.querySelectorAll('[data-bg]')) b.setAttribute('aria-pressed', String(b.dataset.bg === s.bg));
-  $('layoutSel').value = s.layout; $('formatSel').value = show.format; $('autoSel').value = String(show.auto);
+  $('layoutSel').value = s.layout; $('formatSel').value = show.format;
+  for (const b of document.querySelectorAll('[data-auto]')) b.setAttribute('aria-pressed', String(+b.dataset.auto === show.auto));
   const si = Math.max(0, B.SIZES.indexOf(s.size));
   $('sizeR').value = String(si); $('sizeROut').textContent = SIZE_NAME[B.SIZES[si]][sv ? 0 : 1];
   $('weightR').value = String(s.weight); $('weightROut').textContent = String(s.weight);
@@ -593,7 +597,7 @@ $('btnPaste').onclick = async () => {
 for (const b of document.querySelectorAll('[data-bg]')) b.onclick = () => { show.slides[cur].bg = b.dataset.bg; changed(); };
 $('layoutSel').onchange = () => { show.slides[cur].layout = $('layoutSel').value; changed(); };
 $('formatSel').onchange = () => { show.format = $('formatSel').value; changed(); };
-$('autoSel').onchange = () => { show.auto = +$('autoSel').value; changed(); };
+for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => { show.auto = +b.dataset.auto; changed(); };
 const clampTo = (v, inp) => Math.max(+inp.min, Math.min(+inp.max, Math.round(v)));
 function setLook(inp, v) {
   const s = show.slides[cur], n = clampTo(v, inp);
