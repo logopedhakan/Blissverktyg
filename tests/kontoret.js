@@ -159,7 +159,10 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     const sv = KtGravyr.svg(moved, measure, ktIconBody);
     const L0 = KtGravyr.layout(base, measure, true), L1 = KtGravyr.layout(moved, measure, true);
     check('card: the text moved on its own, over the picture', [+sv.svg.match(/<text x="([\d.]+)"/)[1] - x0, Math.round((KtGravyr.textAt(base, L0).y - KtGravyr.textAt(moved, L1).y) * 10) / 10, sv.fits, L1.top === L0.top,
-      KtGravyr.layout(KtGravyr.clean(Object.assign({}, base, { txtX: 60 })), measure, true).fits], [10, 15, true, true, false]); }
+      (() => { const far = KtGravyr.clean(Object.assign({}, base, { txtX: 60 })), Lf = KtGravyr.layout(far, measure, true), t = KtGravyr.textAt(far, Lf); return t.x + Lf.textW / 2 <= Lf.x1 + 0.01; })()], [10, 15, true, true, true]);
+    // a picture over the whole card: the text stays on the card, in front, with a white edge
+    const huge = KtGravyr.clean(Object.assign({}, base, { picH: 80 })), Lh = KtGravyr.layout(huge, measure, true), th = KtGravyr.textAt(huge, Lh), svh = KtGravyr.svg(huge, measure, ktIconBody).svg;
+    check('card: a picture over the whole card, the text stays on it, in front', [th.y >= Lh.y0 - 0.01 && th.y + Lh.textH <= Lh.y1 + 0.01, svh.indexOf('<text') > svh.indexOf('id="bild"'), /<text [^>]*stroke="#FFF"[^>]*paint-order="stroke"/.test(svh), /<text [^>]*stroke="#FFF"/.test(KtGravyr.svg(base, measure, ktIconBody).svg)], [true, true, true, false]); }
   { const base = KtGravyr.clean({ text: 'Lisa', pic: 'home', W: 85, H: 55, txtH: 8, picH: 20 });
     const L0 = KtGravyr.layout(base, measure, true);
     const moved = KtGravyr.clean(Object.assign({}, base, { picX: -20, picY: 5 }));
@@ -181,6 +184,9 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     { img: 'data:image/svg+xml;base64,PHN2Zz4=' },
   ] });
   check('show: format kept, a bad auto time dropped', [show.format, show.auto], ['4:3', 0]);
+  check('show: six text sizes, the two biggest kept', [KtBild.SIZES, KtBild.cleanShow({ v: 1, slides: [{ text: 'A', size: 'xxxl' }] }).slides[0].size], [['s', 'm', 'l', 'xl', 'xxl', 'xxxl'], 'xxxl']);
+  check('show: the picture size kept when it is 10–90 in steps of 5, else left out', [60, 61, 95, 'x'].map(p => KtBild.cleanShow({ v: 1, slides: [{ text: 'A', picSize: p }] }).slides[0].picSize), [60, undefined, undefined, undefined]);
+  check('slideshow: Bildens storlek, − and +, and back to by itself', [/data-id="picR"/, /id="btnPicAuto"/, /\.slide\.psz\.above \.im/].map(r => r.test(read('bildspel.html'))), [true, true, true]);
   check('show: a good slide kept', show.slides[0], { text: 'Hej', img: ok, bg: '#12324F', layout: 'left', size: 'xl', weight: 8 });
   check('show: a web link is not a picture, bad values get defaults', show.slides[1], { text: '', img: '', bg: '#FFFFFF', layout: 'above', size: 'm', weight: 5 });
   check('show: an older file gets the usual thickness, a new slide the one before it', [show.slides[2].weight, KtBild.newSlide(show.slides[0]).weight, KtBild.newSlide().weight], [5, 8, 5]);
@@ -280,6 +286,8 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   check('read on mouse-over: at the top, in the middle, twice as wide as high', /#ktHoverBtn\{position:absolute;top:10px;left:50%;transform:translateX\(-50%\);width:calc\(var\(--target\) \* 2\);height:var\(--target\)/.test(read('css/kt.css')), true);
   check('write: to the start and to the end of the text, beside read on mouse-over', /id="btnToStart"[^>]*aria-label="Gå till början av texten"[\s\S]*?id="ktHoverBtn"[\s\S]*?id="btnToEnd"[^>]*aria-label="Gå till slutet av texten"/.test(read('skriv.html')) && /\$\('btnToEnd'\)\.onclick/.test(read('skriv.html')), true);
   check('write: Sudda allt (trash can and its word) right of Gå till slutet, and Ångra brings the text back', /id="btnToEnd"[\s\S]*?id="btnClearAll"[^>]*data-ic="delete"[^>]*><span class="w">Sudda allt<\/span>/.test(read('skriv.html')) && /\$\('btnClearAll'\)\.onclick = \(\) => \{[\s\S]*?setText\(''\)/.test(read('skriv.html')), true);
+  { const s = read('bildspel.html');
+    check('slideshow: the text always shows (no cut-off, made smaller to fit, on the stage, in the show and in print)', [/max-height:45%/.test(s), /var\(--fit,1\)/.test(s), /function fitText\(/.test(s), /fitText\(box\.firstElementChild\)/.test(s), /fittedAt\(slideEl\(/.test(s)], [false, true, true, true, true]); }
   check('phone upright: the picture goes over its word in the bars under the text', /@media \(max-width:600px\)\{\s*:is\(#readBtns,#cardBar,#slideBar\) \.kr\{flex-direction:column/.test(read('css/kt.css')), true);
   check('engraving: undo under the tag',/id="btnPaste"[\s\S]*?<button id="btnUndo"[^>]*data-ic="undo"[\s\S]*?<\/div>\s*<div id="fit"/.test(read('gravyr.html')), true);
   { const s = read('skriv.html'), menu = s.slice(s.indexOf('<div id="menu"'), s.indexOf('<div id="page">'));

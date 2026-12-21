@@ -28,21 +28,23 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .slide .im.none svg{width:12cqw;height:12cqw}
 .slide .tx{flex:none;white-space:pre-wrap;overflow-wrap:break-word;text-align:center;font-weight:600;min-width:0}
 .slide.above .sin{flex-direction:column}
-.slide.above .tx{max-height:45%;overflow:hidden}
+/* the text always shows: it takes the room it needs and the picture gets what is left;
+   text that would not fit on the slide is made smaller (--fit, set by fitText) */
 .slide.left .sin{flex-direction:row;align-items:center}
-.slide.left .tx{flex:1 1 0;text-align:left;max-height:100%;overflow:hidden}
+.slide.left .tx{flex:1 1 0;text-align:left}
 .slide.text .sin{align-items:center;justify-content:center}
-.slide.text .tx{max-height:100%;overflow:hidden}
 .slide.pic .sin{padding:0}
-.slide.s .tx{font-size:3.4cqw}.slide.m .tx{font-size:4.6cqw}.slide.l .tx{font-size:6cqw}.slide.xl .tx{font-size:8cqw}
-.slide.text.s .tx{font-size:4.6cqw}.slide.text.m .tx{font-size:6.2cqw}.slide.text.l .tx{font-size:8cqw}.slide.text.xl .tx{font-size:10.5cqw}
+/* the picture's size chosen by hand (Bildens storlek): its share of the slide; the text fits in the rest */
+.slide.psz.above .im,.slide.psz.left .im{flex:0 0 var(--pic)}
+.slide.s .tx{font-size:calc(3.4cqw * var(--fit,1))}.slide.m .tx{font-size:calc(4.6cqw * var(--fit,1))}.slide.l .tx{font-size:calc(6cqw * var(--fit,1))}.slide.xl .tx{font-size:calc(8cqw * var(--fit,1))}.slide.xxl .tx{font-size:calc(10.5cqw * var(--fit,1))}.slide.xxxl .tx{font-size:calc(13.5cqw * var(--fit,1))}
+.slide.text.s .tx{font-size:calc(4.6cqw * var(--fit,1))}.slide.text.m .tx{font-size:calc(6.2cqw * var(--fit,1))}.slide.text.l .tx{font-size:calc(8cqw * var(--fit,1))}.slide.text.xl .tx{font-size:calc(10.5cqw * var(--fit,1))}.slide.text.xxl .tx{font-size:calc(13.5cqw * var(--fit,1))}.slide.text.xxxl .tx{font-size:calc(17cqw * var(--fit,1))}
 .slide .tx mark{background:#FFE066;color:#111;border-radius:.4cqw;box-shadow:0 0 0 .4cqw #FFE066}
 /* on the stage the text is written right on the slide: a text field that looks like the
    slide's own text (same place, size, colour and thickness), with a dashed edge while you write */
 .slide textarea.tx{display:block;width:100%;min-height:1.25em;margin:0;padding:0;border:0;border-radius:.6cqw;
   background:transparent;color:inherit;font-family:inherit;line-height:inherit;letter-spacing:inherit;resize:none;
   outline:.3cqw dashed transparent;outline-offset:.9cqw;cursor:text}
-#stageBox .slide textarea.tx{overflow-y:auto}
+#stageBox .slide textarea.tx{overflow:hidden}
 .slide textarea.tx:hover{outline-color:color-mix(in srgb,currentColor 35%,transparent)}
 .slide textarea.tx:focus{outline-color:currentColor}
 .slide textarea.tx::placeholder{color:inherit;opacity:.45}
@@ -77,7 +79,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .lbl .ic svg{width:20px;height:20px}
 /* a setting on one row, as in Gravyr: its name and value, then − slider + */
 .sl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:8px}
-.sl .lbl{font-size:14px;line-height:1.2}
+.sl .lbl{font-size:14px;line-height:1.2;flex-wrap:wrap;row-gap:2px}
 .sl .lbl output{margin-left:6px;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .stepper{display:flex;align-items:center;gap:4px;min-width:0}
 /* the narrow panel at the right on a computer: the name over its − slider + */
@@ -203,6 +205,8 @@ select{width:100%}
           <button id="btnImg" type="button" class="kb" data-ic="folder" data-en="Own picture" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="w">Egen bild</span></button>
           <button id="btnPhoto" type="button" class="kb" data-ic="camera" data-en="Take photo" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="w">Ta foto</span></button>
         </div>
+        <div class="sl" data-id="picR" data-icon="size" data-sv="Bildens storlek (%)" data-en-t="Picture size (%)" data-min="10" data-max="90" data-step="5"></div>
+        <button id="btnPicAuto" type="button" class="kr" data-ic="picture" data-en="Picture size by itself"><span class="w">Bildens storlek av sig själv</span></button>
       </div>
       <div id="pPage" class="pane" role="tabpanel" aria-labelledby="tabPage" hidden>
         <label class="lbl" for="layoutSel"><span class="ic" data-ic="layout"></span><span data-en="Layout">Layout</span></label>
@@ -269,7 +273,7 @@ const sv = ktSv();
 $('swatches').innerHTML = B.COLORS.map(c => `<button type="button" data-bg="${c.c}" style="background:${c.c}" aria-label="${sv ? c.sv : c.en}" title="${sv ? c.sv : c.en}"></button>`).join('');
 const LAY_NAME = { above: ['Bild över text', 'Picture over text'], left: ['Bild bredvid text', 'Picture beside text'], text: ['Bara text', 'Text only'], pic: ['Bara bild', 'Picture only'] };
 $('layoutSel').innerHTML = B.LAYOUTS.map(l => `<option value="${l}">${LAY_NAME[l][sv ? 0 : 1]}</option>`).join('');
-const SIZE_NAME = { s: ['Liten', 'Small'], m: ['Mellan', 'Medium'], l: ['Stor', 'Large'], xl: ['Störst', 'Largest'] };
+const SIZE_NAME = { s: ['Liten', 'Small'], m: ['Mellan', 'Medium'], l: ['Stor', 'Large'], xl: ['Större', 'Larger'], xxl: ['Mycket stor', 'Very large'], xxxl: ['Störst', 'Largest'] };
 $('formatSel').innerHTML = Object.keys(B.FORMATS).map(f => `<option value="${f}">${f.replace(':', ' : ')}</option>`).join('');
 $('autos').innerHTML = [0, 5, 10, 20].map(n => `<button type="button" data-auto="${n}">${n ? n + ' s' : ktT('Nej', 'No')}</button>`).join('');
 // the sliders, as in Gravyr: − slider + , the value beside the name
@@ -309,6 +313,7 @@ function slideEl(s, i, { marks, edit } = {}) {
   const el = document.createElement('div');
   el.className = `slide ${s.layout} ${s.size}` + (show.format === '4:3' ? ' f43' : '');
   el.style.background = s.bg; el.style.color = B.inkFor(s.bg);
+  if (s.picSize) { el.classList.add('psz'); el.style.setProperty('--pic', s.picSize + '%'); }
   const inner = document.createElement('div');
   inner.className = 'sin';
   el.appendChild(inner);
@@ -351,6 +356,7 @@ function renderList() {
     b.appendChild(sl);
     b.onclick = () => go(i);
     list.appendChild(b);
+    fitText(sl);
   });
   const at = list.children[cur];
   if (at) at.scrollIntoView({ block: 'nearest' });
@@ -373,11 +379,35 @@ function sizeStage() {
   box.style.width = Math.max(120, w) + 'px';
   grow();
 }
-function grow() {
-  const t = $('txt');
-  if (!t) return;
-  t.style.height = 'auto';
-  t.style.height = t.scrollHeight + 'px';
+function grow() { fitText($('stageBox').firstElementChild); }
+// the text must always show: if it is higher than the slide, it is made smaller step by step
+// (--fit scales the size; it is in the slide's own units, so it holds at every size of the slide)
+function fitText(el) {
+  const tx = el && el.querySelector('.tx'), sin = el && el.querySelector('.sin');
+  if (!tx || !sin || !sin.clientHeight) return;
+  const cs = getComputedStyle(sin);
+  const room = sin.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const high = () => {
+    if (tx.tagName === 'TEXTAREA') { tx.style.height = 'auto'; tx.style.height = tx.scrollHeight + 'px'; }
+    // the text inside the slide's inner box, top and bottom, and no line wider than the text
+    const sr = sin.getBoundingClientRect(), r = tx.getBoundingClientRect();
+    const top = sr.top + parseFloat(cs.paddingTop), bottom = sr.bottom - parseFloat(cs.paddingBottom);
+    return tx.scrollHeight > room + 1 || tx.scrollWidth > tx.clientWidth + 1 || r.bottom > bottom + 1 || r.top < top - 1;
+  };
+  let fit = 1;
+  el.style.setProperty('--fit', '1');
+  while (high() && fit > 0.15) { fit *= 0.9; el.style.setProperty('--fit', fit.toFixed(3)); }
+  // still too little room beside a big picture: the picture gives way, the text always shows
+  let pic = parseFloat(el.style.getPropertyValue('--pic'));
+  while (pic > 10 && high()) { pic -= 5; el.style.setProperty('--pic', pic + '%'); }
+}
+// a slide not on the screen (printing): fitted in a box of the given width, out of sight
+function fittedAt(el, w) {
+  const hold = document.createElement('div');
+  hold.style.cssText = `position:fixed;left:-99999px;top:0;width:${w}px;visibility:hidden`;
+  hold.appendChild(el); document.body.appendChild(hold);
+  fitText(el); hold.remove();
+  return el;
 }
 function renderOptions() {
   const s = show.slides[cur];
@@ -387,9 +417,20 @@ function renderOptions() {
   const si = Math.max(0, B.SIZES.indexOf(s.size));
   $('sizeR').value = String(si); $('sizeROut').textContent = SIZE_NAME[B.SIZES[si]][sv ? 0 : 1];
   $('weightR').value = String(s.weight); $('weightROut').textContent = String(s.weight);
-  for (const inp of [$('sizeR'), $('weightR')]) {
+  // the picture's size: the chosen one, or (by itself) how big it is on the slide now
+  const noPic = s.layout === 'text' || s.layout === 'pic';
+  let pv = s.picSize;
+  if (!pv) {
+    const el = $('stageBox').firstElementChild, im = el && el.querySelector('.im'), sin = el && el.querySelector('.sin');
+    const part = im && sin ? (s.layout === 'left' ? im.offsetWidth / sin.clientWidth : im.offsetHeight / sin.clientHeight) : 0.5;
+    pv = Math.max(B.PIC_MIN, Math.min(B.PIC_MAX, Math.round(part * 20) * 5));
+  }
+  $('picR').value = String(pv); $('picROut').textContent = noPic ? '' : pv + ' %';
+  $('btnPicAuto').disabled = noPic || !s.picSize;
+  for (const inp of [$('sizeR'), $('weightR'), $('picR')]) {
     const [less, more] = inp.parentElement.querySelectorAll('button');
     less.disabled = +inp.value <= +inp.min; more.disabled = +inp.value >= +inp.max;
+    if (inp.id === 'picR') { inp.disabled = noPic; if (noPic) less.disabled = more.disabled = true; }
   }
   $('optRead').checked = show.read;
   showPic(s);
@@ -598,17 +639,18 @@ for (const b of document.querySelectorAll('[data-bg]')) b.onclick = () => { show
 $('layoutSel').onchange = () => { show.slides[cur].layout = $('layoutSel').value; changed(); };
 $('formatSel').onchange = () => { show.format = $('formatSel').value; changed(); };
 for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => { show.auto = +b.dataset.auto; changed(); };
-const clampTo = (v, inp) => Math.max(+inp.min, Math.min(+inp.max, Math.round(v)));
+const clampTo = (v, inp) => { const st = +inp.step || 1; return Math.max(+inp.min, Math.min(+inp.max, Math.round(v / st) * st)); };
 function setLook(inp, v) {
   const s = show.slides[cur], n = clampTo(v, inp);
-  if (inp.id === 'sizeR') s.size = B.SIZES[n]; else s.weight = n;
+  if (inp.id === 'sizeR') s.size = B.SIZES[n]; else if (inp.id === 'picR') s.picSize = n; else s.weight = n;
   changed();
 }
-for (const inp of [$('sizeR'), $('weightR')]) inp.addEventListener('input', () => setLook(inp, +inp.value));
+for (const inp of [$('sizeR'), $('weightR'), $('picR')]) inp.addEventListener('input', () => setLook(inp, +inp.value));
+$('btnPicAuto').onclick = () => { delete show.slides[cur].picSize; changed(); };
 // − and + : one step a click, and on while held (as in Gravyr)
 for (const b of document.querySelectorAll('.stepper button')) {
   const inp = b.parentElement.querySelector('input');
-  const stepOnce = () => setLook(inp, +inp.value + (+b.dataset.d));
+  const stepOnce = () => setLook(inp, +inp.value + (+b.dataset.d) * (+inp.step || 1));
   let hold = null, held = false;
   const stop = () => { clearTimeout(hold); clearInterval(hold); hold = null; };
   b.addEventListener('pointerdown', (e) => {
@@ -682,6 +724,7 @@ function showRender() {
   const s = show.slides[showAt];
   const box = $('showBox'); box.innerHTML = '';
   box.appendChild(slideEl(s, showAt, { marks: true }));
+  fitText(box.firstElementChild);
   $('showView').classList.toggle('f43', show.format === '4:3');
   $('showNo').textContent = `${showAt + 1} / ${show.slides.length}`;
   $('showPrev').disabled = showAt === 0;
@@ -759,7 +802,7 @@ $('btnOpen').onclick = async () => {
 };
 $('btnPdf').onclick = () => {
   const out = $('printOut'); out.innerHTML = '';
-  show.slides.forEach((s, i) => out.appendChild(slideEl(s, i, { marks: true })));
+  show.slides.forEach((s, i) => out.appendChild(fittedAt(slideEl(s, i, { marks: true }), 1000)));
   // the pictures must be loaded before the print dialog opens
   Promise.all([...out.querySelectorAll('img')].map(im => im.decode().catch(() => {}))).then(() => window.print());
 };

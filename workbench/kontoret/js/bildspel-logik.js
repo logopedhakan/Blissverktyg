@@ -2,7 +2,8 @@
    Needs js/kt.js.
    A show: { v: 1, format: '16:9' | '4:3', auto: 0 (seconds, 0 = by hand), read: false,
              slides: [{ text, img: 'data:image/…' | '', bg: '#RRGGBB', layout, size,
-                       weight: 1–9 (how thick the letters are; 5 is the usual) }] } */
+                       weight: 1–9 (how thick the letters are; 5 is the usual),
+                       picSize: 10–90 (the picture's share of the slide, in %; left out = as much as the text leaves) }] } */
 'use strict';
 const KtBild = (() => {
   // calm backgrounds, light and dark; the text colour follows by itself (inkFor)
@@ -14,9 +15,11 @@ const KtBild = (() => {
     { c: '#12324F', sv: 'Mörkblå', en: 'Dark blue' }, { c: '#111111', sv: 'Svart', en: 'Black' },
   ];
   const LAYOUTS = ['above', 'left', 'text', 'pic'];
-  const SIZES = ['s', 'm', 'l', 'xl'];
+  const SIZES = ['s', 'm', 'l', 'xl', 'xxl', 'xxxl'];
   const WEIGHTS = KT_WEIGHTS;                        // how thick the letters are, thin to thick (js/kt.js)
   const WEIGHT_STD = 5;
+  const PIC_MIN = 10, PIC_MAX = 90;
+  const cleanPic = (p) => (Number.isInteger(p) && p >= PIC_MIN && p <= PIC_MAX && p % 5 === 0 ? p : null);
   const cleanWeight = (w) => (Number.isInteger(w) && w >= 1 && w <= WEIGHTS.length ? w : WEIGHT_STD);
   const FORMATS = { '16:9': [16, 9], '4:3': [4, 3] };
   const HEX = /^#[0-9A-Fa-f]{6}$/;
@@ -42,14 +45,16 @@ const KtBild = (() => {
     if (!Array.isArray(o.slides)) return null;
     for (const s of o.slides.slice(0, 300)) {
       if (!s || typeof s !== 'object') continue;
-      show.slides.push({
+      const slide = {
         text: typeof s.text === 'string' ? s.text.slice(0, 2000) : '',
         img: typeof s.img === 'string' && s.img.length < 15e6 && IMG.test(s.img) ? s.img : '',
         bg: HEX.test(s.bg) ? s.bg.toUpperCase() : '#FFFFFF',
         layout: LAYOUTS.includes(s.layout) ? s.layout : 'above',
         size: SIZES.includes(s.size) ? s.size : 'm',
         weight: cleanWeight(s.weight),
-      });
+      };
+      if (cleanPic(s.picSize)) slide.picSize = cleanPic(s.picSize);
+      show.slides.push(slide);
     }
     if (!show.slides.length) show.slides.push(newSlide());
     return show;
@@ -61,6 +66,6 @@ const KtBild = (() => {
   }
   /** what a slide says when it is read aloud */
   const spoken = (s) => String(s.text || '').replace(/\s+/g, ' ').trim();
-  return { COLORS, LAYOUTS, SIZES, WEIGHTS, WEIGHT_STD, FORMATS, newSlide, inkFor, cleanShow, slidesFromText, spoken };
+  return { COLORS, LAYOUTS, SIZES, WEIGHTS, WEIGHT_STD, PIC_MIN, PIC_MAX, FORMATS, newSlide, inkFor, cleanShow, slidesFromText, spoken };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtBild;
