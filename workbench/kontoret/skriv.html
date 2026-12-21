@@ -22,8 +22,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
 .grp .kb{background:var(--panel)}
 .grp .kb[aria-pressed="true"]{background:var(--accent)}
 .bar .sp{flex:1}
-/* the document's buttons, in the top bar beside the name */
-#docBar{display:flex;flex-wrap:wrap;gap:8px}
+/* the menu: the document's buttons and the look of the text, shown with "Meny" */
+#btnMenu[aria-expanded="true"]{background:var(--accent);border-color:var(--accent)}
+#menu[hidden]{display:none}
+/* under the text: read aloud, word by word, dictate, undo */
+#readBar{flex:none}
 /* the page: the text field over a copy of the text that carries the mark */
 #page{flex:1;min-height:0;position:relative;border:1px solid var(--line);border-radius:var(--r3);background:var(--panel);box-shadow:var(--shadow-1)}
 #page:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -57,7 +60,15 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
 <header>
   <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
   <h1><span class="ic" data-ic="write"></span><span data-en="Write">Skriv</span></h1>
-  <div id="docBar" role="toolbar" aria-label="Spara och dela" data-en-label="Save and share">
+  <button id="btnMenu" type="button" class="kr" data-ic="menu" aria-expanded="false" aria-controls="menu" data-en="Menu" title="Visa och dölj knapparna för filen och textens utseende" data-en-title="Show and hide the buttons for the file and the look of the text"><span class="w">Meny</span></button>
+  <span class="grow"></span>
+  <div class="ktEnd">
+    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
+    <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
+  </div>
+</header>
+<main>
+  <div id="menu" class="bar" role="toolbar" aria-label="Meny" data-en-label="Menu" hidden>
     <div class="grp" role="group" aria-label="Dokument" data-en-label="Document">
       <button id="btnNew" class="kb" type="button" data-ic="newdoc" data-en="New"><span class="w">Ny</span></button>
       <button id="btnOpen" class="kb" type="button" data-ic="open" data-en="Open"><span class="w">Öppna</span></button>
@@ -69,20 +80,6 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
       <button id="btnWord" class="kb" type="button" data-ic="word" data-en="Word" title="Spara som Word-fil (.docx)" data-en-title="Save as a Word file (.docx)"><span class="w">Word</span></button>
       <button id="btnCopy" class="kb" type="button" data-ic="copy" data-en="Copy" title="Kopiera texten" data-en-title="Copy the text"><span class="w">Kopiera</span></button>
     </div>
-  </div>
-  <span class="grow"></span>
-  <div class="ktEnd">
-    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
-    <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
-  </div>
-</header>
-<main>
-  <div class="bar" role="toolbar" aria-label="Läsa och se" data-en-label="Read and view">
-    <div class="grp" role="group" aria-label="Tal" data-en-label="Speech">
-      <button id="btnRead" class="kb" type="button" data-ic="speak" data-en="Read aloud" title="Läs upp texten, eller det du har markerat (Alt+P)" data-en-title="Read the text aloud, or what you have selected (Alt+P)"><span class="w">Läs upp</span></button>
-      <button id="btnWords" class="kb" type="button" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
-      <button id="btnDict" class="kb" type="button" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden där markören står (Alt+M)" data-en-title="Speak, and the words are written where the cursor is (Alt+M)"><span class="w">Diktera</span></button>
-    </div>
     <div class="grp" role="group" aria-label="Textens utseende" data-en-label="The look of the text">
       <button id="btnSmaller" class="kb" type="button" data-ic="smaller" data-en="Smaller"><span class="w">Mindre</span></button>
       <button id="btnBigger" class="kb" type="button" data-ic="bigger" data-en="Bigger"><span class="w">Större</span></button>
@@ -90,12 +87,20 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
       <button id="btnThinner" class="kb" type="button" data-ic="thinner" data-en="Thinner" title="Tunnare bokstäver" data-en-title="Thinner letters"><span class="w">Tunnare</span></button>
       <button id="btnThicker" class="kb" type="button" data-ic="thicker" data-en="Thicker" title="Tjockare bokstäver" data-en-title="Thicker letters"><span class="w">Tjockare</span></button>
     </div>
-    <span class="sp"></span>
-    <span id="count" aria-live="off"></span>
   </div>
   <div id="page">
     <div id="mirror" aria-hidden="true"></div>
     <textarea id="txt" spellcheck="true" aria-label="Din text" data-en-label="Your text" placeholder="Skriv här…" data-en-ph="Write here…"></textarea>
+  </div>
+  <div id="readBar" class="bar" role="toolbar" aria-label="Läsa och skriva" data-en-label="Read and write">
+    <div class="grp" role="group" aria-label="Tal" data-en-label="Speech">
+      <button id="btnRead" class="kb" type="button" data-ic="speak" data-en="Read aloud" title="Läs upp texten, eller det du har markerat (Alt+P)" data-en-title="Read the text aloud, or what you have selected (Alt+P)"><span class="w">Läs upp</span></button>
+      <button id="btnWords" class="kb" type="button" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
+      <button id="btnDict" class="kb" type="button" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden där markören står (Alt+M)" data-en-title="Speak, and the words are written where the cursor is (Alt+M)"><span class="w">Diktera</span></button>
+      <button id="btnUndo" class="kb" type="button" data-ic="undo" data-en="Undo" title="Ångra det senaste (Ctrl+Z)" data-en-title="Undo the last change (Ctrl+Z)" disabled><span class="w">Ångra</span></button>
+    </div>
+    <span class="sp"></span>
+    <span id="count" aria-live="off"></span>
   </div>
 </main>
 <div id="printOut"></div>
@@ -179,14 +184,46 @@ ktTal.hotkey(() => $('btnRead').click());
 ktDikt.button($('btnDict'), () => ta);
 document.addEventListener('keydown', (e) => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyM') { e.preventDefault(); $('btnDict').click(); } });
 
+/* ---- the menu: shown or hidden, remembered ---- */
+function showMenu(on) {
+  $('menu').hidden = !on;
+  $('btnMenu').setAttribute('aria-expanded', String(on));
+  try { localStorage.setItem('kt-skriv-meny', on ? '1' : '0'); } catch (_) {}
+}
+showMenu(localStorage.getItem('kt-skriv-meny') === '1');
+$('btnMenu').onclick = () => showMenu($('menu').hidden);
+
+/* ---- Ångra: the text as it was. Writing in one go (no pause over a second) is one
+   step; a dictated phrase, a paste, Ny and Öppna are each one step. Ctrl+Y does it again. ---- */
+const hist = [], again = [];
+let prev = ta.value, lastStep = 0;
+function undoState() { $('btnUndo').disabled = !hist.length; }
+function remember(own) {
+  if (ta.value === prev) return;
+  if (own || Date.now() - lastStep > 1000) { hist.push(prev); if (hist.length > 100) hist.shift(); }
+  again.length = 0; lastStep = Date.now(); prev = ta.value; undoState();
+}
+function goTo(t, from, to) {
+  const old = ta.value;
+  from.push(old); t = to.pop();
+  ktTal.stop(); readBtn && readBtn.reset(); wordsBtn && wordsBtn.reset(); clearMark();
+  let i = 0; while (i < t.length && t[i] === old[i]) i++;
+  ta.value = t; prev = t; lastStep = 0; doc.text = t; persist(); countText(); undoState();
+  ta.focus(); const at = i + Math.max(0, t.length - old.length); ta.setSelectionRange(at, at);
+}
+function undo() { if (hist.length) goTo(null, again, hist); else ktToast(ktT('Det finns inget mer att ångra.', 'There is nothing more to undo.')); }
+function redo() { if (again.length) goTo(null, hist, again); }
+$('btnUndo').onclick = undo;
+
 /* ---- writing ---- */
 function countText() {
   const n = ktWords(ta.value).length;
   $('count').textContent = n === 1 ? ktT('1 ord', '1 word') : ktT(`${n} ord`, `${n} words`);
 }
-ta.addEventListener('input', () => {
+ta.addEventListener('input', (e) => {
   // the text changed under the reading: stop, the mark would be wrong
   if (mirror.textContent) { ktTal.stop(); readBtn && readBtn.reset(); wordsBtn && wordsBtn.reset(); clearMark(); }
+  remember(!/^(insertText|deleteContent)/.test(e.inputType || ''));
   doc.text = ta.value; persist(); countText();
 });
 countText();
@@ -207,6 +244,8 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === '-') { e.preventDefault(); $('btnSmaller').click(); }
   else if (e.key.toLowerCase() === 's') { e.preventDefault(); $(e.shiftKey ? 'btnSaveAs' : 'btnSave').click(); }
   else if (e.key.toLowerCase() === 'o') { e.preventDefault(); $('btnOpen').click(); }
+  else if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
   else if (e.key.toLowerCase() === 'p') { e.preventDefault(); $('btnPdf').click(); }
 });
 
@@ -215,7 +254,7 @@ let lastText = doc.text;             // what was last saved or opened: "New" ask
 const name = () => ktFileName(ta.value, ktT('text', 'text'));
 function setText(t) {
   ktTal.stop(); clearMark();
-  ta.value = t; doc.text = t; persist(); countText();
+  ta.value = t; doc.text = t; remember(true); persist(); countText();
   ta.focus(); ta.setSelectionRange(t.length, t.length);
 }
 $('btnNew').onclick = () => {

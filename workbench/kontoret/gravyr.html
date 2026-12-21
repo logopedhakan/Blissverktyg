@@ -40,7 +40,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;
 #panels{flex:1;min-height:0;overflow-y:auto;padding:2px}
 .pane{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r2);padding:12px}
 /* under the card: read aloud, dictate, paste */
-#cardBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:none}
+#cardBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}
 #cardBar .kr{justify-content:center;min-width:0}
 .lbl{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600}
 .lbl .ic svg{width:20px;height:20px}
@@ -109,6 +109,7 @@ select{width:100%}
       <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read aloud"><span class="w">Läs upp</span></button>
       <button id="btnDict" type="button" class="kr" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden på kortet" data-en-title="Speak, and the words are written on the tag"><span class="w">Diktera</span></button>
       <button id="btnPaste" type="button" class="kr" data-ic="paste" data-en="Paste" title="Klistra in en text eller en bild (Ctrl+V)" data-en-title="Paste a text or a picture (Ctrl+V)"><span class="w">Klistra in</span></button>
+      <button id="btnUndo" type="button" class="kr" data-ic="undo" data-en="Undo" title="Ångra det senaste (Ctrl+Z)" data-en-title="Undo the last change (Ctrl+Z)" disabled><span class="w">Ångra</span></button>
     </div>
     <div id="fit" role="status"></div>
   </section>
@@ -277,8 +278,35 @@ function render() {
   fit.innerHTML = out.fits
     ? `<span>${fmtNum(card.W)} × ${fmtNum(card.H)} mm</span><span class="hint">${ktT('Verklig proportion', 'Real proportion')}</span>`
     : `<span>${ktT('Det får inte plats på kortet.', 'It does not fit on the tag.')}</span><span class="hint">${ktT('Gör texten eller bilden mindre, eller kortet större.', 'Make the text or the picture smaller, or the tag bigger.')}</span>`;
-  save();
+  save(); remember();
 }
+/* ---- Ångra: the card as it was. Changes close together (writing, holding + or −,
+   dragging a slider) are one step. Ctrl+Y does it again. ---- */
+const hist = [], again = [];
+let snap = JSON.stringify(card), lastStep = 0;
+function remember() {
+  const s = JSON.stringify(card);
+  if (s === snap) return;
+  if (Date.now() - lastStep > 1000) { hist.push(snap); if (hist.length > 40) hist.shift(); }
+  again.length = 0; lastStep = Date.now(); snap = s; $('btnUndo').disabled = !hist.length;
+}
+function goTo(from, to) {
+  if (!to.length) return false;
+  from.push(snap); snap = to.pop(); lastStep = 0;
+  card = G.clean(JSON.parse(snap)); card.place = 'above'; card.gap = G.DEFAULT.gap;
+  snap = JSON.stringify(card);
+  $('txt').value = card.text; syncControls(); render();
+  $('btnUndo').disabled = !hist.length;
+  return true;
+}
+function undo() { if (!goTo(again, hist)) ktToast(ktT('Det finns inget mer att ångra.', 'There is nothing more to undo.')); }
+$('btnUndo').onclick = undo;
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); goTo(hist, again); }
+});
 /* the text field lies over the card's text: same typeface and size, its first row on the
    same baseline (the card puts it 0.8 × the height down), the rows 1.25 × the height apart */
 function placeText(k) {
