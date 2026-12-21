@@ -86,6 +86,7 @@ const KT_ICON = (() => {
     print: p('M7 9V3.5h10V9') + '<rect x="3.5" y="9" width="17" height="8" rx="1.5"/>' + p('M7 14h10v6.5H7z'),
     pdf: p(page, 'M14 2.5v5h5') + word('PDF'),
     word: p(page, 'M14 2.5v5h5') + word('W'),
+    powerpoint: p(page, 'M14 2.5v5h5') + word('P'),
     copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/>' + p('M15.5 8.5V5.5A1.5 1.5 0 0 0 14 4H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3'),
     paste: p('M9 4.5H6.5A1.5 1.5 0 0 0 5 6v13a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V6a1.5 1.5 0 0 0-1.5-1.5H15') +
       '<rect x="9" y="3" width="6" height="3" rx="1"/>' + p('M8.5 11h7M8.5 14.5h7M8.5 18h4'),

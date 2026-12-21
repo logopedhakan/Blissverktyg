@@ -206,6 +206,17 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     KtBild.inkOf({ bg: '#FFFFFF', ink: '#1565C0' }), KtBild.inkOf({ bg: '#111111' }), KtBild.newSlide({ bg: '#FFFFFF', ink: '#2E7D32' }).ink, 'ink' in KtBild.newSlide(), KtBild.INKS.length],
     [['#C62828', undefined, undefined], '#1565C0', '#FFFFFF', '#2E7D32', false, 10]);
   check('slideshow: Textfärg on the Text tab, and back to by itself', [/id="inks"/, /id="btnInkAuto"/, /B\.inkOf\(s\)/].map(r => r.test(read('bildspel.html'))), [true, true, true]);
+  { const KtPptx = require(path.join(KT, 'js/pptx.js'));
+    const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
+    const z = Buffer.from(KtPptx.build({ format: '4:3', auto: 5, title: 'Hej & då', slides: [
+      { bg: '#12324f', img: { bytes: png, ext: 'png', x: 0.1, y: 0.1, w: 0.5, h: 0.4 }, text: { lines: ['A < B', '', 'Rad 3'], x: 0.03, y: 0.6, w: 0.94, h: 0.3, pt: 40, color: '#C62828', bold: true, align: 'ctr' } },
+      { bg: '#FFFFFF', img: { bytes: png, ext: 'webp', x: 0, y: 0, w: 1, h: 1 }, text: null }] })).toString('latin1');
+    check('PowerPoint: the parts of a .pptx, the slides, the picture, the text and the size', [
+      ['[Content_Types].xml', 'ppt/presentation.xml', 'ppt/slides/slide1.xml', 'ppt/slides/slide2.xml', 'ppt/media/image1.png', 'ppt/theme/theme1.xml', 'ppt/slideMasters/slideMaster1.xml'].every(n => z.includes(n)),
+      z.includes('ppt/media/image2'), z.includes('<a:t>A &lt; B</a:t>'), (z.match(/<a:t>/g) || []).length, z.includes('<p:sldSz cx="9144000" cy="6858000"/>'),
+      z.includes('<a:srgbClr val="12324F"/>'), z.includes('sz="4000" b="1"'), z.includes('advTm="5000"'), z.includes('<dc:title>Hej &amp; då</dc:title>'.replace('å', '\u00c3\u00a5'))],
+      [true, false, true, 2, true, true, true, true, true]); }
+  check('slideshow: Spara som and PowerPoint in the bar, the PowerPoint file made in this browser', [/id="btnSaveAs"/, /id="btnPptx"/, /<script src="js\/pptx\.js"><\/script>/, /'btnSaveAs' : 'btnSave'/, /\.slide \.tx\{[^}]*max-width:100%/].map(r => r.test(read('bildspel.html'))).concat(read('sw.js').includes("'js/pptx.js'")), [true, true, true, true, true, true]);
   check('show: a good slide kept', show.slides[0], { text: 'Hej', img: ok, bg: '#12324F', layout: 'left', size: 'xl', weight: 8 });
   check('show: a web link is not a picture, bad values get defaults', show.slides[1], { text: '', img: '', bg: '#FFFFFF', layout: 'above', size: 'm', weight: 5 });
   check('show: an older file gets the usual thickness, a new slide the one before it', [show.slides[2].weight, KtBild.newSlide(show.slides[0]).weight, KtBild.newSlide().weight], [5, 8, 5]);
