@@ -160,6 +160,13 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     const L0 = KtGravyr.layout(base, measure, true), L1 = KtGravyr.layout(moved, measure, true);
     check('card: the text moved on its own, over the picture', [+sv.svg.match(/<text x="([\d.]+)"/)[1] - x0, Math.round((KtGravyr.textAt(base, L0).y - KtGravyr.textAt(moved, L1).y) * 10) / 10, sv.fits, L1.top === L0.top,
       KtGravyr.layout(KtGravyr.clean(Object.assign({}, base, { txtX: 60 })), measure, true).fits], [10, 15, true, true, false]); }
+  { const base = KtGravyr.clean({ text: 'Lisa', pic: 'home', W: 85, H: 55, txtH: 8, picH: 20 });
+    const L0 = KtGravyr.layout(base, measure, true);
+    const moved = KtGravyr.clean(Object.assign({}, base, { picX: -20, picY: 5 }));
+    const L1 = KtGravyr.layout(moved, measure, true);
+    const p0 = KtGravyr.picAt(base, L0), p1 = KtGravyr.picAt(moved, L1);
+    check('card: the picture moved on its own', [p1.x - p0.x, p0.y - p1.y, L1.fits, KtGravyr.textAt(moved, L1).x === KtGravyr.textAt(base, L0).x,
+      KtGravyr.svg(moved, measure, ktIconBody).svg.includes(`translate(${Math.round(p1.x * 100) / 100} `),KtGravyr.layout(KtGravyr.clean(Object.assign({}, base, { picY: 40 })), measure, true).fits], [-20, 5, true, true, true, false]); }
   check('card: values kept within limits', [KtGravyr.clean({ W: 9999 }).W, KtGravyr.clean({ txtH: -5 }).txtH, KtGravyr.clean({ font: 'Comic' }).font], [600, 2, 'atkinson']);
 }
 
@@ -261,6 +268,8 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   const parts = ['skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html'];
   check('dictation: in every part where you write', parts.filter(p => !/id="btnDict"/.test(read(p)) || !/src="js\/diktering\.js"/.test(read(p)) || !/ktDikt\.button\(/.test(read(p))), []);
   const bild = read('bildspel.html');
+  { const g = read('gravyr.html');
+    check('engraving: width and height are written in mm; no above/left or space', [/data-num data-id="W"/.test(g), /data-num data-id="H"/.test(g), /data-place=/.test(g), /data-id="gap"/.test(g), /data-id="picX"/.test(g)], [true, true, false, false, true]); }
   check('engraving: pictures under a button, own pictures and a photo', ['btnPics', 'btnOwnPic', 'btnPhoto', 'picDlg', 'camDlg'].map(id => read('gravyr.html').includes(`id="${id}"`)), [true, true, true, true, true]);
   check('engraving: the text is written on the card, not in a box at the side', [/<textarea id="txt"[^>]*wrap="off"/.test(read('gravyr.html')), /id="pText"[\s\S]*?<textarea/.test(read('gravyr.html'))], [true, false]);
   check('slideshow: the text is written on the slide, not in a box at the side', [/<textarea/.test(bild), /createElement\('textarea'\)/.test(bild), /\{ edit: !reading \}/.test(bild)], [false, true, true]);
