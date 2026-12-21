@@ -16,8 +16,16 @@ const KT_DIKT_SAY = {
   sv: [['nytt stycke', '\n\n'], ['ny rad', '\n'], ['frågetecken', '?'], ['utropstecken', '!'], ['kommatecken', ','], ['punkt', '.'], ['kolon', ':']],
   en: [['new paragraph', '\n\n'], ['new line', '\n'], ['question mark', '?'], ['exclamation mark', '!'], ['exclamation point', '!'], ['full stop', '.'], ['period', '.'], ['comma', ','], ['colon', ':']],
 };
+/* The browser puts in . , ? ! on its own. They are taken away, so only the signs
+   you say are written: you decide. A sign between two digits (3,5) stays.
+   A capital the browser put after its own full stop becomes small again. */
+function ktDiktPlain(heard) {
+  return String(heard || '')
+    .replace(/[.!?…]+\s+(\p{Lu})(?=\p{Ll})/gu, (m, a) => ' ' + a.toLocaleLowerCase())
+    .replace(/(?<!\p{N})[.,!?;:…]+|[.,!?;:…]+(?!\p{N})/gu, ' ');
+}
 function ktDiktText(before, heard, sv = true) {
-  let s = ' ' + String(heard || '').replace(/\s+/g, ' ').trim() + ' ';
+  let s = ' ' + ktDiktPlain(heard).replace(/\s+/g, ' ').trim() + ' ';
   for (const [w, p] of KT_DIKT_SAY[sv ? 'sv' : 'en']) {
     s = s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${w}(?![\\p{L}\\p{N}])`, 'giu'), ` \u0001${p === '\n' ? 'N' : p === '\n\n' ? 'P' : p} `);
   }
