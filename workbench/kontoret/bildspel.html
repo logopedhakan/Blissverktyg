@@ -66,6 +66,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 #stage.drop{outline:3px dashed var(--accent);outline-offset:-8px}
 #stageBox{width:100%;box-shadow:var(--shadow-2)}
 #pos{font-size:14px;color:var(--dim);text-align:center}
+/* under the slide: read aloud, word by word, dictate, undo */
+#slideBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}
+#slideBar .kr{justify-content:center;min-width:0}
 /* the panel at the right */
 #side{display:flex;flex-direction:column;gap:8px;min-height:0}
 #panels{flex:1;min-height:0;overflow-y:auto;padding:2px}
@@ -158,6 +161,12 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
   </div>
   <section id="mid" aria-label="Sidan" data-en-label="The slide">
     <div id="stage"><div id="stageBox"></div></div>
+    <div id="slideBar" role="toolbar" aria-label="Läsa och skriva" data-en-label="Read and write">
+      <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read aloud" title="Läs upp sidans text (Alt+P)" data-en-title="Read the slide's text aloud (Alt+P)"><span class="w">Läs upp</span></button>
+      <button id="btnWords" type="button" class="kr" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
+      <button id="btnDict" type="button" class="kr" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden i sidans text" data-en-title="Speak, and the words go into the slide's text"><span class="w">Diktera</span></button>
+      <button id="btnUndo" type="button" class="kr" data-ic="undo" data-en="Undo" title="Ångra det senaste (Ctrl+Z)" data-en-title="Undo the last change (Ctrl+Z)" disabled><span class="w">Ångra</span></button>
+    </div>
     <div id="pos" aria-live="polite"></div>
   </section>
   <aside id="side" aria-label="Sidans innehåll och utseende" data-en-label="The slide's content and look">
@@ -175,10 +184,6 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
           <button id="btnImg" type="button" class="kb" data-ic="picture" data-en="Choose"><span class="w">Välj bild</span></button>
           <button id="btnPaste" type="button" class="kb" data-ic="paste" data-en="Paste" title="Klistra in en bild eller en text (Ctrl+V)" data-en-title="Paste a picture or a text (Ctrl+V)"><span class="w">Klistra in</span></button>
           <button id="btnImgOff" type="button" class="kb" data-ic="delete" data-en="No picture"><span class="w">Ingen bild</span></button>
-        </div>
-        <div class="twoBtn">
-          <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read aloud"><span class="w">Läs upp</span></button>
-          <button id="btnDict" type="button" class="kr" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden i sidans text" data-en-title="Speak, and the words go into the slide's text"><span class="w">Diktera</span></button>
         </div>
       </div>
       <div id="pColor" class="pane" role="tabpanel" aria-labelledby="tabColor" hidden>
@@ -356,7 +361,7 @@ function renderOptions() {
   $('btnUp').disabled = cur === 0; $('btnDown').disabled = cur === show.slides.length - 1;
 }
 function renderAll() { renderList(); renderStage(); renderOptions(); }
-function changed() { renderAll(); autosave(); }
+function changed() { renderAll(); autosave(); remember(); }
 function go(i) { stopReading(); cur = Math.max(0, Math.min(show.slides.length - 1, i)); renderAll(); }
 new ResizeObserver(() => sizeStage()).observe($('stage'));
 
@@ -377,7 +382,7 @@ $('btnDel').onclick = () => {
 /* ---- text ---- */
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'txt') return;
-  show.slides[cur].text = e.target.value.slice(0, 2000); grow(); renderList(); autosave();
+  show.slides[cur].text = e.target.value.slice(0, 2000); grow(); renderList(); autosave(); remember();
 });
 // a click on the slide while it is read aloud: stop reading, and write
 $('stage').addEventListener('click', () => {
@@ -466,7 +471,7 @@ for (const [id, d] of [['btnThinner', -1], ['btnThicker', 1]]) $(id).onclick = (
 };
 for (const b of document.querySelectorAll('[data-format]')) b.onclick = () => { show.format = b.dataset.format; changed(); };
 for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => { show.auto = +b.dataset.auto; changed(); };
-$('optRead').onchange = () => { show.read = $('optRead').checked; autosave(); };
+$('optRead').onchange = () => { show.read = $('optRead').checked; autosave(); remember(); };
 // "Same for all slides": the colour on the Colour tab, the layout, size and thickness on the Layout tab
 for (const b of document.querySelectorAll('.allBtn')) b.onclick = () => {
   const s = show.slides[cur], colour = b.closest('#pColor');
@@ -482,16 +487,50 @@ function markIn(box, s) {
   return (a, e) => { tx.innerHTML = ktEsc(s.text.slice(0, a)) + '<mark>' + ktEsc(s.text.slice(a, e)) + '</mark>' + ktEsc(s.text.slice(e)); };
 }
 function unmark(box, s) { const tx = box.querySelector('.tx'); if (tx) tx.textContent = s.text; }
-const speakBtn = ktTal.button($('btnSpeak'), () => show.slides[cur].text, {
+const readOpts = {
   onword: (a, e) => { if (!reading) { reading = true; renderStage(); } markIn($('stageBox'), show.slides[cur])(a, e); },
   onend: () => { if (reading) { reading = false; renderStage(); } },
-});
-// stopped some other way (another slide, a click on the slide): the button goes back to "Läs upp"
+};
+const speakBtn = ktTal.button($('btnSpeak'), () => show.slides[cur].text, readOpts);
+const wordsBtn = ktTal.button($('btnWords'), () => show.slides[cur].text, Object.assign({ run: (t, o) => ktTal.speakWords(t, o) }, readOpts));
+// one reading at a time: starting one resets the other button
+$('btnSpeak').addEventListener('click', () => { if (wordsBtn) wordsBtn.reset(); }, true);
+$('btnWords').addEventListener('click', () => { if (speakBtn) speakBtn.reset(); }, true);
+// stopped some other way (another slide, a click on the slide): the buttons go back
 function stopReading() {
   ktTal.stop();
   if (speakBtn) speakBtn.reset();
+  if (wordsBtn) wordsBtn.reset();
   reading = false;
 }
+
+/* ---- Ångra: the slideshow as it was. Writing in one go (no pause over a second) is
+   one step; every other change is its own step. The pictures are not copied: a step
+   keeps the same picture. Ctrl+Y does it again. ---- */
+const hist = [], again = [];
+let snap = null, snapKey = '', lastStep = 0;
+const takeSnap = () => ({ format: show.format, auto: show.auto, read: show.read, cur, slides: show.slides.map(s => Object.assign({}, s)) });
+const keyOf = (o) => JSON.stringify([o.format, o.auto, o.read, o.slides], (k, v) => k === 'img' ? (v ? v.length + ':' + v.slice(-40) : '') : v);
+function startHistory() { snap = takeSnap(); snapKey = keyOf(snap); hist.length = 0; again.length = 0; $('btnUndo').disabled = true; }
+function remember() {
+  if (!snap) return;
+  const now = takeSnap(), k = keyOf(now);
+  if (k === snapKey) { snap.cur = cur; return; }
+  if (Date.now() - lastStep > 1000) { hist.push(snap); if (hist.length > 60) hist.shift(); }
+  again.length = 0; lastStep = Date.now(); snap = now; snapKey = k; $('btnUndo').disabled = !hist.length;
+}
+function goTo(from, to) {
+  if (!to.length) return false;
+  stopReading();
+  from.push(takeSnap()); snap = to.pop(); snapKey = keyOf(snap); lastStep = 0;
+  show = Object.assign({}, show, { format: snap.format, auto: snap.auto, read: snap.read, slides: snap.slides.map(s => Object.assign({}, s)) });
+  cur = Math.max(0, Math.min(show.slides.length - 1, snap.cur));
+  renderAll(); autosave();
+  $('btnUndo').disabled = !hist.length;
+  return true;
+}
+function undo() { if (!goTo(again, hist)) ktToast(ktT('Det finns inget mer att ångra.', 'There is nothing more to undo.')); }
+$('btnUndo').onclick = undo;
 
 /* ---- the show ---- */
 let showAt = 0, autoT = null;
@@ -542,6 +581,8 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'F5') { e.preventDefault(); startShow(e.shiftKey ? cur : 0); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('btnSave').click(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('btnOpen').click(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); goTo(hist, again); }
     return;
   }
   const k = e.key;
@@ -595,6 +636,7 @@ ktTabs($('tabs'), { key: 'kt-bildspel-flik' });
     ktToast(add.length === 1 ? ktT('Texten från Skriv är en ny sida', 'The text from Write is a new slide') : ktT(`Texten från Skriv blev ${add.length} sidor`, `The text from Write became ${add.length} slides`));
     autosave();
   }
+  startHistory();
   renderAll();
 })();
 </script>
