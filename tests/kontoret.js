@@ -181,6 +181,7 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
     { img: 'data:image/svg+xml;base64,PHN2Zz4=' },
   ] });
   check('show: format kept, a bad auto time dropped', [show.format, show.auto], ['4:3', 0]);
+  check('show: six text sizes, the two biggest kept', [KtBild.SIZES, KtBild.cleanShow({ v: 1, slides: [{ text: 'A', size: 'xxxl' }] }).slides[0].size], [['s', 'm', 'l', 'xl', 'xxl', 'xxxl'], 'xxxl']);
   check('show: a good slide kept', show.slides[0], { text: 'Hej', img: ok, bg: '#12324F', layout: 'left', size: 'xl', weight: 8 });
   check('show: a web link is not a picture, bad values get defaults', show.slides[1], { text: '', img: '', bg: '#FFFFFF', layout: 'above', size: 'm', weight: 5 });
   check('show: an older file gets the usual thickness, a new slide the one before it', [show.slides[2].weight, KtBild.newSlide(show.slides[0]).weight, KtBild.newSlide().weight], [5, 8, 5]);

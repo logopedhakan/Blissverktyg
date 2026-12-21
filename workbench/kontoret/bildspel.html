@@ -34,8 +34,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .slide.text .sin{align-items:center;justify-content:center}
 .slide.text .tx{max-height:100%;overflow:hidden}
 .slide.pic .sin{padding:0}
-.slide.s .tx{font-size:3.4cqw}.slide.m .tx{font-size:4.6cqw}.slide.l .tx{font-size:6cqw}.slide.xl .tx{font-size:8cqw}
-.slide.text.s .tx{font-size:4.6cqw}.slide.text.m .tx{font-size:6.2cqw}.slide.text.l .tx{font-size:8cqw}.slide.text.xl .tx{font-size:10.5cqw}
+.slide.s .tx{font-size:3.4cqw}.slide.m .tx{font-size:4.6cqw}.slide.l .tx{font-size:6cqw}.slide.xl .tx{font-size:8cqw}.slide.xxl .tx{font-size:10.5cqw}.slide.xxxl .tx{font-size:13.5cqw}
+.slide.text.s .tx{font-size:4.6cqw}.slide.text.m .tx{font-size:6.2cqw}.slide.text.l .tx{font-size:8cqw}.slide.text.xl .tx{font-size:10.5cqw}.slide.text.xxl .tx{font-size:13.5cqw}.slide.text.xxxl .tx{font-size:17cqw}
 .slide .tx mark{background:#FFE066;color:#111;border-radius:.4cqw;box-shadow:0 0 0 .4cqw #FFE066}
 /* on the stage the text is written right on the slide: a text field that looks like the
    slide's own text (same place, size, colour and thickness), with a dashed edge while you write */
@@ -77,7 +77,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .lbl .ic svg{width:20px;height:20px}
 /* a setting on one row, as in Gravyr: its name and value, then − slider + */
 .sl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:8px}
-.sl .lbl{font-size:14px;line-height:1.2}
+.sl .lbl{font-size:14px;line-height:1.2;flex-wrap:wrap;row-gap:2px}
 .sl .lbl output{margin-left:6px;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .stepper{display:flex;align-items:center;gap:4px;min-width:0}
 /* the narrow panel at the right on a computer: the name over its − slider + */
@@ -269,7 +269,7 @@ const sv = ktSv();
 $('swatches').innerHTML = B.COLORS.map(c => `<button type="button" data-bg="${c.c}" style="background:${c.c}" aria-label="${sv ? c.sv : c.en}" title="${sv ? c.sv : c.en}"></button>`).join('');
 const LAY_NAME = { above: ['Bild över text', 'Picture over text'], left: ['Bild bredvid text', 'Picture beside text'], text: ['Bara text', 'Text only'], pic: ['Bara bild', 'Picture only'] };
 $('layoutSel').innerHTML = B.LAYOUTS.map(l => `<option value="${l}">${LAY_NAME[l][sv ? 0 : 1]}</option>`).join('');
-const SIZE_NAME = { s: ['Liten', 'Small'], m: ['Mellan', 'Medium'], l: ['Stor', 'Large'], xl: ['Störst', 'Largest'] };
+const SIZE_NAME = { s: ['Liten', 'Small'], m: ['Mellan', 'Medium'], l: ['Stor', 'Large'], xl: ['Större', 'Larger'], xxl: ['Mycket stor', 'Very large'], xxxl: ['Störst', 'Largest'] };
 $('formatSel').innerHTML = Object.keys(B.FORMATS).map(f => `<option value="${f}">${f.replace(':', ' : ')}</option>`).join('');
 $('autos').innerHTML = [0, 5, 10, 20].map(n => `<button type="button" data-auto="${n}">${n ? n + ' s' : ktT('Nej', 'No')}</button>`).join('');
 // the sliders, as in Gravyr: − slider + , the value beside the name

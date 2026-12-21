@@ -14,7 +14,7 @@ const KtBild = (() => {
     { c: '#12324F', sv: 'Mörkblå', en: 'Dark blue' }, { c: '#111111', sv: 'Svart', en: 'Black' },
   ];
   const LAYOUTS = ['above', 'left', 'text', 'pic'];
-  const SIZES = ['s', 'm', 'l', 'xl'];
+  const SIZES = ['s', 'm', 'l', 'xl', 'xxl', 'xxxl'];
   const WEIGHTS = KT_WEIGHTS;                        // how thick the letters are, thin to thick (js/kt.js)
   const WEIGHT_STD = 5;
   const cleanWeight = (w) => (Number.isInteger(w) && w >= 1 && w <= WEIGHTS.length ? w : WEIGHT_STD);
