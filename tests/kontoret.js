@@ -272,6 +272,7 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   const bild = read('bildspel.html');
   { const g = read('gravyr.html');
     check('engraving: width and height are written in mm; no above/left or space', [/data-num data-id="W"/.test(g), /data-num data-id="H"/.test(g), /data-place=/.test(g), /data-id="gap"/.test(g), /data-id="picX"/.test(g)], [true, true, false, false, true]); }
+  check('engraving: read aloud, dictate and paste under the tag', /<div id="cardBar">\s*<button id="btnSpeak"[\s\S]*?id="btnDict"[\s\S]*?id="btnPaste"[\s\S]*?<\/div>\s*<div id="fit"/.test(read('gravyr.html')), true);
   check('engraving: pictures under a button, own pictures and a photo', ['btnPics', 'btnOwnPic', 'btnPhoto', 'picDlg', 'camDlg'].map(id => read('gravyr.html').includes(`id="${id}"`)), [true, true, true, true, true]);
   check('engraving: the text is written on the card, not in a box at the side', [/<textarea id="txt"[^>]*wrap="off"/.test(read('gravyr.html')), /id="pText"[\s\S]*?<textarea/.test(read('gravyr.html'))], [true, false]);
   check('slideshow: the text is written on the slide, not in a box at the side', [/<textarea/.test(bild), /createElement\('textarea'\)/.test(bild), /\{ edit: !reading \}/.test(bild)], [false, true, true]);
