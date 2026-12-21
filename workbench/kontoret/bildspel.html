@@ -28,21 +28,21 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .slide .im.none svg{width:12cqw;height:12cqw}
 .slide .tx{flex:none;white-space:pre-wrap;overflow-wrap:break-word;text-align:center;font-weight:600;min-width:0}
 .slide.above .sin{flex-direction:column}
-.slide.above .tx{max-height:45%;overflow:hidden}
+/* the text always shows: it takes the room it needs and the picture gets what is left;
+   text that would not fit on the slide is made smaller (--fit, set by fitText) */
 .slide.left .sin{flex-direction:row;align-items:center}
-.slide.left .tx{flex:1 1 0;text-align:left;max-height:100%;overflow:hidden}
+.slide.left .tx{flex:1 1 0;text-align:left}
 .slide.text .sin{align-items:center;justify-content:center}
-.slide.text .tx{max-height:100%;overflow:hidden}
 .slide.pic .sin{padding:0}
-.slide.s .tx{font-size:3.4cqw}.slide.m .tx{font-size:4.6cqw}.slide.l .tx{font-size:6cqw}.slide.xl .tx{font-size:8cqw}.slide.xxl .tx{font-size:10.5cqw}.slide.xxxl .tx{font-size:13.5cqw}
-.slide.text.s .tx{font-size:4.6cqw}.slide.text.m .tx{font-size:6.2cqw}.slide.text.l .tx{font-size:8cqw}.slide.text.xl .tx{font-size:10.5cqw}.slide.text.xxl .tx{font-size:13.5cqw}.slide.text.xxxl .tx{font-size:17cqw}
+.slide.s .tx{font-size:calc(3.4cqw * var(--fit,1))}.slide.m .tx{font-size:calc(4.6cqw * var(--fit,1))}.slide.l .tx{font-size:calc(6cqw * var(--fit,1))}.slide.xl .tx{font-size:calc(8cqw * var(--fit,1))}.slide.xxl .tx{font-size:calc(10.5cqw * var(--fit,1))}.slide.xxxl .tx{font-size:calc(13.5cqw * var(--fit,1))}
+.slide.text.s .tx{font-size:calc(4.6cqw * var(--fit,1))}.slide.text.m .tx{font-size:calc(6.2cqw * var(--fit,1))}.slide.text.l .tx{font-size:calc(8cqw * var(--fit,1))}.slide.text.xl .tx{font-size:calc(10.5cqw * var(--fit,1))}.slide.text.xxl .tx{font-size:calc(13.5cqw * var(--fit,1))}.slide.text.xxxl .tx{font-size:calc(17cqw * var(--fit,1))}
 .slide .tx mark{background:#FFE066;color:#111;border-radius:.4cqw;box-shadow:0 0 0 .4cqw #FFE066}
 /* on the stage the text is written right on the slide: a text field that looks like the
    slide's own text (same place, size, colour and thickness), with a dashed edge while you write */
 .slide textarea.tx{display:block;width:100%;min-height:1.25em;margin:0;padding:0;border:0;border-radius:.6cqw;
   background:transparent;color:inherit;font-family:inherit;line-height:inherit;letter-spacing:inherit;resize:none;
   outline:.3cqw dashed transparent;outline-offset:.9cqw;cursor:text}
-#stageBox .slide textarea.tx{overflow-y:auto}
+#stageBox .slide textarea.tx{overflow:hidden}
 .slide textarea.tx:hover{outline-color:color-mix(in srgb,currentColor 35%,transparent)}
 .slide textarea.tx:focus{outline-color:currentColor}
 .slide textarea.tx::placeholder{color:inherit;opacity:.45}
@@ -351,6 +351,7 @@ function renderList() {
     b.appendChild(sl);
     b.onclick = () => go(i);
     list.appendChild(b);
+    fitText(sl);
   });
   const at = list.children[cur];
   if (at) at.scrollIntoView({ block: 'nearest' });
@@ -373,11 +374,29 @@ function sizeStage() {
   box.style.width = Math.max(120, w) + 'px';
   grow();
 }
-function grow() {
-  const t = $('txt');
-  if (!t) return;
-  t.style.height = 'auto';
-  t.style.height = t.scrollHeight + 'px';
+function grow() { fitText($('stageBox').firstElementChild); }
+// the text must always show: if it is higher than the slide, it is made smaller step by step
+// (--fit scales the size; it is in the slide's own units, so it holds at every size of the slide)
+function fitText(el) {
+  const tx = el && el.querySelector('.tx'), sin = el && el.querySelector('.sin');
+  if (!tx || !sin || !sin.clientHeight) return;
+  const cs = getComputedStyle(sin);
+  const room = sin.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const high = () => {
+    if (tx.tagName === 'TEXTAREA') { tx.style.height = 'auto'; tx.style.height = tx.scrollHeight + 'px'; }
+    return tx.scrollHeight > room + 1 || tx.scrollWidth > tx.clientWidth + 1;
+  };
+  let fit = 1;
+  el.style.setProperty('--fit', '1');
+  while (high() && fit > 0.15) { fit *= 0.9; el.style.setProperty('--fit', fit.toFixed(3)); }
+}
+// a slide not on the screen (printing): fitted in a box of the given width, out of sight
+function fittedAt(el, w) {
+  const hold = document.createElement('div');
+  hold.style.cssText = `position:fixed;left:-99999px;top:0;width:${w}px;visibility:hidden`;
+  hold.appendChild(el); document.body.appendChild(hold);
+  fitText(el); hold.remove();
+  return el;
 }
 function renderOptions() {
   const s = show.slides[cur];
@@ -682,6 +701,7 @@ function showRender() {
   const s = show.slides[showAt];
   const box = $('showBox'); box.innerHTML = '';
   box.appendChild(slideEl(s, showAt, { marks: true }));
+  fitText(box.firstElementChild);
   $('showView').classList.toggle('f43', show.format === '4:3');
   $('showNo').textContent = `${showAt + 1} / ${show.slides.length}`;
   $('showPrev').disabled = showAt === 0;
@@ -759,7 +779,7 @@ $('btnOpen').onclick = async () => {
 };
 $('btnPdf').onclick = () => {
   const out = $('printOut'); out.innerHTML = '';
-  show.slides.forEach((s, i) => out.appendChild(slideEl(s, i, { marks: true })));
+  show.slides.forEach((s, i) => out.appendChild(fittedAt(slideEl(s, i, { marks: true }), 1000)));
   // the pictures must be loaded before the print dialog opens
   Promise.all([...out.querySelectorAll('img')].map(im => im.decode().catch(() => {}))).then(() => window.print());
 };
