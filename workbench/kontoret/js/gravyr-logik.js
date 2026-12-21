@@ -1,7 +1,8 @@
 /* Kontoret — Gravyr's card, without the page (2026-12-11), so node can test it.
    The card is an SVG in millimetres (1 unit = 1 mm) for a laser: black is
    engraved, a red hairline is cut (LightBurn and others sort by colour).
-   What is on the card: a picture (one of KT_PICTOS) and one or more rows of
+   What is on the card: a picture (one of KT_PICTOS, or an own picture: pic "own"
+   with img a data URL, engraved as a grey picture) and one or more rows of
    text, centred in the room the ring holes leave free.
    measure(text, heightMM, font) → the text's width in mm (the page measures
    with a canvas; a test may give its own). */
@@ -14,11 +15,12 @@ const KtGravyr = (() => {
   };
   const FORMATS = { '85x55': [85, 55], '100x50': [100, 50], '60x40': [60, 40], '148x105': [148, 105], '210x148': [210, 148] };
   const DEFAULT = {
-    text: '', pic: '', place: 'above',            // the picture above the text, or to its left
+    text: '', pic: '', img: '', place: 'above',            // the picture above the text, or to its left
     W: 85, H: 55, cutFrame: true, cornerR: 4,
     holes: [], holeD: 4,
     txtH: 8, picH: 22, gap: 3, penW: 0.4, posY: 0, font: 'atkinson',
   };
+  const OWN_IMG = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const LINE = 1.25;                             // a text row is 1.25 × its height
   const HOLE_IN = 5;                             // a hole's centre from its edge (mm)
   const MARGIN = 2;                              // nothing is engraved closer to an edge (mm)
@@ -29,6 +31,8 @@ const KtGravyr = (() => {
     if (!o || typeof o !== 'object') return s;
     if (typeof o.text === 'string') s.text = o.text.slice(0, 400);
     if (typeof o.pic === 'string') s.pic = o.pic.slice(0, 30);
+    if (typeof o.img === 'string' && OWN_IMG.test(o.img) && o.img.length <= 600000) s.img = o.img;
+    if (s.pic === 'own' && !s.img) s.pic = '';
     if (o.place === 'left' || o.place === 'above') s.place = o.place;
     s.W = num(o.W, 20, 600, s.W); s.H = num(o.H, 15, 600, s.H);
     s.cutFrame = o.cutFrame !== false;
@@ -79,9 +83,15 @@ const KtGravyr = (() => {
   }
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const f2 = (n) => (Math.round(n * 100) / 100).toString();
+  /** the picture's drawing on a 24-unit grid: an own picture, or iconBody(id) for one of the app's */
+  function picBody(s, iconBody) {
+    if (s.pic === 'own') return s.img ? `<image x="0" y="0" width="24" height="24" preserveAspectRatio="xMidYMid meet" href="${s.img}" xlink:href="${s.img}"/>` : '';
+    return s.pic && iconBody ? iconBody(s.pic) : '';
+  }
+  const hasPic = (s, iconBody) => !!picBody(s, iconBody);
   /** the card as an SVG; iconBody(id) → the picture's drawing on a 24-unit grid */
   function svg(s, measure, iconBody) {
-    const body = s.pic && iconBody ? iconBody(s.pic) : '';
+    const body = picBody(s, iconBody);
     const L = layout(s, measure, !!body);
     const cx = (L.x0 + L.x1) / 2;
     let engrave = '';
@@ -103,11 +113,11 @@ const KtGravyr = (() => {
     for (const side of s.holes) cut += `<circle cx="${f2(at[side][0])}" cy="${f2(at[side][1])}" r="${f2(s.holeD / 2)}" fill="none"/>`;
     return {
       fits: L.fits, overCard: L.overCard,
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${f2(s.W)}mm" height="${f2(s.H)}mm" viewBox="0 0 ${f2(s.W)} ${f2(s.H)}">` +
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${f2(s.W)}mm" height="${f2(s.H)}mm" viewBox="0 0 ${f2(s.W)} ${f2(s.H)}">` +
         `<g id="gravyr" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" style="color:#000">${engrave}</g>` +
         `<g id="skar" fill="none" stroke="#FF0000" stroke-width="0.1">${cut}</g></svg>`,
     };
   }
-  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, room, layout, textAt, fitText, svg };
+  return { FONTS, FORMATS, DEFAULT, LINE, clean, rows, room, layout, textAt, fitText, hasPic, svg };
 })();
 if (typeof module === 'object' && module.exports) module.exports = KtGravyr;

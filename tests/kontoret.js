@@ -148,6 +148,11 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   { const L = KtGravyr.layout(card, measure, true);
     check('card: where the text starts (the field on the card lies there)', [KtGravyr.textAt(card, L).anchor, KtGravyr.textAt(Object.assign({}, card, { place: 'left' }), KtGravyr.layout(Object.assign({}, card, { place: 'left' }), measure, true)).anchor,
       Math.round(KtGravyr.textAt(card, L).y * 10) / 10 === Math.round((L.top + 20 + 3) * 10) / 10], ['middle', 'start', true]); }
+  { const img = 'data:image/jpeg;base64,AAAA';
+    const o = KtGravyr.clean({ pic: 'own', img, text: 'Lisa' });
+    const s = KtGravyr.svg(o, measure, ktIconBody).svg;
+    check('card: an own picture (a photo) goes into the file', [o.pic, /<image [^>]*href="data:image\/jpeg;base64,AAAA"/.test(s), /xmlns:xlink=/.test(s),
+      KtGravyr.clean({ pic: 'own', img: 'javascript:x' }).pic, KtGravyr.hasPic(KtGravyr.clean({ pic: 'own' }), ktIconBody)], ['own', true, true, '', false]); }
   check('card: values kept within limits', [KtGravyr.clean({ W: 9999 }).W, KtGravyr.clean({ txtH: -5 }).txtH, KtGravyr.clean({ font: 'Comic' }).font], [600, 2, 'atkinson']);
 }
 
@@ -249,6 +254,7 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   const parts = ['skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html'];
   check('dictation: in every part where you write', parts.filter(p => !/id="btnDict"/.test(read(p)) || !/src="js\/diktering\.js"/.test(read(p)) || !/ktDikt\.button\(/.test(read(p))), []);
   const bild = read('bildspel.html');
+  check('engraving: pictures under a button, own pictures and a photo', ['btnPics', 'btnOwnPic', 'btnPhoto', 'picDlg', 'camDlg'].map(id => read('gravyr.html').includes(`id="${id}"`)), [true, true, true, true, true]);
   check('engraving: the text is written on the card, not in a box at the side', [/<textarea id="txt"[^>]*wrap="off"/.test(read('gravyr.html')), /id="pText"[\s\S]*?<textarea/.test(read('gravyr.html'))], [true, false]);
   check('slideshow: the text is written on the slide, not in a box at the side', [/<textarea/.test(bild), /createElement\('textarea'\)/.test(bild), /\{ edit: !reading \}/.test(bild)], [false, true, true]);
   check('pictures: one folder for every part, chosen in Inställningar', [/id="btnDir"/.test(read('installningar.html')), /ktPickImages\(/.test(read('bildspel.html')), /ktPickImages\(/.test(read('almanacka.html'))], [true, true, true]);
