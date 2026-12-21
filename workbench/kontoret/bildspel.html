@@ -34,6 +34,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:172px minmax(0,1fr) 
 .slide.left .tx{flex:1 1 0;text-align:left}
 .slide.text .sin{align-items:center;justify-content:center}
 .slide.pic .sin{padding:0}
+/* the picture's size chosen by hand (Bildens storlek): its share of the slide; the text fits in the rest */
+.slide.psz.above .im,.slide.psz.left .im{flex:0 0 var(--pic)}
 .slide.s .tx{font-size:calc(3.4cqw * var(--fit,1))}.slide.m .tx{font-size:calc(4.6cqw * var(--fit,1))}.slide.l .tx{font-size:calc(6cqw * var(--fit,1))}.slide.xl .tx{font-size:calc(8cqw * var(--fit,1))}.slide.xxl .tx{font-size:calc(10.5cqw * var(--fit,1))}.slide.xxxl .tx{font-size:calc(13.5cqw * var(--fit,1))}
 .slide.text.s .tx{font-size:calc(4.6cqw * var(--fit,1))}.slide.text.m .tx{font-size:calc(6.2cqw * var(--fit,1))}.slide.text.l .tx{font-size:calc(8cqw * var(--fit,1))}.slide.text.xl .tx{font-size:calc(10.5cqw * var(--fit,1))}.slide.text.xxl .tx{font-size:calc(13.5cqw * var(--fit,1))}.slide.text.xxxl .tx{font-size:calc(17cqw * var(--fit,1))}
 .slide .tx mark{background:#FFE066;color:#111;border-radius:.4cqw;box-shadow:0 0 0 .4cqw #FFE066}
@@ -203,6 +205,8 @@ select{width:100%}
           <button id="btnImg" type="button" class="kb" data-ic="folder" data-en="Own picture" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="w">Egen bild</span></button>
           <button id="btnPhoto" type="button" class="kb" data-ic="camera" data-en="Take photo" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="w">Ta foto</span></button>
         </div>
+        <div class="sl" data-id="picR" data-icon="size" data-sv="Bildens storlek (%)" data-en-t="Picture size (%)" data-min="10" data-max="90" data-step="5"></div>
+        <button id="btnPicAuto" type="button" class="kr" data-ic="picture" data-en="Picture size by itself"><span class="w">Bildens storlek av sig själv</span></button>
       </div>
       <div id="pPage" class="pane" role="tabpanel" aria-labelledby="tabPage" hidden>
         <label class="lbl" for="layoutSel"><span class="ic" data-ic="layout"></span><span data-en="Layout">Layout</span></label>
@@ -309,6 +313,7 @@ function slideEl(s, i, { marks, edit } = {}) {
   const el = document.createElement('div');
   el.className = `slide ${s.layout} ${s.size}` + (show.format === '4:3' ? ' f43' : '');
   el.style.background = s.bg; el.style.color = B.inkFor(s.bg);
+  if (s.picSize) { el.classList.add('psz'); el.style.setProperty('--pic', s.picSize + '%'); }
   const inner = document.createElement('div');
   inner.className = 'sin';
   el.appendChild(inner);
@@ -384,11 +389,17 @@ function fitText(el) {
   const room = sin.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const high = () => {
     if (tx.tagName === 'TEXTAREA') { tx.style.height = 'auto'; tx.style.height = tx.scrollHeight + 'px'; }
-    return tx.scrollHeight > room + 1 || tx.scrollWidth > tx.clientWidth + 1;
+    // the text inside the slide's inner box, top and bottom, and no line wider than the text
+    const sr = sin.getBoundingClientRect(), r = tx.getBoundingClientRect();
+    const top = sr.top + parseFloat(cs.paddingTop), bottom = sr.bottom - parseFloat(cs.paddingBottom);
+    return tx.scrollHeight > room + 1 || tx.scrollWidth > tx.clientWidth + 1 || r.bottom > bottom + 1 || r.top < top - 1;
   };
   let fit = 1;
   el.style.setProperty('--fit', '1');
   while (high() && fit > 0.15) { fit *= 0.9; el.style.setProperty('--fit', fit.toFixed(3)); }
+  // still too little room beside a big picture: the picture gives way, the text always shows
+  let pic = parseFloat(el.style.getPropertyValue('--pic'));
+  while (pic > 10 && high()) { pic -= 5; el.style.setProperty('--pic', pic + '%'); }
 }
 // a slide not on the screen (printing): fitted in a box of the given width, out of sight
 function fittedAt(el, w) {
@@ -406,9 +417,20 @@ function renderOptions() {
   const si = Math.max(0, B.SIZES.indexOf(s.size));
   $('sizeR').value = String(si); $('sizeROut').textContent = SIZE_NAME[B.SIZES[si]][sv ? 0 : 1];
   $('weightR').value = String(s.weight); $('weightROut').textContent = String(s.weight);
-  for (const inp of [$('sizeR'), $('weightR')]) {
+  // the picture's size: the chosen one, or (by itself) how big it is on the slide now
+  const noPic = s.layout === 'text' || s.layout === 'pic';
+  let pv = s.picSize;
+  if (!pv) {
+    const el = $('stageBox').firstElementChild, im = el && el.querySelector('.im'), sin = el && el.querySelector('.sin');
+    const part = im && sin ? (s.layout === 'left' ? im.offsetWidth / sin.clientWidth : im.offsetHeight / sin.clientHeight) : 0.5;
+    pv = Math.max(B.PIC_MIN, Math.min(B.PIC_MAX, Math.round(part * 20) * 5));
+  }
+  $('picR').value = String(pv); $('picROut').textContent = noPic ? '' : pv + ' %';
+  $('btnPicAuto').disabled = noPic || !s.picSize;
+  for (const inp of [$('sizeR'), $('weightR'), $('picR')]) {
     const [less, more] = inp.parentElement.querySelectorAll('button');
     less.disabled = +inp.value <= +inp.min; more.disabled = +inp.value >= +inp.max;
+    if (inp.id === 'picR') { inp.disabled = noPic; if (noPic) less.disabled = more.disabled = true; }
   }
   $('optRead').checked = show.read;
   showPic(s);
@@ -617,17 +639,18 @@ for (const b of document.querySelectorAll('[data-bg]')) b.onclick = () => { show
 $('layoutSel').onchange = () => { show.slides[cur].layout = $('layoutSel').value; changed(); };
 $('formatSel').onchange = () => { show.format = $('formatSel').value; changed(); };
 for (const b of document.querySelectorAll('[data-auto]')) b.onclick = () => { show.auto = +b.dataset.auto; changed(); };
-const clampTo = (v, inp) => Math.max(+inp.min, Math.min(+inp.max, Math.round(v)));
+const clampTo = (v, inp) => { const st = +inp.step || 1; return Math.max(+inp.min, Math.min(+inp.max, Math.round(v / st) * st)); };
 function setLook(inp, v) {
   const s = show.slides[cur], n = clampTo(v, inp);
-  if (inp.id === 'sizeR') s.size = B.SIZES[n]; else s.weight = n;
+  if (inp.id === 'sizeR') s.size = B.SIZES[n]; else if (inp.id === 'picR') s.picSize = n; else s.weight = n;
   changed();
 }
-for (const inp of [$('sizeR'), $('weightR')]) inp.addEventListener('input', () => setLook(inp, +inp.value));
+for (const inp of [$('sizeR'), $('weightR'), $('picR')]) inp.addEventListener('input', () => setLook(inp, +inp.value));
+$('btnPicAuto').onclick = () => { delete show.slides[cur].picSize; changed(); };
 // − and + : one step a click, and on while held (as in Gravyr)
 for (const b of document.querySelectorAll('.stepper button')) {
   const inp = b.parentElement.querySelector('input');
-  const stepOnce = () => setLook(inp, +inp.value + (+b.dataset.d));
+  const stepOnce = () => setLook(inp, +inp.value + (+b.dataset.d) * (+inp.step || 1));
   let hold = null, held = false;
   const stop = () => { clearTimeout(hold); clearInterval(hold); hold = null; };
   b.addEventListener('pointerdown', (e) => {
