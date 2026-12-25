@@ -1618,6 +1618,26 @@ const asyncChecks = (async () => {
      page.includes(`big.replace(/<rect class="[wt]Hit"[^>]*>/g, '')`)], [2, false, true]);
 }
 
+/* ---------- 11a1. Bildspel: the Bliss text is always there to read (2026-12-25) ---------- */
+{
+  const page = read('bildspel.html'), c = vm.createContext({});
+  vm.runInContext(`var show = { symbols: true, size: 120, imgPct: 62, bg: '#ffffff', pen: 35 }, slideSize = () => [1600, 900], textK = () => 1;
+    var blockOf = (s, wrap) => { const rows = Math.max(1, Math.ceil(s.len / wrap)); return { body: '<path class="bsl" stroke="none"/><path d="M0 0"/>', W: Math.min(s.len, wrap), H: rows * 1900 }; };\n` +
+    page.slice(page.indexOf('function layoutOf'), page.indexOf('function slideSVG')), c);
+  const lay = (o) => c.layoutOf({ words: [{}], img: 'x', imgW: 800, imgH: 500, bg: '#ffeecc', imgPct: 62, len: 9000, ...o });
+  const small = lay({}), big = lay({ imgPct: 85 }), long = lay({ imgPct: 85, len: 90000 }), fill = lay({ imgPct: 85, textFit: 'fill' }), own = lay({ imgPct: 85, textBg: '#112233' });
+  check('Bildspel: text that fits under the picture stays there', [small.front, small.tile, small.shrunk, small.txt.y >= small.img.y + small.img.h], [false, null, false, true]);
+  check('Bildspel: under a big picture the text keeps its size and goes in front of it, on a tile',
+    [big.front, big.tile, big.shrunk, big.txt.y < big.img.y + big.img.h, big.txt.y + big.txt.h, big.txt.h / big.vb.h > 0.119, big.img.h === lay({ imgPct: 85, len: 1 }).img.h],
+    [true, '#ffeecc', false, true, 870, true, true]);
+  check('Bildspel: … a very long one leaves some of the picture, a filling one is not smaller, an own tile stays',
+    [long.txt.h, long.shrunk && Math.abs(long.vb.y + long.vb.h - long.blk.H) < 1e-6, fill.front, fill.txt.h / fill.vb.h > 0.119, own.tile], [504, true, true, true, '#112233']);
+  const on = lay({ textPos: 'bottom' }), edge = c.inkBody(on, '#000');
+  check('Bildspel: text straight on the picture has an edge in the opposite colour, on a tile it has not',
+    [/<g stroke="#fff" stroke-width="125"/.test(edge), /fill="#fff" stroke="#fff"/.test(edge), /stroke="#fff"/.test(c.inkBody(lay({ textPos: 'bottom', textBg: '#ffffff' }), '#000'))], [true, true, false]);
+  check('Bildspel: the same on the slide and in PowerPoint', [(page.match(/\$\{inkBody\(L, ink\)\}/g) || []).length, page.includes('if (L.blk && L.tile) {')], [2, true]);
+}
+
 /* ---------- 11a. Bildspel: pasted text ends with a space, the caret after it (2026-12-11) ---------- */
 {
   const bp = read('bildspel.html');

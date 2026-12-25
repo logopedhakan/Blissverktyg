@@ -751,8 +751,15 @@ function layoutOf(s) {
   else if (hasText) txt = { x, y: top, w, h: bot - top };
   const scale = show.symbols ? show.size / 1000 : 120 / 1000 * textK();
   let blk = txt ? blockOf(s, txt.w / scale) : null;
-  let vb = null, shrunk = false;
-  const place = (vw, vh) => ({ x: -(vw - blk.W) / 2, y: over === 'bottom' ? -(vh - blk.H) : over === 'top' ? 0 : -(vh - blk.H) / 2, w: vw, h: vh });
+  let vb = null, shrunk = false, front = false;
+  // the Bliss text is always there to read (2026-12-25): under a big picture, where it does not
+  // fit in its size, its room grows up over the picture's lower part instead of the text shrinking —
+  // up to 60 % of the slide; only a longer text than that is made smaller
+  if (blk && s.img && !over && (blk.H * scale > txt.h * 1.001 || blk.W * scale > txt.w * 1.001)) {
+    const th = Math.min((bot - top) * 0.6, blk.H * scale + 2);
+    if (th > txt.h) { txt = { x, y: bot - th, w, h: th }; front = true; }
+  }
+  const place = (vw, vh) => ({ x: -(vw - blk.W) / 2, y: over === 'bottom' || front ? -(vh - blk.H) : over === 'top' ? 0 : -(vh - blk.H) / 2, w: vw, h: vh });
   if (blk && s.textFit === 'fill') {
     // "Fyll ytan" (2026-12-09): the text as big as fits its room. Line lengths from all on
     // one line down to a few words a line are tried; the one with the biggest symbols wins.
@@ -783,11 +790,24 @@ function layoutOf(s) {
     shrunk = k > 1.001; vw *= k; vh *= k;
     vb = place(vw, vh);
   } else if (txt && s.img) img = { x, y: top, w, h: bot - top };
-  return { img, txt: blk ? txt : null, blk, vb, shrunk, over };
+  // the tile behind the text: the slide's own choice, or its background colour when the text lies in front of the picture
+  const tile = s.textBg || (blk && front ? s.bg || show.bg || '#ffffff' : null);
+  return { img, txt: blk ? txt : null, blk, vb, shrunk, over, front, tile };
+}
+/** The text's drawing in its ink. Straight on a picture, without a tile, every line gets an edge
+    in the opposite colour, so it can be read on a light and on a dark picture. */
+function inkBody(L, ink) {
+  const pen = +show.pen || 35, g = (body, color, w) =>
+    `<g stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none">${body}</g>`;
+  if (!L.over || L.tile) return g(L.blk.body, ink, pen);
+  const edge = ink === '#fff' ? '#000' : '#fff', w = pen + 90;
+  const under = L.blk.body.replace(/<rect class="wHit"[^>]*>|<path class="wCaret"[^>]*>/g, '').replace(/ class="wEdit"/g, '')
+    .replace(/ stroke="none"/g, '').replace(/class="bsl"/g, `fill="${edge}" stroke="${edge}" stroke-width="90"`);
+  return g(under, edge, w) + g(L.blk.body, ink, pen);
 }
 function slideSVG(s, placeholder, edit) {
   const L = layoutOf(s), [SW, SH] = slideSize();
-  const bg = s.bg || show.bg || '#ffffff', textBg = s.textBg ?? null, ink = inkFor(textBg || bg);
+  const bg = s.bg || show.bg || '#ffffff', textBg = L.tile, ink = inkFor(textBg || bg);
   let inner = `<rect width="${SW}" height="${SH}" fill="${escXml(bg)}"/>`;
   if (L.img) inner += `<image href="${escXml(s.img)}" x="${L.img.x}" y="${L.img.y}" width="${L.img.w}" height="${L.img.h}" preserveAspectRatio="xMidYMid meet"/>`;
   if (L.blk && textBg) {
@@ -798,7 +818,7 @@ function slideSVG(s, placeholder, edit) {
   if (edit && L.txt) inner += `<rect class="tHit" x="${L.txt.x}" y="${L.txt.y}" width="${L.txt.w}" height="${L.txt.h}"/>`;
   if (L.blk) inner += `<svg x="${L.txt.x}" y="${L.txt.y}" width="${L.txt.w}" height="${L.txt.h}"
       viewBox="${L.vb.x.toFixed(1)} ${L.vb.y.toFixed(1)} ${L.vb.w.toFixed(1)} ${L.vb.h.toFixed(1)}" preserveAspectRatio="xMidYMid meet" overflow="visible">
-      <g stroke="${ink}" stroke-width="${+show.pen || 35}" stroke-linecap="round" stroke-linejoin="round" fill="none">${L.blk.body}</g></svg>`;
+      ${inkBody(L, ink)}</svg>`;
   if (!L.img && !L.blk && placeholder)
     inner += `<text x="${SW / 2}" y="${SH / 2}" text-anchor="middle" font-size="44" fill="#9A9AA2"
       font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, sans-serif">${escXml(placeholder)}</text>`;
@@ -885,7 +905,9 @@ function renderStage(caretOnly) {
   const lay = layoutOf(show.slides[cur]);
   fn.hidden = !lay.shrunk;
   // text on the picture has no picture height to lower: put it under the picture instead
-  fn.textContent = lay.over
+  fn.textContent = lay.front
+    ? tr('⚠ Made smaller to fit — shorten it.', '⚠ Texten är förminskad för att få plats — korta den.')
+    : lay.over
     ? tr('⚠ Made smaller to fit — shorten it or put it under the picture.', '⚠ Texten är förminskad för att få plats — korta den eller lägg den under bilden.')
     : tr('⚠ Made smaller to fit — shorten it or lower the picture.', '⚠ Texten är förminskad för att få plats — korta den eller sänk bilden.');
   const thumb = $('slides').children[cur];
@@ -1913,7 +1935,7 @@ function blockPNG(L, s) {
   const pxW = 2400, pxH = Math.min(4000, Math.round(pxW * L.vb.h / L.vb.w));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pxW}" height="${pxH}"
     viewBox="${L.vb.x} ${L.vb.y} ${L.vb.w} ${L.vb.h}" preserveAspectRatio="xMidYMid meet"><style>.bsl{fill:${ink}}</style>
-    <g stroke="${ink}" stroke-width="${+show.pen || 35}" stroke-linecap="round" stroke-linejoin="round" fill="none">${L.blk.body}</g></svg>`;
+    ${inkBody(L, ink)}</svg>`;
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => {
@@ -1974,10 +1996,10 @@ async function exportPptx() {
         rl.push(['rId2', 'image', `../media/bild${n}.${ext}`]);
         tree += pic(shapeId++, tr('Picture', 'Bild'), s.imgName || '', 'rId2', fit((s.imgW || 4) / (s.imgH || 3), L.img));
       }
-      if (L.blk && s.textBg) {
+      if (L.blk && L.tile) {
         // the tile behind the Bliss text: a rounded rectangle, then the picture on top of it
         const b = textBand(L), e = (v) => Math.round(v * EMU);
-        const hex = (/^#?([0-9a-f]{6})$/i.exec(s.textBg) || [, 'FFFFFF'])[1].toUpperCase();
+        const hex = (/^#?([0-9a-f]{6})$/i.exec(L.tile) || [, 'FFFFFF'])[1].toUpperCase();
         tree += `<p:sp><p:nvSpPr><p:cNvPr id="${shapeId++}" name="${escXml(tr('Text background', 'Textbakgrund'))}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
           `<p:spPr><a:xfrm><a:off x="${e(b.x)}" y="${e(b.y)}"/><a:ext cx="${e(b.w)}" cy="${e(b.h)}"/></a:xfrm>` +
           `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 8000"/></a:avLst></a:prstGeom>` +
