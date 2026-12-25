@@ -1692,6 +1692,14 @@ function wEditDist(a, b) {
   }
   return prev[n];
 }
+/* a symbol code that stays in the text keeps the form chosen for it — as keepCode in
+   js/shared/blisstext.js (2026-12-25) */
+function wKeepCode(w, prev) {
+  const old = prev.find(o => o.code === w.code && !W.some(x => x.from === o));
+  if (!old) return w;
+  Object.defineProperty(w, 'from', { value: old });            // not stored with the text
+  return Object.assign(w, { ind: old.ind, label: old.label, autoLabel: old.autoLabel, manual: old.manual, asText: old.asText });
+}
 const W_PUNCT = { '?': 8485, '!': 8483, '.': 8486, ',': 8487 };
 
 let W = [];                 // [{token, ids, pick, ind, asText}]
@@ -1740,9 +1748,11 @@ function wParse() {
     if (mcode) {
       const sym = wSymById(+mcode[1]);
       if (sym) {
-        const gw = displayGloss(sym).split(',')[0].trim();
+        // named in the language that is written, also when the list shows the English names
+        const wl = wWriteLang(), std = BLISS_DATA.find(x => x.id === sym.id), own = std && std.n === sym.n && wl !== 'en' && BLISS_GLOSSES[wl] && BLISS_GLOSSES[wl][sym.id];
+        const gw = (own || displayGloss(sym)).split(',')[0].replace(/_/g, ' ').trim();
         if (!/\s/.test(gw)) subs.push({ off, raw: word, rep: gw });
-        W.push({ token: gw, ids: [sym.id], pick: 0, ind: '', label: gw, asText: false, off });
+        W.push(wKeepCode({ token: gw, code: sym.id, ids: [sym.id], pick: 0, ind: '', label: gw, autoLabel: true, asText: false, off }, prev));
       } else {
         W.push({ token: word, ids: [], pick: 0, ind: '', asText: true, off });
       }
