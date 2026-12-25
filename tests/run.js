@@ -1243,6 +1243,19 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const bh = { text: 'blisshuset', words: [] }; bctx.BT.parse(bh);
   check('Blisshuset: in Bildspel too', [bh.words[0].ids, bh.words[0].label], [[14905, 23031], 'Blisshuset']);
   check('Blisshuset: only that word', [parse('blisshus')[0].asText, !!parse('blisshus')[0].parts], [true, false]);
+
+  // a symbol code whose name is more than one word stays in the text: its form is kept while more is written (2026-12-25)
+  const kc = { text: '#16495 #16495', words: [] }; bctx.BT.parse(kc);
+  kc.words[1].ind = bctx.BT.indToggle(kc.words[1].ind, 'plural'); kc.words[1].manual = true;
+  kc.text += ' hem'; bctx.BT.parse(kc);
+  check('a symbol code keeps its form when more is written: Bildspel', kc.words.map(w => [w.ids[w.pick], w.ind]), [[16495, ''], [16495, 'plural'], [14885, '']]);
+  const ap = read('js/editor/app.js');
+  const ks = vm.createContext({}); vm.runInContext('var W = [];' + ap.slice(ap.indexOf('function wKeepCode'), ap.indexOf('const W_PUNCT')), ks);
+  check('a symbol code keeps its form when more is written: Skriv',
+    [vm.runInContext(`(() => { const old = [{ code: 7, ind: '', label: 'a' }, { code: 7, ind: 'plural', label: 'b', manual: true }];
+        for (let i = 0; i < 3; i++) W.push(wKeepCode({ code: 7, ind: '', label: 'x' }, old)); return JSON.stringify(W.map(w => [w.ind, w.label])); })()`, ks),
+     /W\.push\(wKeepCode\(\{ token: gw, code: sym\.id,/.test(ap)],
+    ['[["","a"],["plural","b"],["","x"]]', true]);
 }
 
 /* ---------- 10b. light to run (2026-11-26): the tools load what they use ---------- */

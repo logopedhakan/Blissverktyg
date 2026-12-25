@@ -263,6 +263,14 @@ const BT = (() => {
     }
     return prev[n];
   }
+  /* a word written as a symbol code ("#16495", its name is more than one word) stays a code in
+     the text, so the form chosen for it is taken over from the reading before (2026-12-25) */
+  function keepCode(w, prev, W) {
+    const old = prev.find(o => o.code === w.code && !W.some(x => x.from === o));
+    if (!old) return w;
+    Object.defineProperty(w, 'from', { value: old });          // not stored with the text
+    return Object.assign(w, { ind: old.ind, label: old.label, autoLabel: old.autoLabel, manual: old.manual, asText: old.asText });
+  }
   const PUNCT = { '?': 8485, '!': 8483, '.': 8486, ',': 8487 };
 
   /* parse a state's text into words. Typing "gå #2" puts form 2 on the word
@@ -309,7 +317,7 @@ const BT = (() => {
         if (sym) {
           const gw = glossOf(sym);
           if (!/\s/.test(gw)) subs.push({ off, raw: word, rep: gw });
-          W.push({ token: gw, ids: [sym.id], pick: 0, ind: '', label: gw, asText: false, off, end: off + word.length });
+          W.push(keepCode({ token: gw, code: sym.id, ids: [sym.id], pick: 0, ind: '', label: gw, autoLabel: true, asText: false, off, end: off + word.length }, prev, W));
         } else W.push({ token: word, ids: [], pick: 0, ind: '', asText: true, off, end: off + word.length });
         pushPunct(punct, off + word.length);
         continue;
