@@ -1594,6 +1594,30 @@ const asyncChecks = (async () => {
     [true, true, false, true]);
 }
 
+/* ---------- 11a0. Bildspel: write and click on the big slide (2026-12-25) ---------- */
+{
+  const page = read('bildspel.html'), from = (a, b) => page.slice(page.indexOf(a), page.indexOf(b, page.indexOf(a)));
+  const c = vm.createContext({});
+  vm.runInContext(`var f = { selectionStart: 0, selectionEnd: 0 }, $ = () => f, writing = true;
+    var FS = 300, LINE_GAP = 140, labelFS = () => FS, BT = { labelLines: (t) => [t], textWidth: (t) => t.length * 100 }, escXml = (s) => String(s).replace(/"/g, '&quot;');
+    var boxOf = (w) => w.caret ? CARET : ({ body: '', vx: 0, vy: 0, vw: 1000, vh: 1600 });\n` +
+    from('const CARET', 'function boxOf').replace('const ', 'var ') + from('function gapOf', '/* show.symbols off') + from('function stageSlide', '/** What is marked'), c);
+  const T = 'jag ser katt.\n\nhej', word = (t, off) => ({ token: t, ids: [1], pick: 0, ind: '', off, end: off + t.length });
+  const sl = { text: T, textFit: 'fill', words: [word('jag', 0), word('ser', 4), word('katt', 8), { ...word('.', 12), punct: true }, { br: true }, { br: true }, word('hej', 15)] };
+  const at = (p, q = p) => { c.f.selectionStart = p; c.f.selectionEnd = q; return c.stageSlide(sl).words.map(w => w.caret ? '|' : w.br ? '/' : w.edit ? '<' + w.token + '>' : w.token).join(' '); };
+  check('Bildspel, the big slide: the caret stands between words, on an empty line and last; the word being written is letters',
+    [at(4), at(0), at(5), at(7), at(13), at(14), at(18), at(0, 7)],
+    ['jag | ser katt . / / hej', '| jag ser katt . / / hej', 'jag <ser> katt . / / hej', 'jag <ser> katt . / / hej', 'jag ser katt . | / / hej',
+     'jag ser katt . / | / hej', 'jag ser katt . / / <hej>', 'jag ser katt . / / hej']);
+  check('Bildspel, the big slide: the slide itself is not changed, an empty one keeps the caret small', [(at(0), sl.words.length), sl.words[1].edit, c.stageSlide({ text: '', words: [], textFit: 'fill' }).textFit], [7, undefined, 'show']);
+  const two = [{ token: 'a', wi: 0 }, { token: 'b', wi: 1 }], wd = (ws) => c.lineOf(ws, false, 8).w;
+  check('Bildspel, the big slide: the caret moves no word', wd([two[0], { caret: true }, two[1]]), wd(two));
+  check('Bildspel, the big slide: a word can be pressed with the eyes too', /if \(el\.click\) el\.click\(\); else el\.dispatchEvent\(new MouseEvent\('click'/.test(read('js/shared/styrning.js')), true);
+  check('Bildspel, the big slide: every word can be clicked there, and only there',
+    [(c.lineOf(two, true, 8).body.match(/<rect class="wHit" data-w="\d" role="button" aria-label="[ab]"/g) || []).length, /wHit/.test(c.lineOf([{ token: 'a' }], true, 8).body),
+     page.includes(`big.replace(/<rect class="[wt]Hit"[^>]*>/g, '')`)], [2, false, true]);
+}
+
 /* ---------- 11a. Bildspel: pasted text ends with a space, the caret after it (2026-12-11) ---------- */
 {
   const bp = read('bildspel.html');

@@ -317,7 +317,8 @@ const wbStyr = (() => {
     if (el.tagName === 'SELECT') { el.focus(); try { el.showPicker(); } catch (_) {} return; }
     if (typingEl(el)) { el.focus(); return; }
     try { el.focus({ preventScroll: true }); } catch (_) {}
-    el.click();
+    // a word drawn on the big slide in Bildspel is a piece of a picture: it has no click() of its own
+    if (el.click) el.click(); else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   }
   function dwellMove(ev) {
     if (S.mode !== 'oga' || ev.pointerType === 'touch') return;
