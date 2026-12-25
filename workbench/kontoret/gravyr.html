@@ -85,6 +85,12 @@ select{width:100%}
 #saveBar{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #saveBar button{min-height:56px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
 #about{font-size:13px;color:var(--dim);line-height:1.35}
+/* Helskärm (css/kt.css): the card as big as the screen allows, with a little air so its edge shows */
+@media screen{
+  body.full :is(#side,#fit){display:none !important}
+  body.full #left{flex:1;min-width:0}
+  body.full #stage{padding:8px}
+}
 /* phones and tablets: one column, and the page scrolls */
 @media (max-width:860px){
   html,body{height:auto} body{height:auto;min-height:100dvh;overflow:auto}
@@ -100,6 +106,7 @@ select{width:100%}
   <h1><span class="ic" data-ic="tag"></span><span data-en="Engraving tag">Gravyr</span></h1>
   <span class="grow"></span>
   <div class="ktEnd">
+    <button id="btnFull" type="button" data-ic="fullscreen" data-en="Full screen" aria-pressed="false" title="Kortet över hela skärmen. Tryck igen för att gå tillbaka (Esc)" data-en-title="The tag over the whole screen. Press again to go back (Esc)"><span class="w">Helskärm</span></button>
     <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
     <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
   </div>
@@ -213,6 +220,7 @@ select{width:100%}
 <script src="js/tal.js"></script>
 <script src="js/styrning.js"></script>
 <script src="js/flikar.js"></script>
+<script src="js/helskarm.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/diktering.js"></script>
 <script src="js/gravyr-logik.js"></script>
@@ -282,7 +290,7 @@ function render() {
   $('cardSvg').innerHTML = out.svg;
   const svgEl = $('cardSvg').querySelector('svg');
   // as big as the stage allows, in the card's real proportion
-  const st = $('stage'), k = Math.min((st.clientWidth - 36) / card.W, (st.clientHeight - 36) / card.H);
+  const st = $('stage'), pad = 2 * parseFloat(getComputedStyle(st).paddingTop), k = Math.min((st.clientWidth - pad) / card.W, (st.clientHeight - pad) / card.H);
   if (k > 0) { svgEl.setAttribute('width', String(Math.round(card.W * k))); svgEl.setAttribute('height', String(Math.round(card.H * k))); }
   placeText(k);
   svgEl.setAttribute('role', 'img');
@@ -613,6 +621,7 @@ $('btnPng').onclick = async () => {
 
 ktTabs($('tabs'), { key: 'kt-gravyr-flik' });
 new ResizeObserver(() => render()).observe($('stage'));
+ktFull({ redraw: render });
 
 /* ---- text sent from Skriv: it is made to fit the card ---- */
 const fromSkriv = ktReceive('gravyr');

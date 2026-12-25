@@ -194,6 +194,26 @@ button.listening:hover,.grp button.listening:hover{background:var(--sel);color:v
 }
 /* a browser that cannot speak hides the button: then no empty row is kept for it */
 body > header:has(#ktHoverBtn[hidden]){padding-top:10px}
+
+/* ---- Helskärm (js/helskarm.js; Bildspel and Gravyr) ----
+   At the top, just left of "Läs vid muspekare". While it is on, what you work on fills the
+   screen; only the row under it (Läs upp …) and this button are left. */
+#btnFull{position:absolute;top:10px;right:calc(50% + var(--target) + 10px);height:var(--target);padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap;z-index:5}
+#btnFull svg{width:24px;height:24px}
+#btnFull[aria-pressed="true"]:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink));color:var(--on-accent)}
+/* narrower windows: the row at the top is there for this button too, also where the browser cannot speak */
+@media (max-width:1000px){ body > header:has(#btnFull):has(#ktHoverBtn){padding-top:calc(var(--target) + 18px)} }
+@media (max-width:520px){ #btnFull{top:8px;padding:0 6px;gap:4px;font-size:14px} }
+@media screen{
+  html:has(body.full),body.full{height:100%;overflow:hidden}
+  body.full{height:100vh;height:100dvh;min-height:0;background:var(--fullbg,var(--bg))}
+  body.full > header{min-height:0;height:calc(var(--target) + 16px);padding:0 !important}
+  body.full > header > :not(.ktEnd),body.full .ktEnd > :not(#btnFull){display:none !important}
+  body.full #btnFull{top:8px}
+  body.full main{display:flex;padding:0 0 8px}
+  body.full #stage{flex:1;height:auto;padding:0;border:0;border-radius:0;background:transparent}
+  body.full :is(#slideBar,#cardBar){width:min(100% - 16px,900px);margin:0 auto}
+}
 footer{padding:3px 14px 6px;font-size:12px;line-height:1.3;color:var(--dim);flex:none}
 
 @media (prefers-reduced-motion: reduce){
