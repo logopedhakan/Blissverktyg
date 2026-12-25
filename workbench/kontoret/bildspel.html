@@ -130,25 +130,11 @@ select{width:100%}
 #showCtl button{background:#fff;color:#111;border:3px solid #fff;font-size:17px;min-height:60px;min-width:100px}
 #showCtl button:hover,#showCtl button:focus-visible{background:#FFE066;border-color:#FFE066}
 #showCtl .no{color:#fff;align-self:center;font-size:18px;font-weight:700;min-width:5ch;text-align:center}
-/* Helskärm: at the top, just left of "Läs vid muspekare". While it is on, the slide you work on
-   fills the screen; only the row under it (Läs upp …) and this button are left */
-#btnFull{position:absolute;top:10px;right:calc(50% + var(--target) + 10px);height:var(--target);padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap;z-index:5}
-#btnFull svg{width:24px;height:24px}
-#btnFull[aria-pressed="true"]:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink));color:var(--on-accent)}
-/* narrower windows: the row at the top is there for this button too, also where the browser cannot speak */
-@media (max-width:1000px){ body > header:has(#btnFull):has(#ktHoverBtn){padding-top:calc(var(--target) + 18px)} }
-@media (max-width:520px){ #btnFull{top:8px;padding:0 6px;gap:4px;font-size:14px} }
+/* Helskärm (css/kt.css): the slide's own background fills what the slide does not cover */
 @media screen{
-  html:has(body.full),body.full{height:100%;overflow:hidden}
-  body.full{height:100vh;height:100dvh;min-height:0;background:var(--slidebg)}
-  body.full > header{min-height:0;height:calc(var(--target) + 16px);padding:0 !important}
-  body.full > header > :not(.ktEnd),body.full .ktEnd > :not(#btnFull),body.full :is(#left,#side,#pos){display:none !important}
-  body.full #btnFull{top:8px}
-  body.full main{display:flex;padding:0 0 8px}
+  body.full :is(#left,#side,#pos){display:none !important}
   body.full #mid{flex:1}
-  body.full #stage{padding:0;border:0;border-radius:0;background:transparent}
   body.full #stageBox{box-shadow:none}
-  body.full #slideBar{width:min(100% - 16px,900px);margin:0 auto}
 }
 /* printing: one slide per page */
 #printOut{display:none}
@@ -295,6 +281,7 @@ select{width:100%}
 <script src="js/tal.js"></script>
 <script src="js/styrning.js"></script>
 <script src="js/flikar.js"></script>
+<script src="js/helskarm.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/diktering.js"></script>
 <script src="js/bildspel-logik.js"></script>
@@ -406,7 +393,7 @@ function renderStage() {
   const was = t && document.activeElement === t ? [t.selectionStart, t.selectionEnd] : null;
   box.innerHTML = '';
   box.appendChild(slideEl(show.slides[cur], cur, { edit: !reading }));
-  document.body.style.setProperty('--slidebg', show.slides[cur].bg);
+  document.body.style.setProperty('--fullbg', show.slides[cur].bg);
   sizeStage();
   if (was && $('txt')) { $('txt').focus(); $('txt').setSelectionRange(...was); }
   $('pos').textContent = ktT(`Sida ${cur + 1} av ${show.slides.length}`, `Slide ${cur + 1} of ${show.slides.length}`);
@@ -811,26 +798,11 @@ $('showSpeak').onclick = () => {
   const r = ktTal.speak(s.text, { onword: markIn(box, s), onend: () => unmark(box, s) });
   if (r === false || r === 'empty') ktToast(ktTal.problem(r));
 };
-/* ---- Helskärm: the slide you work on over the whole screen (a browser without
-   full screen, as on iPhone, gives it the whole window) ---- */
-const isFull = () => document.body.classList.contains('full');
-function setFull(on) {
-  document.body.classList.toggle('full', on);
-  $('btnFull').setAttribute('aria-pressed', String(on));
-  if (on) { scrollTo(0, 0); if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
-  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  sizeStage();
-}
-$('btnFull').onclick = () => setFull(!isFull());
-document.addEventListener('fullscreenchange', () => {
-  if (document.fullscreenElement) return;
-  if (!$('showView').hidden) endShow();
-  if (isFull()) setFull(false);
-});
+ktFull({ redraw: sizeStage, busy: () => !$('showView').hidden });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !$('showView').hidden) endShow(); });
 document.addEventListener('keydown', (e) => {
   if ($('showView').hidden) {
-    if (e.key === 'Escape' && isFull() && !document.querySelector('dialog[open]')) { e.preventDefault(); setFull(false); }
-    else if (e.key === 'F5') { e.preventDefault(); startShow(e.shiftKey ? cur : 0); }
+    if (e.key === 'F5') { e.preventDefault(); startShow(e.shiftKey ? cur : 0); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $(e.shiftKey ? 'btnSaveAs' : 'btnSave').click(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('btnOpen').click(); }
     else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }

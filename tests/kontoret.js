@@ -216,7 +216,11 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
       z.includes('ppt/media/image2'), z.includes('<a:t>A &lt; B</a:t>'), (z.match(/<a:t>/g) || []).length, z.includes('<p:sldSz cx="9144000" cy="6858000"/>'),
       z.includes('<a:srgbClr val="12324F"/>'), z.includes('sz="4000" b="1"'), z.includes('advTm="5000"'), z.includes('<dc:title>Hej &amp; då</dc:title>'.replace('å', '\u00c3\u00a5'))],
       [true, false, true, 2, true, true, true, true, true]); }
-  check('slideshow: Helskärm just before Läs vid muspekare; only it and the row under the slide are left', [/id="btnFull"[^\n]*Helskärm<\/span><\/button>\s*<button id="ktHoverBtn"/, /body\.full :is\(#left,#side,#pos\)\{display:none/, /\.ktEnd > :not\(#btnFull\)/, /e\.key === 'Escape' && isFull\(\)/].map(r => r.test(read('bildspel.html'))), [true, true, true, true]);
+  for (const [f, gone] of [['bildspel.html', '#left,#side,#pos'], ['gravyr.html', '#side,#fit']]) {
+    const s = read(f);
+    check('Helskärm in ' + f + ': just before Läs vid muspekare, the panels gone while it is on', [/id="btnFull"[^\n]*Helskärm<\/span><\/button>\s*<button id="ktHoverBtn"/.test(s), s.includes('body.full :is(' + gone + '){display:none'), /<script src="js\/helskarm\.js">/.test(s), /ktFull\(\{ redraw/.test(s)], [true, true, true, true]);
+  }
+  check('Helskärm: only its button is left at the top, Esc goes back, and it is there without a network', [read('css/kt.css').includes('.ktEnd > :not(#btnFull)'), /e\.key === 'Escape' && on\(\)/.test(read('js/helskarm.js')), read('sw.js').includes("'js/helskarm.js'")], [true, true, true]);
   check('slideshow: Visa Bildspel last on the Visning tab, not in the bar', [/id="btnPlayHere"[^\n]*\n\s*<button id="btnPlay"[^\n]*Visa Bildspel<\/span><\/button>\s*<\/div>/, /<header>[\s\S]*id="btnPlay"[\s\S]*<\/header>/].map(r => r.test(read('bildspel.html'))), [true, false]);
   check('slideshow: Spara som and PowerPoint in the bar, the PowerPoint file made in this browser', [/id="btnSaveAs"/, /id="btnPptx"/, /<script src="js\/pptx\.js"><\/script>/, /'btnSaveAs' : 'btnSave'/, /\.slide \.tx\{[^}]*max-width:100%/].map(r => r.test(read('bildspel.html'))).concat(read('sw.js').includes("'js/pptx.js'")), [true, true, true, true, true, true]);
   check('show: a good slide kept', show.slides[0], { text: 'Hej', img: ok, bg: '#12324F', layout: 'left', size: 'xl', weight: 8 });
