@@ -55,6 +55,9 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
 .side.amber{background:var(--amber);border-color:var(--amber);color:var(--panel)}
 .side.blue:hover,.side.red:hover,.side.amber:hover{filter:brightness(1.08)}
 .side.speak{border:3px solid var(--accent);color:var(--accent)}
+/* here "Läs vid muspekare" stands in the row, just left of Mindre (not in the middle of the screen) */
+#ktHoverBtn{position:relative;top:0;left:0;transform:none;flex:none}
+body > header:has(#ktHoverBtn){padding-top:10px}
 .sizeBtns{display:flex;gap:4px}
 .sizeBtns .kr:disabled{opacity:.4;cursor:default}
 /* the dialogs */
@@ -98,6 +101,7 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
   <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
   <h1><span class="ic" data-ic="calc"></span><span class="w" data-en="Calculator">Kalkylator</span></h1>
   <span class="grow"></span>
+  <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
   <div class="sizeBtns" role="group" aria-label="Siffrornas storlek" data-en-label="Size of the digits">
     <button id="btnSmaller" type="button" class="kr" data-ic="smaller" data-en="Smaller" title="Mindre siffror" data-en-title="Smaller digits"><span class="w">Mindre</span></button>
     <button id="btnBigger" type="button" class="kr" data-ic="bigger" data-en="Bigger" title="Större siffror" data-en-title="Bigger digits"><span class="w">Större</span></button>
@@ -105,7 +109,6 @@ main{flex:1;min-height:0;display:flex;padding:0 14px 12px}
   <button id="btnHist" type="button" class="kr" data-ic="history" data-en="History" aria-label="Historik" data-en-label="History"><span class="w">Historik</span></button>
   <button id="btnOps" type="button" class="kr" data-ic="calc" data-en="Operations" aria-label="Räknesätt" data-en-label="Operations"><span class="w">Räknesätt</span></button>
   <div class="ktEnd">
-    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
     <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
   </div>
 </header>
